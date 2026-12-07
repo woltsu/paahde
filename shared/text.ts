@@ -146,7 +146,7 @@ const en = {
     tower_feed: () => 'Carries what the antennas hear down the mast.',
   },
   /** Where placing is blocked: "Too close to the pump". */
-  spots: { pump: 'the pump', doorway: 'the doorway', shelter: 'the shelter', pod: 'the pod', solar: 'the mirrors', tower: 'the tower' },
+  spots: { pump: 'the pump', doorway: 'the doorway', shelter: 'the shelter', pod: 'the pod', solar: 'the mirrors', tower: 'the tower', campus: 'the building' },
 
   // ---- Prompts under the crosshair (after the key) ---------------------------------------------------------------
 

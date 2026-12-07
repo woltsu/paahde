@@ -10,6 +10,7 @@ import { collideOutdoor } from './capsules.ts';
 import { collideShelter, sandHidden, shelterCeiling } from './shelters.ts';
 import { collideSolar, solarCeiling } from './solarfarms.ts';
 import { collideTowers, towerGround, towerLadder, type Ladder } from './towers.ts';
+import { campusGround, collideCampus } from './campus.ts';
 import { collideCrash } from './crashsites.ts';
 import { collideMachines } from './machineBoxes.ts';
 import { collideJetWrecks } from './jetcrash.ts';
@@ -100,13 +101,13 @@ function sandAt(x: number, z: number, prevY: number): number {
   return sandHidden(x, z, prevY) ? -Infinity : heightAt(x, z);
 }
 
-/** The desert's ground: the sand, a tarp's canvas (shared/tarp.ts) or a radio tower's deck (shared/towers.ts) for feet
- *  that were on it. */
+/** The desert's ground: the sand, a tarp's canvas (shared/tarp.ts), a radio tower's deck (shared/towers.ts) or the
+ *  campus's roofs (shared/campus.ts) for feet that were on it. */
 function desertGround(x: number, z: number, prevY: number): number {
-  return Math.max(sandAt(x, z, prevY), tarpGround(x, z, prevY), towerGround(x, z, prevY));
+  return Math.max(sandAt(x, z, prevY), tarpGround(x, z, prevY), towerGround(x, z, prevY), campusGround(x, z, prevY));
 }
 
-/** The desert: the dunes, the loose stones, scrap, crash sites, machines, downed jets, the pods, the shelters, the solar farms, the radio towers, what is built
+/** The desert: the dunes, the loose stones, scrap, crash sites, machines, downed jets, the pods, the shelters, the solar farms, the radio towers, the campus, what is built
  *  outside and the datacenter's door (shared/levels/entrance.ts). */
 export const desertLevel: Level = {
   id: DESERT,
@@ -119,7 +120,8 @@ export const desertLevel: Level = {
       collideStones(c, y, prevY, radius, stepUp));
     const builtTop = Math.max(collideShelter(c, y, prevY, radius, height, stepUp, prevX, prevZ),
       collideOutdoor(c, y, prevY, radius, height, stepUp), collideEntrance(c, y, prevY, radius, height, stepUp),
-      collideSolar(c, y, prevY, radius, height, stepUp), collideTowers(c, y, prevY, radius, height, stepUp));
+      collideSolar(c, y, prevY, radius, height, stepUp), collideTowers(c, y, prevY, radius, height, stepUp),
+      collideCampus(c, y, prevY, radius, height, stepUp));
     return Math.max(scrapTop, builtTop);
   },
   ladder: towerLadder,

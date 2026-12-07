@@ -22,6 +22,7 @@ import { duneHeight, ss, vnoise, WORLD_SEED } from './dunes.ts';
 import { mulberry32, ridged } from './noise.ts';
 import { LAB } from './world.ts';
 import { solarWithin } from './solarfarms.ts';
+import { campusWithin } from './campus.ts';
 
 /** Grid cell size (m). A cell owns the formations whose centres lie in it. */
 export const ROCK_CELL = 160;
@@ -98,6 +99,7 @@ function makeRock(x: number, z: number, R: number, H: number, kind: number, r: (
   const clear = ORIGIN_CLEAR + bound;
   if (dx * dx + dz * dz < clear * clear) return null;
   if (solarWithin(x, z, bound)) return null; // the ground cleared for a solar farm (shared/solarfarms.ts)
+  if (campusWithin(x, z, bound)) return null; // and for the campus (shared/campus.ts)
   let ax = 1, az = 0;
   for (let i = 0; i < 16; i++) {
     const u = 2 * r() - 1, v = 2 * r() - 1, q = u * u + v * v;

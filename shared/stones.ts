@@ -29,6 +29,7 @@ import { rockFoot } from './rocks.ts';
 import { SCRAP_CELL, scrapPieces } from './scrap.ts';
 import { shelterWithin } from './shelters.ts';
 import { solarWithin } from './solarfarms.ts';
+import { campusWithin } from './campus.ts';
 import { addShotSolid, baseHeight, edits, groundAt, WORLD_SEED } from './terrain.ts';
 import { towerWithin } from './towers.ts';
 import { wrecksNear } from './wrecks.ts';
@@ -119,7 +120,7 @@ function grad2(x: number, z: number, e: number): number {
 /** Something else the layout put down (or keeps clear) reaches within r of (x, z): the origin's ground, a shelter, a
  *  solar farm, a radio tower, the pods, a crash site, a wreck, a scrap pile's pieces. */
 function taken(x: number, z: number, r: number): boolean {
-  if (originClear(x, z) < 1 || shelterWithin(x, z, r) || solarWithin(x, z, r) || towerWithin(x, z, r) || onPodGround(x, z, r)) return true;
+  if (originClear(x, z) < 1 || shelterWithin(x, z, r) || solarWithin(x, z, r) || towerWithin(x, z, r) || campusWithin(x, z, r) || onPodGround(x, z, r)) return true;
   if (crashSitesNear(x, z, r + CRASH_CLEAR).length > 0 || wrecksNear(x, z, r + 8).length > 0) return true;
   const m = r + 9; // a pile's pieces lie within ~7.5 m of its centre
   for (let j = Math.floor((z - m) / SCRAP_CELL); j <= Math.floor((z + m) / SCRAP_CELL); j++) {

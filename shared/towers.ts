@@ -27,6 +27,7 @@ import { cellId, cellOf } from './cells.ts';
 import { mulberry32 } from './noise.ts';
 import { groundAt } from './terrain.ts';
 import { solarWithin } from './solarfarms.ts';
+import { campusWithin } from './campus.ts';
 import { LAB } from './world.ts';
 
 /** Grid cell size (m): at most one tower per cell. */
@@ -137,7 +138,7 @@ function cellTower(ix: number, iz: number): Tower | null {
     if (bx * bx + bz * bz < TOWER_MIN_R * TOWER_MIN_R) continue;
     // Even enough to pad, and out of the biomes without towers anywhere in its reach. The pad sits at the mean height
     // under it (a crest is cut down a little, a hollow filled).
-    if (solarWithin(x, z, TOWER_REACH)) continue;
+    if (solarWithin(x, z, TOWER_REACH) || campusWithin(x, z, TOWER_REACH)) continue;
     let lo = Infinity, hi = -Infinity, sum = 0, n = 0, bad = false, i = 0;
     for (let lz = -TOWER_REACH; lz <= TOWER_REACH && !bad; lz += 4) {
       for (let lx = -TOWER_REACH; lx <= TOWER_REACH; lx += 4) {

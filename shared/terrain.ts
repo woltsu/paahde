@@ -23,6 +23,7 @@ import { LAB } from './world.ts';
 import { nearShelter, overShelter, shelterSolid, withShelterPad } from './shelters.ts';
 import { nearSolarBuildings, solarSolid, withSolarPad } from './solarfarms.ts';
 import { nearTower, towerSolid, withTowerPad } from './towers.ts';
+import { campusSolid, nearCampus, withCampusPad } from './campus.ts';
 import { nearPod, withPodFurrows } from './podSpot.ts';
 export { WIND, WORLD_SEED } from './dunes.ts';
 
@@ -93,12 +94,12 @@ export function groundAt(x: number, z: number): Readonly<typeof layers> {
 
 /** Procedural dunes, rocks and canyons before player edits, flattened into a pad round the shelters
  *  (shared/shelters.ts) and graded flat round the solar farms (shared/solarfarms.ts) and the radio towers
- *  (shared/towers.ts), with the crashed pods' furrows
+ *  (shared/towers.ts) and round the campus with its drifts (shared/campus.ts), with the crashed pods' furrows
  *  (shared/podSpot.ts). */
 export function baseHeight(x: number, z: number): number {
   if (LAB) return LAB_FLOOR_Y; // the dev test lab (shared/lab.ts): one flat floor, same on client and server
   ground(x, z);
-  return withPodFurrows(x, z, withShelterPad(x, z, withSolarPad(x, z, withTowerPad(x, z, Math.max(layers.sand, layers.rock)))));
+  return withPodFurrows(x, z, withShelterPad(x, z, withSolarPad(x, z, withTowerPad(x, z, withCampusPad(x, z, Math.max(layers.sand, layers.rock))))));
 }
 
 /** Height of the rock at (x, z) (the rocks, a canyon's tableland and walls), or -Infinity where there is none. */
@@ -243,7 +244,7 @@ export function normalAt(x: number, z: number, out: { x: number; y: number; z: n
 /** A shot at world (x, y, z) is stopped here: in the sand, a shelter's walls (down in one the sand above is its roof,
  *  not in the way), a solar farm's tower or shed, or what else has said it stops shots (addShotSolid: the boulders). */
 export function shotSolid(x: number, y: number, z: number): boolean {
-  const s = shelterSolid(x, y, z) ?? solarSolid(x, y, z) ?? towerSolid(x, y, z);
+  const s = shelterSolid(x, y, z) ?? solarSolid(x, y, z) ?? towerSolid(x, y, z) ?? campusSolid(x, y, z);
   if (s != null) return s;
   if (y <= heightAt(x, z)) return true;
   for (const f of shotSolids) if (f(x, y, z)) return true;
@@ -283,6 +284,6 @@ export function shotGround(ox: number, oy: number, oz: number, dx: number, dy: n
     if (t >= range) return range;
     prev = t;
     const px = ox + dx * t, pz = oz + dz * t;
-    t = Math.min(range, t + (nearShelter(px, pz, 2) || nearSolarBuildings(px, pz) || nearTower(px, pz) ? SHOT_FINE : coarse));
+    t = Math.min(range, t + (nearShelter(px, pz, 2) || nearSolarBuildings(px, pz) || nearTower(px, pz) || nearCampus(px, pz) ? SHOT_FINE : coarse));
   }
 }

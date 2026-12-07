@@ -11,6 +11,7 @@
 //   triangles (tarpTris);
 // - the solar farms' mirrors (shared/solarfarms.ts) within MIRROR_DIST, two triangles each, and their towers within
 //   MAX_DIST, as prisms;
+// - the campus's wings and atrium walls (shared/campus.ts campusShades) within MAX_DIST, as boxes (its glass doesn't);
 // - `casters`: things that move, passed in by the caller: other players, their bikes, motorcycles lying on the sand;
 // - near the start, the scrap piles' hitboxes (shared/scrap.ts);
 // - the terrain (heightAt: dunes, rocks, the pads and every dig), marched with steps that grow with distance,
@@ -31,6 +32,7 @@ import { ROCK_H_MAX } from './rocks.ts';
 import { tarpRigs, tarpTris, type TarpRig, type Vec } from './tarp.ts';
 import { heightAt } from './terrain.ts';
 import { mirrorCorners, mirrorsNear, solarFarmsNear, TOWER, type Heliostat, type SolarFarm } from './solarfarms.ts';
+import { campusShades } from './campus.ts';
 
 /** How far towards the sun the ray looks for something in the way (m). */
 const MAX_DIST = 180;
@@ -241,6 +243,7 @@ function rayClear(x: number, y: number, z: number, d: Vec3, sites: CrashSite[], 
   for (let i = 0; i < tris.length; i += 3) if (hitsTri(x, y, z, d, tris[i], tris[i + 1], tris[i + 2])) return false;
   for (const b of huts) if (hitsBox(x, y, z, d, b, MAX_DIST)) return false;
   for (const c of towers) if (hitsPrism(x, y, z, d, c.x, c.z, c.ax, c.az, c.half, c.r, c.y0, c.y1)) return false;
+  if (campusShades(x, y, z, d.x, d.y, d.z, MAX_DIST)) return false;
   for (const c of casters) {
     if (c.id === self || Math.abs(c.x - x) > CASTER_DIST || Math.abs(c.z - z) > CASTER_DIST) continue;
     if (hitsPrism(x, y, z, d, c.x, c.z, c.ax, c.az, c.half, c.r, c.y0, c.y1)) return false;

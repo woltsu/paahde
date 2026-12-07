@@ -35,6 +35,8 @@ export type Biome = {
   empty?: boolean;
   /** false: no radio towers stand in it (shared/towers.ts): no high ground to put them on. */
   towers?: boolean;
+  /** false: the campus (shared/campus.ts) doesn't stand in it: no dunes to bury it in. */
+  campus?: boolean;
   /** How stony its open ground is, 0..1, besides the stones by its rock: loose stones lying about (shared/stones.ts).
    *  None in the dune sea. */
   stones?: number;
@@ -68,6 +70,7 @@ export const MUDFLAT: Biome = {
   place: blobs({ from: 1000, full: 2400, cover: 0.35, size: 1200, edge: 0.035, seed: 41 }),
   groundHeat: { sun: 7, shade: 3 },
   towers: false,
+  campus: false,
 };
 
 /** Every biome, in order of precedence. */
