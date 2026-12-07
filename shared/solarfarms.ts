@@ -30,11 +30,11 @@ import { DECL, LAT } from './sun.ts';
 import { LAB } from './world.ts';
 
 /** Grid cell size (m): at most one farm per cell. */
-export const SOLAR_CELL = 2800;
+export const SOLAR_CELL = 4800;
 /** The odds a cell holds a farm. */
 const SOLAR_ODDS = 0.6;
 /** No farms this close to the origin (m): they are far out, a long ride from the pods. */
-export const SOLAR_MIN_R = 2300;
+export const SOLAR_MIN_R = 4000;
 
 /** The tower: radius at its foot and under the receiver, the shaft's top, the receiver (radius, bottom, top), the crown's top. */
 export const TOWER = { r: 8.5, rTop: 6, shaft: 108, rRecv: 7.6, recv0: 108, recv1: 126, top: 132 };
@@ -504,11 +504,18 @@ export function mirrorsNear(x: number, z: number, r: number): { f: SolarFarm; h:
 
 // --- Loot ---
 
-/** The farms within this of the origin (m) are stocked with stashes (server/loot.ts): the ones a journey reaches. */
-export const SOLAR_LOOT_R = 6000;
+/** The farms nearest the origin, this many, are stocked with stashes (server/loot.ts): the ones a journey reaches. By
+ *  count, not distance: the farms are few and far between, so how far the nearest stand varies a lot by seed. */
+export const SOLAR_STOCKED = 4;
+/** Farms further out than this (m) are never stocked, however few are nearer. */
+const STOCK_MAX_R = 16000;
 
-/** The farms stocked with stashes (SOLAR_LOOT_R). */
-export const stockedFarms = () => solarFarmsNear(ORIGIN.x, ORIGIN.z, SOLAR_LOOT_R);
+/** The farms stocked with stashes (SOLAR_STOCKED), nearest first. */
+export const stockedFarms = () => solarFarmsNear(ORIGIN.x, ORIGIN.z, STOCK_MAX_R)
+  .map((f) => ({ f, d: (f.x - ORIGIN.x) ** 2 + (f.z - ORIGIN.z) ** 2 }))
+  .sort((a, b) => a.d - b.d || a.f.id - b.f.id)
+  .slice(0, SOLAR_STOCKED)
+  .map((e) => e.f);
 
 /** A random spot for a stash at farm f (`rand` 0..1): in the shed, at the tower's foot, or under a broken heliostat. */
 export function solarLootSpot(f: SolarFarm, rand: () => number): { x: number; z: number } {

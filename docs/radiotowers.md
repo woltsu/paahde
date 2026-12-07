@@ -9,7 +9,9 @@ looks broken, the empty mounts look empty, and once it's alive it hums, blinks a
 
 Everything below is built (code map: `shared/towers.ts`; devlog "Radio towers"), with these differences from the plan:
 
-- **Placement:** 25% of 1.8 km cells (fewer than first built: they're meant to be rare), each tower 400 m inside its cell, so two stand at least 800 m apart.
+- **Placement:** 28% of 3.2 km cells (fewer than first built, and thinned again in December 2026: from the pods some 3
+  stand within sight, the nearest ~3 km off), each tower 600 m inside its cell, so two stand at least 1.2 km apart; none
+  within 2 km of the origin.
 - **The ladder** runs straight up the middle of the lattice (1 m off the axis, towards the first leg), not up a leg, through
   hatches in the decks (walked over as floor; only a climber goes through). F grabs it from within 1.3 m
   (`PlayerState.climb`, an input bit for one tick), and you hang facing the rungs 0.42 m behind them; W and S climb at

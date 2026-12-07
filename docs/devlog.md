@@ -3432,3 +3432,14 @@ Then images: `TerminalText.drawImage(src, col, row, w, h)` in cells (a URL loade
 source), under the text, by brightness in the phosphor's colour; kept until removed or cleared, scrolling with the
 text; `cellAspect` and `imageRows` size one undistorted. The shader reads brightness now, not the red channel.
 `labBoard` shows an item icon as the example.
+
+## Fewer, further solar farms and radio towers (December 2026)
+
+From the pods you saw many of both at once (over 30 seeds: ~8.5 radio towers within their 7 km draw range, ~4 solar
+farms within 5.8 km, the nearest tower ~1.8 km off), so none felt special. Thinned and pushed out: towers one per
+3.2 km cell at 28% (was 1.8 km at 25%), at least 1.2 km apart, none within 2 km; farms one per 4.8 km cell (was 2.8 km),
+none within 4 km. Now ~3.4 towers and ~1.1 farms in sight from the start, the nearest ~3.2 km and ~5.4 km off. The
+stocked farms (`stockedFarms`) are now the 4 nearest rather than those within 6 km: with so few, the nearest can be
+9 km out (the legacy world's is), and a radius left some worlds with none. Existing worlds' layouts move with it: stashes
+lying where an old farm stood stay until taken, and a tower's fitted parts follow its cell id to whatever tower that id
+now names.

@@ -62,7 +62,7 @@ export class LootServer {
   private sites = coreCrashSites();
   private piles = nearPiles();
   private shelters = sheltersNear(0, 0, CORE_HALF * 1.5);
-  /** The solar farms out far enough to be stocked (shared/solarfarms.ts SOLAR_LOOT_R). */
+  /** The solar farms stocked with stashes: the nearest few (shared/solarfarms.ts SOLAR_STOCKED). */
   private farms = stockedFarms();
   /** What each lying find stands in for (FINDS key, RARE_KIND, STASH_KIND, SOLAR_KIND); caches aren't in it. */
   private spawnKey = new Map<number, string>();

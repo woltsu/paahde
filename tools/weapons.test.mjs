@@ -21,7 +21,7 @@ import { effectsList, effectsOf, hasEffect, itemEffects, moveOf, weighsDown } fr
 import { ORIGIN } from '../shared/origin.ts';
 import { PROTOCOL_VERSION } from '../shared/protocol.ts';
 import { EYE_HEIGHT } from '../shared/dig.ts';
-import { solarFarmsNear } from '../shared/solarfarms.ts';
+import { stockedFarms } from '../shared/solarfarms.ts';
 import { heightAt } from '../shared/terrain.ts';
 import { BossServer } from '../server/bosses.ts';
 import { GuardianServer } from '../server/guardians.ts';
@@ -130,7 +130,7 @@ test('drones: two rifle or pistol hits bring one down, one of the blaster; a bur
 });
 
 test('a blaster shot into the sand among spiderlings kills those near; the rifle and pistol as before', () => {
-  const farm = solarFarmsNear(ORIGIN.x, ORIGIN.z, 8000)[0];
+  const farm = stockedFarms()[0];
   const n = new NestServer(), v = new Tracks({ k: (dt) => 1 - Math.exp(-dt * 6), jump: 25, onJump: 'keep' });
   const p = { id: 1, x: farm.x + 300, y: farm.y, z: farm.z, safe: false };
   v.update(1000, 0.1, [p]);

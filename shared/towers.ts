@@ -30,11 +30,11 @@ import { solarWithin } from './solarfarms.ts';
 import { LAB } from './world.ts';
 
 /** Grid cell size (m): at most one tower per cell. */
-export const TOWER_CELL = 1800;
+export const TOWER_CELL = 3200;
 /** The odds a cell holds a tower. */
-const TOWER_ODDS = 0.25;
-/** No towers this close to the origin (m). */
-export const TOWER_MIN_R = 800;
+const TOWER_ODDS = 0.28;
+/** No towers this close to the origin (m): from the pods one or two stand on the horizon, none close by. */
+export const TOWER_MIN_R = 2000;
 
 const SQRT3 = 1.7320508075688772;
 /** The lattice: the triangle's side at the foot and at the top deck (m), the top deck's height, the mast over it and
@@ -75,7 +75,7 @@ export const PAD_R = 13, PAD_BLEND = 16;
 /** A tower reaches at most this far from its axis (m). */
 export const TOWER_REACH = PAD_R + PAD_BLEND;
 /** A tower stays this far inside its cell (m): two in neighbouring cells stand at least twice this apart. */
-const CELL_MARGIN = 400;
+const CELL_MARGIN = 600;
 /** Most cut or fill the pad may need (m of ground height range under it). */
 const MAX_RANGE = 4;
 

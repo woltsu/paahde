@@ -7,13 +7,13 @@ import { CRAWLER } from '../shared/guardians.ts';
 import { NEST_N, NEST_R, NEST_STRIDE, nestPerches, WAKE_R } from '../shared/nest.ts';
 import { ORIGIN } from '../shared/origin.ts';
 import { SP_DIE, SP_DROP, SP_PERCH } from '../shared/queen.ts';
-import { HELIO, solarFarmsNear } from '../shared/solarfarms.ts';
+import { HELIO, stockedFarms } from '../shared/solarfarms.ts';
 import { GuardianServer } from '../server/guardians.ts';
 import { GUNS, PISTOL, RIFLE } from '../shared/rifle.ts';
 import { LEAVE_R, NestServer } from '../server/nests.ts';
 import { Tracks } from '../server/tracks.ts';
 
-const farm = solarFarmsNear(ORIGIN.x, ORIGIN.z, 8000)[0];
+const farm = stockedFarms()[0];
 const vel = () => new Tracks({ k: (dt) => 1 - Math.exp(-dt * 6), jump: 25, onJump: 'keep' });
 
 /** Ticks the nest at 10 Hz for `s` seconds with player p moved by `move` each tick; returns the bites. */

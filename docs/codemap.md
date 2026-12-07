@@ -179,14 +179,14 @@ when you find it stale.
 - `shared/shelters.ts` — small empty bunkers (small/deep/long) scattered mostly in rocky country: placement, pad,
   collision, pumps (`atWater`), stash spots, `indoors()`/`sandHidden()`; none within 350 m of the origin; drawn by
   `src/world/shelters.ts`
-- `shared/solarfarms.ts` — solar farms: old power towers with rings of heliostats far out (none within 2.3 km of the
-  origin), on a graded pad (`withSolarPad`) the rocks, shelters, crash sites, scrap and wrecks keep off (`solarWithin`);
+- `shared/solarfarms.ts` — solar farms: old power towers with rings of heliostats far out (one per 4.8 km cell at most,
+  none within 4 km of the origin; the 4 nearest the origin are stocked, `stockedFarms`), on a graded pad (`withSolarPad`) the rocks, shelters, crash sites, scrap and wrecks keep off (`solarWithin`);
   collision of posts, tower and shed (`collideSolar`), the mirrors as a ceiling (`solarCeiling`) and as shade
   (shared/shade.ts), stash spots (`solarLootSpot`, `SOLAR_STASHES`); no crawlers: a nest of spiderlings on the mirrors
   by the tower (`shared/nest.ts` perches and numbers, `server/nests.ts`, ticked by server/guardians.ts, 'bots' `n`);
   drawn by `src/world/solarfarms.ts` (instanced field tiles, the receiver glowing at the hour the farm froze)
-- `shared/towers.ts` — radio towers (docs/radiotowers.md): 120 m lattice telecom towers on high ground, one per 1.8 km
-  cell (none within 800 m of the origin, at least 800 m apart, off the biomes with `towers: false`, `empty` ones and the
+- `shared/towers.ts` — radio towers (docs/radiotowers.md): 120 m lattice telecom towers on high ground, one per 3.2 km
+  cell at most (28% of cells, none within 2 km of the origin, at least 1.2 km apart, off the biomes with `towers: false`, `empty` ones and the
   solar farms), on a pad (`withTowerPad`) the shelters, crash sites, scrap and wrecks keep off (`towerWithin`). Legs,
   mast, deck rails and cabinet collide (`collideTowers`), the three decks are desert ground (`towerGround`), the ladder is
   the desert's `Level.ladder` (`towerLadder`: where a climber hangs on it; F grabs it, `PlayerState.climb`, shared/sim.ts

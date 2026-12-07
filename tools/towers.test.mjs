@@ -11,13 +11,13 @@ import { sheltersNear } from '../shared/shelters.ts';
 import { solarFarmsNear } from '../shared/solarfarms.ts';
 import { BACK, FORWARD, GRAB, JUMP, LEFT, quantizeYaw, spawnState, step } from '../shared/sim.ts';
 
-const towers = towersNear(ORIGIN.x, ORIGIN.z, 6000);
+const towers = towersNear(ORIGIN.x, ORIGIN.z, 9000);
 
 test('radio towers stand here and there, on padded ground, clear of the rest', () => {
-  assert.ok(towers.length >= 4, `the deterministic world has towers within 6 km (${towers.length})`);
+  assert.ok(towers.length >= 4, `the deterministic world has towers within 9 km (${towers.length})`);
   for (const t of towers) {
     assert.ok(Math.hypot(t.x - ORIGIN.x, t.z - ORIGIN.z) >= TOWER_MIN_R);
-    for (const o of towers) if (o !== t) assert.ok(Math.hypot(o.x - t.x, o.z - t.z) >= 800, 'towers stand apart');
+    for (const o of towers) if (o !== t) assert.ok(Math.hypot(o.x - t.x, o.z - t.z) >= 1200, 'towers stand apart');
     assert.equal(crashSitesNear(t.x, t.z, TOWER_REACH).length, 0, 'no crash site on a tower');
     assert.ok(sheltersNear(t.x, t.z, TOWER_REACH + 30).every((s) => Math.hypot(s.x - t.x, s.z - t.z) > TOWER_REACH), 'no shelter on a tower');
     assert.equal(solarFarmsNear(t.x, t.z, 600).length, 0, 'not on a solar farm');
