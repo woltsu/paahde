@@ -27,7 +27,7 @@ import { canyonFloorNear } from '../shared/canyons.ts';
 import { indoors, overShelter, shelterAt, shelterSolid, sheltersNear } from '../shared/shelters.ts';
 import { FIELD, solarFarmsNear } from '../shared/solarfarms.ts';
 import { CLIMB_D, RUNG_A, towersNear, towerToWorld } from '../shared/towers.ts';
-import { ATRIUM, campus, campusToWorld, DOORWAY } from '../shared/campus.ts';
+import { campus, campusToWorld } from '../shared/campus.ts';
 import { crashSitesNear } from '../shared/crashsites.ts';
 import { BLAST_R, CRATER_MM, CRATER_R, GUARDIAN } from '../shared/guardians.ts';
 import { BLAST_R as MISSILE_BLAST_R } from '../shared/missiles.ts';
@@ -361,11 +361,11 @@ wss.on('connection', (ws) => {
       return;
     }
     if (msg.t === 'debugCampusVisit' && p && !p.down && !p.state.riding) {
-      // Out on the lee side, far enough back to see it whole, facing the atrium's doorway.
+      // Outside the junction's door (the way in), facing it, the walkway and the atrium's pyramid beyond.
       const c = campus();
       if (!c) return;
-      const [ox, oz] = campusToWorld(c, ATRIUM.half + 140, DOORWAY.b), x = c.x + ox, z = c.z + oz;
-      p.state = { ...p.state, x, z, y: heightAt(x, z) + 0.5, vx: 0, vy: 0, vz: 0, grounded: false, facing: Math.atan2(ox, oz), climb: false };
+      const [ox, oz] = campusToWorld(c, c.door.a, c.door.b), x = c.x + ox, z = c.z + oz, [fx, fz] = campusToWorld(c, 1, 0);
+      p.state = { ...p.state, x, z, y: heightAt(x, z) + 0.5, vx: 0, vy: 0, vz: 0, grounded: false, facing: Math.atan2(fx, fz), climb: false };
       return;
     }
     if (msg.t === 'debugTowerFix' && p) {

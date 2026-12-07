@@ -18,7 +18,7 @@ import {
 import type { Node } from 'three/webgpu';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
-  ATRIUM, campus, DOORWAY, FOOTING, PARAPET, STOREY, type Block, type Campus, type Pyramid, type Wall,
+  ATRIUM, campus, FOOTING, PARAPET, STOREY, WALK, type Block, type Campus, type Hall, type Pyramid, type Wall,
 } from '../../shared/campus.ts';
 import { heightAt } from '../../shared/terrain.ts';
 import { hazeFactor, skyRadiance, sunDirection, time } from './env.ts';
@@ -36,6 +36,10 @@ const GLINT_TIGHT = 40;
 const SIGHT_EVERY = 0.4, SIGHT_STEP = 60;
 
 type N = Node<'float'>;
+
+/** The windows in the walkway's and junction's walls: sill and head over each storey's floor (m), mullions this far apart. */
+const GLAZE = { sill: 0.8, head: 3.6 };
+const GLAZE_EVERY = 3;
 
 /** Cheap hash of a 2D cell, 0..1. */
 const hash = (v: Node<'vec2'>) => fract(sin(dot(v, vec2(12.9898, 78.233))).mul(43758.5453)) as unknown as N;
@@ -176,6 +180,36 @@ function glassMaterial(grid: number, seed: number): THREE.MeshStandardNodeMateri
   return m;
 }
 
+/** The windows' glass (the walkway's, the junction's): uv = (m along the wall, m up). Clearer than the pyramids' (you
+ *  look out through it); one pane in seven gone, a few cracked, sand-dusted low down. */
+function windowGlass(seed: number): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.05, metalness: 0.1 });
+  const u = uv().x as unknown as N, v = uv().y as unknown as N;
+  const h = hash(vec2(floor(u.div(GLAZE_EVERY)), floor(v.div(STOREY)).add(seed % 61)));
+  const gone = step(h, 0.14), cracked = step(0.14, h).mul(step(h, 0.21));
+  const dust = smoothstep(2.4, GLAZE.sill, v).mul(0.55);
+  m.colorNode = mix(mix(color(0x4a3e33), color(0xd8c8b0), cracked), color(0xc98a52), dust);
+  const view = positionWorld.sub(cameraPosition).normalize();
+  const r = reflect(view, normalWorld);
+  const fres = float(0.06).add(float(0.7).mul(float(1).sub(abs(dot(view, normalWorld))).pow(4)));
+  m.emissiveNode = skyRadiance(vec3(r.x, max(r.y, 0.03), r.z)).mul(fres).mul(0.5).mul(float(1).sub(max(cracked, dust)));
+  m.opacityNode = mix(mix(float(0.16).add(fres.mul(0.5)), float(0.85), max(cracked, dust)), float(0), gone);
+  return m;
+}
+
+/** The walkway's ceiling: a grid of off-white tiles (1.2 × 0.6 m), whole runs of them fallen out (the dark plenum). */
+function ceilingMaterial(seed: number): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 });
+  const p = positionLocal;
+  const x = p.x as unknown as N, z = p.z as unknown as N;
+  const tile = hash(vec2(floor(x.div(1.2)), floor(z.div(0.6)).add(seed % 53)));
+  const run = hash(vec2(floor(x.div(7.2)), floor(z.div(3.6)).add(seed % 47)));
+  const gone = max(step(tile, 0.05), step(run, 0.3).mul(step(tile, 0.7)));
+  const grid = max(lines(x, 1.2, 0.03), lines(z, 0.6, 0.03));
+  m.colorNode = mix(color(0xd6d0c4).mul(float(1).sub(grid.mul(0.3))).mul(tile.mul(0.08).add(0.92)), color(0x14100d), gone);
+  return m;
+}
+
 /** The glint: a star of light, additive, its strength a uniform. */
 function glintMaterial(strength: Node<'float'>): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
@@ -221,6 +255,7 @@ export class CampusView {
     const g = new THREE.Group();
     const seed = Math.floor(c.seed * 1000);
     const steel = new THREE.MeshStandardNodeMaterial({ color: 0x2a2724, roughness: 0.5, metalness: 0.7 });
+    const panels = facade(99, 99, seed + 3);
     const add = (geo: THREE.BufferGeometry, m: THREE.Material, cast: boolean) => {
       const mesh = new THREE.Mesh(geo, m);
       mesh.receiveShadow = true;
@@ -228,7 +263,9 @@ export class CampusView {
       g.add(mesh);
       return mesh;
     };
-    // The wings: each block a box down into the sand, a parapet round its roof (not where the ramp's sand buries it).
+    const merged = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)));
+    // The office blocks: each a box down into the sand, a parapet round its roof (not where the ramp's sand buries it).
+    // The parapets along a stop at the ones across it, so no two share a face at the corners (that z-fights).
     const wings: THREE.BufferGeometry[] = [];
     const P = 0.35;
     for (const k of c.blocks as Block[]) {
@@ -236,37 +273,98 @@ export class CampusView {
       const t = k.top, u = t + PARAPET;
       if (k.open !== 0) wings.push(box(k.a0, k.a0 + P, t, u, k.b0, k.b1));
       if (k.open !== 1) wings.push(box(k.a1 - P, k.a1, t, u, k.b0, k.b1));
-      // (The ones along a stop at the ones across it, so no two share a face at the corners: that z-fights.)
       const a0 = k.open === 0 ? k.a0 : k.a0 + P, a1 = k.open === 1 ? k.a1 : k.a1 - P;
       if (k.open !== 2) wings.push(box(a0, a1, t, u, k.b0, k.b0 + P));
       if (k.open !== 3) wings.push(box(a0, a1, t, u, k.b1 - P, k.b1));
     }
-    add(mergeGeometries(wings.map((w) => w.toNonIndexed())), facade(1.1, 2.9, seed), true);
-    // The atrium's curtain walls up to the pyramid's foot, and a steel ring beam on them. No two boxes share a face
-    // (that z-fights): the walls across b (a fixed) reach over the corners, the ones along a stop inside them, and the
-    // pieces either side of the doorway meet the lintel end to end.
-    const t2 = ATRIUM.t / 2, walls: THREE.BufferGeometry[] = [];
-    const corner = (v: number) => Math.abs(Math.abs(v) - ATRIUM.half) < 1e-6;
+    add(merged(wings), facade(1.1, 2.9, seed), true);
+    // The walls (the layout keeps their boxes apart): the atrium's glass painted on; the walkway's and the junction's
+    // real windows, a band of glass a storey between white sills and heads, mullions every GLAZE_EVERY m; solid panels
+    // over the openings and at the sealed ends.
+    const curtain: THREE.BufferGeometry[] = [], solid: THREE.BufferGeometry[] = [], mullions: THREE.BufferGeometry[] = [];
+    const glassPos: number[] = [], glassUv: number[] = [];
     for (const w of c.walls as Wall[]) {
-      const lo = (v0: number, v1: number) => Math.min(v0, v1), hi = (v0: number, v1: number) => Math.max(v0, v1);
-      const y0 = Math.max(w.y0, -FOOTING);
-      if (w.a0 === w.a1) {
-        const b0 = lo(w.b0, w.b1), b1 = hi(w.b0, w.b1);
-        walls.push(box(w.a0 - t2, w.a0 + t2, y0, ATRIUM.h, corner(b0) ? b0 - t2 : b0, corner(b1) ? b1 + t2 : b1));
-      } else {
-        const a0 = lo(w.a0, w.a1), a1 = hi(w.a0, w.a1);
-        walls.push(box(corner(a0) ? a0 + t2 : a0, corner(a1) ? a1 - t2 : a1, y0, ATRIUM.h, w.b0 - t2, w.b0 + t2));
+      if (w.kind === 'curtain') {
+        curtain.push(box(w.a0, w.a1, w.y0, w.y1, w.b0, w.b1));
+        continue;
       }
+      if (w.kind === 'solid') {
+        solid.push(box(w.a0, w.a1, w.y0, w.y1, w.b0, w.b1));
+        continue;
+      }
+      const alongA = w.a1 - w.a0 >= w.b1 - w.b0;
+      const s0 = alongA ? w.a0 : w.b0, s1 = alongA ? w.a1 : w.b1;
+      const m0 = alongA ? w.b0 : w.a0, m1 = alongA ? w.b1 : w.a1, mid = (m0 + m1) / 2;
+      /** A box from s0..s1 along the wall, y0..y1, `inset` in from both its faces. */
+      const piece = (p0: number, p1: number, y0: number, y1: number, inset: number) => alongA
+        ? box(p0, p1, y0, y1, m0 + inset, m1 - inset)
+        : box(m0 + inset, m1 - inset, y0, y1, p0, p1);
+      // The glass bands that fall in this wall, the panels round them.
+      const bands: [number, number][] = [];
+      for (let k = 0; k * STOREY < w.y1; k++) {
+        const lo = Math.max(w.y0, k * STOREY + GLAZE.sill), hi = Math.min(w.y1, k * STOREY + GLAZE.head);
+        if (hi - lo > 0.5) bands.push([lo, hi]);
+      }
+      let y = w.y0;
+      for (const [lo, hi] of bands) {
+        if (lo - y > 1e-3) solid.push(piece(s0, s1, y, lo, 0));
+        y = hi;
+        // Mullions (a little thinner than the wall, so their faces don't meet the sill's), one at each end too.
+        const n = Math.max(1, Math.round((s1 - s0) / GLAZE_EVERY));
+        for (let i = 0; i <= n; i++) {
+          const at = Math.min(s1 - 0.07, Math.max(s0 + 0.07, s0 + ((s1 - s0) * i) / n));
+          mullions.push(piece(at - 0.06, at + 0.06, lo, hi, 0.04));
+        }
+        // The glass: one quad down the wall's middle, uv = (m along it, m up).
+        const v = (sx: number, yy: number) => {
+          if (alongA) glassPos.push(sx, yy, mid);
+          else glassPos.push(mid, yy, sx);
+          glassUv.push(sx, yy);
+        };
+        v(s0, lo); v(s1, lo); v(s1, hi);
+        v(s0, lo); v(s1, hi); v(s0, hi);
+      }
+      if (w.y1 - y > 1e-3) solid.push(piece(s0, s1, y, w.y1, 0));
     }
-    add(mergeGeometries(walls.map((w) => w.toNonIndexed())), facade(0.35, STOREY - 0.35, seed + 5), true);
-    // The ring beam sits on the walls and stands a little proud of them (a face flush with the glass would z-fight).
-    const H = ATRIUM.half + t2, y = ATRIUM.h, R = H + 0.15, B = 0.95;
-    add(mergeGeometries([
-      box(-R + B, R - B, y, y + 0.9, -R, -R + B), box(-R + B, R - B, y, y + 0.9, R - B, R),
-      box(-R, -R + B, y, y + 0.9, -R, R), box(R - B, R, y, y + 0.9, -R, R),
-      // The doorway's frame.
-      box(H - 1, H + 0.3, DOORWAY.h - 0.3, DOORWAY.h + 0.2, DOORWAY.b - DOORWAY.half - 0.3, DOORWAY.b + DOORWAY.half + 0.3),
-    ].map((b) => b.toNonIndexed())), steel, true);
+    add(merged(curtain), facade(0.35, STOREY - 0.35, seed + 5), true);
+    add(merged(solid), panels, true);
+    add(merged(mullions), steel, true);
+    if (glassPos.length) {
+      const gg = new THREE.BufferGeometry();
+      gg.setAttribute('position', new THREE.Float32BufferAttribute(glassPos, 3));
+      gg.setAttribute('uv', new THREE.Float32BufferAttribute(glassUv, 2));
+      gg.computeVertexNormals();
+      add(gg, windowGlass(seed), false).renderOrder = 2;
+    }
+    // The walkway: its roof slab over the plenum, the tiled ceiling under it (a plane facing down, below the slab: no
+    // shared face), the columns.
+    const slabs: THREE.BufferGeometry[] = [], ceilings: THREE.BufferGeometry[] = [], cols: THREE.BufferGeometry[] = [];
+    for (const h of c.halls as Hall[]) {
+      if (h.roofed) {
+        slabs.push(box(h.a0, h.a1, WALK.slab, WALK.top, h.b0, h.b1));
+        const ia0 = h.along === 'a' ? h.a0 : h.a0 + WALK.t, ia1 = h.along === 'a' ? h.a1 : h.a1 - WALK.t;
+        const ib0 = h.along === 'b' ? h.b0 : h.b0 + WALK.t, ib1 = h.along === 'b' ? h.b1 : h.b1 - WALK.t;
+        ceilings.push(new THREE.PlaneGeometry(ia1 - ia0, ib1 - ib0).rotateX(Math.PI / 2).translate((ia0 + ia1) / 2, WALK.ceil, (ib0 + ib1) / 2));
+      }
+      for (const k of h.cols) cols.push(new THREE.CylinderGeometry(WALK.colR, WALK.colR, WALK.ceil + 0.6, 16).translate(k.a, (WALK.ceil - 0.6) / 2, k.b));
+    }
+    if (slabs.length) {
+      add(merged(slabs), panels, true);
+      add(merged(ceilings), ceilingMaterial(seed), false);
+      add(merged(cols), new THREE.MeshStandardNodeMaterial({ color: 0x8e8b86, roughness: 0.45, metalness: 0.35 }), true);
+    }
+    // A steel ring beam under each pyramid that stands on walls (on them, a little proud of the glass: a face flush with
+    // it would z-fight).
+    const rings: THREE.BufferGeometry[] = [];
+    for (const p of c.pyramids as Pyramid[]) {
+      if (!p.ring) continue;
+      const R = p.half + 0.5, B = 1.1, y = p.y;
+      rings.push(
+        box(p.a - R + B, p.a + R - B, y, y + 0.9, p.b - R, p.b - R + B), box(p.a - R + B, p.a + R - B, y, y + 0.9, p.b + R - B, p.b + R),
+        box(p.a - R, p.a - R + B, y, y + 0.9, p.b - R, p.b + R), box(p.a + R - B, p.a + R, y, y + 0.9, p.b - R, p.b + R),
+      );
+    }
+    add(merged(rings), steel, true);
     // The pyramids.
     for (const [i, p] of c.pyramids.entries()) {
       add(pyramidFrame(p), steel, true);

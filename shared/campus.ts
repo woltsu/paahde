@@ -1,12 +1,14 @@
 // The campus (docs/campus.md): a long, low, white 1980s office complex far out in the desert, one per world, half
-// drowned in dunes. Four office wings, two or three storeys, flat roofs, wrapped in white panels with ribbon windows,
-// reach out from a square atrium in a pinwheel; over the atrium stands a great glass pyramid, and smaller ones over two
-// wings' far ends. The windward wings are buried to their first-floor windows, and a dune runs up over one wing's end so
-// you can walk onto its roof. You walk into the atrium through its doorway on the lee side; the wings are sealed.
+// drowned in dunes. The main building is a square atrium under a great glass pyramid with two office wings in an L on
+// its windward side. From the atrium a long glazed walkway runs downwind to a junction (a two-storey glass pavilion
+// under a small pyramid), where it branches in a T: two arms run out to two more office buildings, a lobby pyramid on
+// each one's roof. The walkway has windows down both sides and a row of columns; you walk it end to end. The way in is
+// the junction's door; the office buildings are sealed. The windward walls are buried to their first-floor windows, and
+// a dune runs up over a wing's end so you can walk onto its roof.
 //
-// Shared by server physics and client prediction (collideCampus, campusGround in the desert level), the terrain (the
-// pad and its drifts in baseHeight), the shots, the shade and the renderer (src/world/campus.ts builds it from this
-// layout).
+// Shared by server physics and client prediction (collideCampus, campusGround, campusCeiling in the desert level), the
+// terrain (the pad and its drifts in baseHeight), the shots, the shade and the renderer (src/world/campus.ts builds it
+// from this layout).
 //
 // Same determinism rules as shared/rocks.ts: integer hashing and + - * /, Math.sqrt, Math.floor, Math.abs,
 // Math.min/max only.
@@ -15,8 +17,8 @@
 // to grade, off the biomes that can't have it (`campus: false` in shared/biomes.ts, or `empty`) and the solar farms. Only
 // the dunes are asked (not the rocks, which keep off it: shared/rocks.ts asks campusWithin), so nothing calls back into it.
 // Everything is kept in the campus's own frame: (a, b) metres along (ux, uz) and across it, (vx, vz) = (-uz, ux), from
-// the atrium's middle, heights over the pad (y). +a points downwind: the doorway is on the lee side, the drifts on the
-// windward.
+// the atrium's middle, heights over the pad (y). +a points downwind: the walkway runs that way, the wings and the drifts
+// face the wind.
 
 import { collideCapsules, type Capsule } from './capsules.ts';
 import { ORIGIN } from './origin.ts';
@@ -36,12 +38,17 @@ export const storeys = (n: number) => Math.round(n * STOREY * 100) / 100;
  *  pyramid's height over its foot (the Louvre's ~50° slope; bigger than any real one, so it shows over the dunes), the
  *  diamond grid's divisions along its foot. */
 export const ATRIUM = { half: 36, h: storeys(3), t: 0.6, pyramid: 43, grid: 20 };
-/** A wing's depth (m) and its length range. It joins the atrium flush with one corner (the pinwheel). */
+/** A wing's depth (m) and its length range. */
 export const WING = { depth: 22, min: 64, max: 100 };
-/** The doorway into the atrium, in the middle of its lee wall's open stretch: half width, height, where along that wall
- *  (b; wing 0 covers the wall's +b end, WING.depth of it). */
-export const DOORWAY = { half: 4, h: STOREY, b: -WING.depth / 2 };
-/** A lobby pyramid on a wing's far end: half width, height, grid divisions. */
+/** The walkway: half its width (m, outside), its walls' thickness, the ceiling's height, the roof slab's underside (over
+ *  the ceiling's plenum) and top; its stem's and arms' length ranges; its columns: radius, spacing, and how far off the
+ *  middle they stand. */
+export const WALK = { half: 6, t: 0.4, ceil: storeys(1), slab: 4.5, top: 5.4, stem: [110, 160], arm: [70, 110], colR: 0.32, colEvery: 9, colOff: 3.4 };
+/** The junction: half its width (a square), two storeys of glass, the pyramid over it, the door out (half width, height). */
+export const JUNCTION = { half: 12, t: 0.4, h: storeys(2), pyramid: 13, grid: 8, door: 3, doorH: 3.4 };
+/** An office building at an arm's end: width (along a) and depth ranges, its lobby pyramid's half width and height. */
+export const OFFICE = { w: [56, 72], d: [36, 48], lobby: 9, lobbyH: 10 };
+/** A lobby pyramid on a wing's roof. */
 export const LOBBY = { half: 8, h: 9.5, grid: 6 };
 /** Drifts against the windward walls: height at the wall (to the first-floor windows), how far out they run (m). */
 export const DRIFT = { h: 2.6, r: 26 };
@@ -49,26 +56,31 @@ export const DRIFT = { h: 2.6, r: 26 };
 export const RAMP = { r: 58, side: 5 };
 /** The flat pad round the buildings (m from their walls) and how far it blends back into the dunes. */
 export const PAD = 20, PAD_BLEND = 90;
-/** Furthest a wall stands from the atrium's middle (m), and the furthest the campus reaches (pad, blend, drifts). */
-const EXTENT = Math.sqrt((ATRIUM.half + WING.max) ** 2 + ATRIUM.half ** 2);
-export const CAMPUS_REACH = EXTENT + PAD + PAD_BLEND;
+/** Furthest any campus's walls stand from its atrium's middle (m), and the furthest any campus reaches. */
+const EXTENT_MAX = Math.sqrt((ATRIUM.half + WALK.stem[1] + 2 * JUNCTION.half + OFFICE.w[1] / 2 + 2) ** 2
+  + (JUNCTION.half + WALK.arm[1] + OFFICE.d[1] + 2) ** 2);
+export const CAMPUS_REACH = EXTENT_MAX + PAD + PAD_BLEND;
 /** Most cut or fill the pad may need (m of dune height range under the buildings and their pad). */
-const MAX_RANGE = 30;
+const MAX_RANGE = 36;
 /** The dunes round it are big: how much a metre of height is worth against a metre of cut and fill in choosing its spot. */
 const HEIGHT_WORTH = 1.5;
-/** Collision capsules' radius: the walls' half thickness. */
-const WALL_R = 0.3;
 /** How deep the walls go under the pad (m): a dig at their foot finds more wall. */
 export const FOOTING = 8;
 
-/** A solid block of a wing (or a section of one): its footprint in the campus frame, its roof's height over the pad, the
- *  wing it belongs to, and the side (0 -a, 1 +a, 2 -b, 3 +b) whose parapet the ramp's sand buries (-1 none). */
-export type Block = { a0: number; a1: number; b0: number; b1: number; top: number; wing: number; open: number };
-/** A glass pyramid: its middle, half width, foot height and height over its foot, its grid's divisions. */
-export type Pyramid = { a: number; b: number; half: number; y: number; h: number; grid: number };
-/** A wall of the atrium (a thin slab along a or b): from (a0, b0) to (a1, b1), `y0` its foot (the lintel over the doorway
- *  starts at the doorway's head). */
-export type Wall = { a0: number; b0: number; a1: number; b1: number; y0: number; top: number };
+/** A box in the campus frame: a0..a1 along, b0..b1 across, y0..y1 over the pad. */
+export type Box = { a0: number; a1: number; b0: number; b1: number; y0: number; y1: number };
+/** A solid block of a building (or a section of one): its footprint, its roof's height over the pad, and the side
+ *  (0 -a, 1 +a, 2 -b, 3 +b) whose parapet the ramp's sand buries (-1 none). */
+export type Block = { a0: number; a1: number; b0: number; b1: number; top: number; open: number };
+/** A glass pyramid: its middle, half width, foot height and height over its foot, its grid's divisions, and whether it
+ *  stands on walls (an atrium's: a ring beam under it) rather than on a roof. */
+export type Pyramid = { a: number; b: number; half: number; y: number; h: number; grid: number; ring: boolean };
+/** A wall: its box, how it's drawn ('curtain' glass painted on, 'glazed' real windows (a band per storey), 'solid'
+ *  panels), the storey its floor is (bands are counted from the pad). */
+export type Wall = Box & { kind: 'curtain' | 'glazed' | 'solid' };
+/** A hall you walk in: the walkway's stem and arms (roofed, a ceiling), the junction and the atrium (open up into
+ *  their pyramids). Its box is its outside; `along` its long axis; the columns down it (campus frame). */
+export type Hall = { a0: number; a1: number; b0: number; b1: number; along: 'a' | 'b'; roofed: boolean; cols: { a: number; b: number }[] };
 
 export type Campus = {
   /** World position of the atrium's middle, `y` the pad's height. */
@@ -78,13 +90,21 @@ export type Campus = {
   /** Its seeded look (damage, which panes are gone), 0..1. */
   seed: number;
   blocks: Block[];
-  pyramids: Pyramid[];
-  /** The atrium's walls (glass curtain walls; the doorway in the lee one), drawn and collided. */
+  halls: Hall[];
   walls: Wall[];
+  pyramids: Pyramid[];
   /** The block whose far end the dune runs up over. */
   ramp: number;
-  /** Everything that collides (campus frame, heights over the pad). */
-  caps: Capsule[];
+  /** Outside the junction's door (campus frame): the way in. */
+  door: { a: number; b: number };
+  /** Furthest its walls stand from the atrium's middle, and its reach (pad and blend). */
+  extent: number; reach: number;
+  /** What collides (campus frame), by grid cell. */
+  grid: Map<number, Capsule[]>;
+  /** What stops shots and casts shade (campus frame boxes), by grid cell, and all of them. */
+  solids: Map<number, Box[]>; allSolids: Box[];
+  /** The footprints (blocks, halls) the pad and drifts are graded round. */
+  footprints: { a0: number; a1: number; b0: number; b1: number }[];
 };
 
 /** A random horizontal unit vector (rejection sampled). */
@@ -104,85 +124,213 @@ function noCampus(x: number, z: number): boolean {
   return false;
 }
 
+// --- The grid ---
+
+/** Grid cells (m, campus frame) the collision and solids are kept in; things are filed in every cell within MARGIN. */
+const GRID = 24, MARGIN = 2;
+const cellKey = (ia: number, ib: number) => (ia + 512) * 1024 + (ib + 512);
+function file<T>(grid: Map<number, T[]>, a0: number, a1: number, b0: number, b1: number, item: T) {
+  for (let ib = Math.floor((b0 - MARGIN) / GRID); ib <= Math.floor((b1 + MARGIN) / GRID); ib++) {
+    for (let ia = Math.floor((a0 - MARGIN) / GRID); ia <= Math.floor((a1 + MARGIN) / GRID); ia++) {
+      const k = cellKey(ia, ib), l = grid.get(k);
+      if (l) l.push(item);
+      else grid.set(k, [item]);
+    }
+  }
+}
+const cellAt = (a: number, b: number) => cellKey(Math.floor(a / GRID), Math.floor(b / GRID));
+
 // --- The layout ---
 
-/** The blocks, pyramids, walls and capsules of a campus standing at (x, y, z) facing (ux, uz), from its seed. */
-function layout(x: number, y: number, z: number, ux: number, uz: number, r: () => number): Campus {
-  const H = ATRIUM.half, D = WING.depth, O = H - D;
-  const blocks: Block[] = [];
-  const pyramids: Pyramid[] = [{ a: 0, b: 0, half: H, y: ATRIUM.h, h: ATRIUM.pyramid, grid: ATRIUM.grid }];
-  // The four wings, a pinwheel: wing k is wing 0 turned k quarter turns, (a, b) → (-b, a). Wing 0 reaches out along +a
-  // from the atrium's +a side, flush with its +b corner. Each is cut in two along its length: three storeys by the atrium, the
-  // far part two or three (stepping down).
-  const turn = (k: number, a: number, b: number): [number, number] => {
-    for (let i = 0; i < k; i++) [a, b] = [-b, a];
-    return [a, b];
-  };
-  const lobbies = new Set<number>();
-  while (lobbies.size < 2) lobbies.add(Math.floor(r() * 4));
-  for (let k = 0; k < 4; k++) {
-    const len = Math.round(WING.min + (WING.max - WING.min) * r());
-    const cut = Math.round(len * (0.45 + 0.25 * r()));
+type Gap = { at: number; half: number; h: number };
+
+/** The layout in the campus frame (not yet placed): from the seed. */
+function layout(r: () => number) {
+  const H = ATRIUM.half, D = WING.depth, T = ATRIUM.t / 2, wt = WALK.t, W = WALK.half;
+  const range = (lh: readonly number[]) => Math.round(lh[0] + (lh[1] - lh[0]) * r());
+  const blocks: Block[] = [], halls: Hall[] = [], walls: Wall[] = [], pyramids: Pyramid[] = [];
+  pyramids.push({ a: 0, b: 0, half: H, y: ATRIUM.h, h: ATRIUM.pyramid, grid: ATRIUM.grid, ring: true });
+
+  // A wing: cut in two along its length, three storeys by the atrium, the far part two or three (stepping down).
+  // `toward`: +1 or -1 along `axis` away from the atrium.
+  const wing = (axis: 'a' | 'b', toward: number, from: number, c0: number, c1: number, lobby: boolean) => {
+    const len = range([WING.min, WING.max]), cut = Math.round(len * (0.45 + 0.25 * r()));
     const farTop = storeys(r() < 0.55 ? 2 : 3);
     const part = (s0: number, s1: number, top: number) => {
-      // In wing 0's frame: a from H + s0 to H + s1, b from O to H; turned into place.
-      const [pa, pb] = turn(k, H + s0, O), [qa, qb] = turn(k, H + s1, H);
-      blocks.push({ a0: Math.min(pa, qa), a1: Math.max(pa, qa), b0: Math.min(pb, qb), b1: Math.max(pb, qb), top, wing: k, open: -1 });
+      const p = from + toward * s0, q = from + toward * s1;
+      const [l0, l1] = [Math.min(p, q), Math.max(p, q)];
+      blocks.push(axis === 'a' ? { a0: l0, a1: l1, b0: c0, b1: c1, top, open: -1 } : { a0: c0, a1: c1, b0: l0, b1: l1, top, open: -1 });
     };
     part(0, cut, storeys(3));
     part(cut, len, farTop);
-    if (lobbies.has(k)) {
-      const [pa, pb] = turn(k, H + len - D / 2, (O + H) / 2);
-      pyramids.push({ a: pa, b: pb, half: LOBBY.half, y: farTop, h: LOBBY.h, grid: LOBBY.grid });
+    if (lobby) {
+      const m = from + toward * (len - D / 2), c = (c0 + c1) / 2;
+      pyramids.push(axis === 'a'
+        ? { a: m, b: c, half: LOBBY.half, y: farTop, h: LOBBY.h, grid: LOBBY.grid, ring: false }
+        : { a: c, b: m, half: LOBBY.half, y: farTop, h: LOBBY.h, grid: LOBBY.grid, ring: false });
+    }
+  };
+  // The main building's wings, an L on the windward side: one out into the wind (-a) flush with the atrium's +b corner,
+  // one out across it (-b) flush with its -a corner. The dune runs up over the first one's far end.
+  wing('a', -1, -H - T, H + T - D, H + T, false);
+  const ramp = blocks.length - 1;
+  blocks[ramp].open = 0;
+  wing('b', -1, -H - T, -H - T, -H - T + D, true);
+
+  // A square of walls round (ca, cb), half width `half`, thickness t, `top` high, with gaps (openings: the side, where
+  // along it, half width, the lintel's height over them). The walls across b (a fixed) reach over the corners; the ones
+  // along a stop inside them, so no two share a face.
+  const square = (ca: number, cb: number, half: number, t: number, top: number, kind: Wall['kind'], gaps: (Gap & { side: number })[]) => {
+    const ht = t / 2;
+    const run = (side: number, fixed: number, s0: number, s1: number) => {
+      const mine = gaps.filter((g) => g.side === side).sort((p, q) => p.at - q.at);
+      let s = s0;
+      const push = (p: number, q: number, y0: number, k: Wall['kind']) => {
+        if (q - p < 1e-6) return;
+        walls.push(side < 2
+          ? { a0: fixed - ht, a1: fixed + ht, b0: p, b1: q, y0, y1: top, kind: k }
+          : { a0: p, a1: q, b0: fixed - ht, b1: fixed + ht, y0, y1: top, kind: k });
+      };
+      for (const g of mine) {
+        push(s, g.at - g.half, -FOOTING, kind);
+        push(g.at - g.half, g.at + g.half, g.h, kind === 'glazed' ? 'solid' : kind);
+        s = g.at + g.half;
+      }
+      push(s, s1, -FOOTING, kind);
+    };
+    run(0, ca - half, cb - half - ht, cb + half + ht);
+    run(1, ca + half, cb - half - ht, cb + half + ht);
+    run(2, cb - half, ca - half + ht, ca + half - ht);
+    run(3, cb + half, ca - half + ht, ca + half - ht);
+  };
+
+  // The walkway's stem, from the atrium's lee wall to the junction.
+  const stem = range(WALK.stem), A0 = H + T, J = A0 + stem + JUNCTION.half + JUNCTION.t / 2;
+  const jo = JUNCTION.half + JUNCTION.t / 2; // the junction's walls' outer faces, from its middle
+  const inner = W - wt;
+  square(0, 0, H, ATRIUM.t, ATRIUM.h, 'curtain', [{ side: 1, at: 0, half: inner, h: WALK.ceil }]);
+  // (Its box takes in its walls, as every footprint does: a gap between two would fill with drifted sand.)
+  halls.push({ a0: -H - T, a1: H + T, b0: -H - T, b1: H + T, along: 'a', roofed: false, cols: [] });
+  // A roofed walkway from (p0) to (p1) along `along`, its middle line at `c`; closed at its far end if `closed`.
+  const walkway = (along: 'a' | 'b', p0: number, p1: number, c: number, closed: boolean) => {
+    const l0 = Math.min(p0, p1), l1 = Math.max(p0, p1);
+    const hall: Hall = along === 'a'
+      ? { a0: l0, a1: l1, b0: c - W, b1: c + W, along, roofed: true, cols: [] }
+      : { a0: c - W, a1: c + W, b0: l0, b1: l1, along, roofed: true, cols: [] };
+    halls.push(hall);
+    // Its sides: glazed, from the pad to the slab.
+    const side = (off: number) => along === 'a'
+      ? walls.push({ a0: l0, a1: l1, b0: c + off - (off > 0 ? wt : 0), b1: c + off + (off < 0 ? wt : 0), y0: -FOOTING, y1: WALK.slab, kind: 'glazed' })
+      : walls.push({ a0: c + off - (off > 0 ? wt : 0), a1: c + off + (off < 0 ? wt : 0), b0: l0, b1: l1, y0: -FOOTING, y1: WALK.slab, kind: 'glazed' });
+    side(-W);
+    side(W);
+    if (closed) {
+      // The sealed door at its far end (against the building it leads to).
+      const e = p1 > p0 ? l1 - wt : l0, f = e + wt;
+      walls.push(along === 'a'
+        ? { a0: e, a1: f, b0: c - inner, b1: c + inner, y0: -FOOTING, y1: WALK.slab, kind: 'solid' }
+        : { a0: c - inner, a1: c + inner, b0: e, b1: f, y0: -FOOTING, y1: WALK.slab, kind: 'solid' });
+    }
+    // The columns, a row off the middle, every so often.
+    const n = Math.floor((l1 - l0 - 4) / WALK.colEvery);
+    for (let i = 1; i <= n; i++) {
+      const s = l0 + 2 + i * WALK.colEvery - WALK.colEvery / 2;
+      hall.cols.push(along === 'a' ? { a: s, b: c + WALK.colOff } : { a: c + WALK.colOff, b: s });
+    }
+  };
+  walkway('a', A0, J - jo, 0, false);
+  // The junction: glass all round, two storeys, the stem in on its -a side, the arms out of its ±b sides, the door out
+  // on its +a side; a pyramid over it.
+  square(J, 0, JUNCTION.half, JUNCTION.t, JUNCTION.h, 'glazed', [
+    { side: 0, at: 0, half: inner, h: WALK.ceil }, { side: 2, at: J, half: inner, h: WALK.ceil },
+    { side: 3, at: J, half: inner, h: WALK.ceil }, { side: 1, at: 0, half: JUNCTION.door, h: JUNCTION.doorH },
+  ]);
+  halls.push({ a0: J - jo, a1: J + jo, b0: -jo, b1: jo, along: 'a', roofed: false, cols: [] });
+  pyramids.push({ a: J, b: 0, half: JUNCTION.half, y: JUNCTION.h, h: JUNCTION.pyramid, grid: JUNCTION.grid, ring: true });
+  // The arms and the office buildings at their ends, a lobby pyramid on each.
+  for (const s of [-1, 1]) {
+    const arm = range(WALK.arm), w = range(OFFICE.w), d = range(OFFICE.d);
+    const b0 = s * jo, b1 = s * (jo + arm);
+    walkway('b', b0, b1, J, true);
+    const near = b1, far = b1 + s * d, top = storeys(r() < 0.6 ? 3 : 2);
+    blocks.push({ a0: J - w / 2, a1: J + w / 2, b0: Math.min(near, far), b1: Math.max(near, far), top, open: -1 });
+    pyramids.push({ a: J, b: (near + far) / 2, half: OFFICE.lobby, y: top, h: OFFICE.lobbyH, grid: LOBBY.grid, ring: false });
+  }
+  return { blocks, halls, walls, pyramids, ramp, door: { a: J + jo + 30, b: 0 } };
+}
+
+type Layout = ReturnType<typeof layout>;
+
+/** The campus placed at (x, y, z) facing (ux, uz): what collides, the solids, the footprints. */
+function build(L: Layout, x: number, y: number, z: number, ux: number, uz: number, seed: number): Campus {
+  const grid = new Map<number, Capsule[]>(), solids = new Map<number, Box[]>(), allSolids: Box[] = [];
+  const cap = (a0: number, b0: number, a1: number, b1: number, r: number, y0: number, top: number) => {
+    const da = a1 - a0, db = b1 - b0, len = Math.sqrt(da * da + db * db);
+    const c: Capsule = len < 1e-6
+      ? { x: a0, z: b0, ax: 1, az: 0, half: 0, r, y0, top }
+      : { x: (a0 + a1) / 2, z: (b0 + b1) / 2, ax: da / len, az: db / len, half: len / 2, r, y0, top };
+    file(grid, Math.min(a0, a1) - r, Math.max(a0, a1) + r, Math.min(b0, b1) - r, Math.max(b0, b1) + r, c);
+  };
+  /** A box as a capsule down its long middle line, as thick as the box. */
+  const boxCap = (w: Box) => {
+    const ta = w.a1 - w.a0, tb = w.b1 - w.b0;
+    if (ta >= tb) cap(w.a0 + tb / 2, (w.b0 + w.b1) / 2, w.a1 - tb / 2, (w.b0 + w.b1) / 2, tb / 2, w.y0, w.y1);
+    else cap((w.a0 + w.a1) / 2, w.b0 + ta / 2, (w.a0 + w.a1) / 2, w.b1 - ta / 2, ta / 2, w.y0, w.y1);
+  };
+  const solid = (s: Box) => {
+    allSolids.push(s);
+    file(solids, s.a0, s.a1, s.b0, s.b1, s);
+  };
+  // The blocks: each side (inset by a wall's half thickness; the parapet over the roof, not where the ramp's sand buries
+  // it), solid through.
+  const R = 0.3;
+  for (const k of L.blocks) {
+    const a0 = k.a0 + R, a1 = k.a1 - R, b0 = k.b0 + R, b1 = k.b1 - R;
+    const t = (side: number) => k.top + (k.open === side ? 0 : PARAPET);
+    cap(a0, b0, a0, b1, R, -FOOTING, t(0));
+    cap(a1, b0, a1, b1, R, -FOOTING, t(1));
+    cap(a0, b0, a1, b0, R, -FOOTING, t(2));
+    cap(a0, b1, a1, b1, R, -FOOTING, t(3));
+    solid({ a0: k.a0, a1: k.a1, b0: k.b0, b1: k.b1, y0: -FOOTING, y1: k.top + PARAPET });
+  }
+  // The walls (the atrium's and the junction's up to their pyramids' apexes: you don't walk up the glass).
+  for (const w of L.walls) {
+    const p = L.pyramids.find((q) => q.ring && w.a0 >= q.a - q.half - 1 && w.a1 <= q.a + q.half + 1 && w.b0 >= q.b - q.half - 1 && w.b1 <= q.b + q.half + 1);
+    boxCap({ ...w, y1: p ? p.y + p.h : w.y1 });
+    solid(w);
+  }
+  // The walkway's roofs (shots, shade) and columns.
+  for (const h of L.halls) {
+    if (h.roofed) solid({ a0: h.a0, a1: h.a1, b0: h.b0, b1: h.b1, y0: WALK.ceil, y1: WALK.top });
+    for (const c of h.cols) {
+      cap(c.a, c.b, c.a, c.b, WALK.colR, -FOOTING, WALK.ceil);
+      solid({ a0: c.a - WALK.colR, a1: c.a + WALK.colR, b0: c.b - WALK.colR, b1: c.b + WALK.colR, y0: -FOOTING, y1: WALK.ceil });
     }
   }
-  // The dune runs up over the far end of the wing reaching furthest into the wind (-a): wing 2.
-  const ramp = blocks.findIndex((b, i) => b.wing === 2 && i % 2 === 1);
-  blocks[ramp].open = 0;
-
-  // The atrium's walls: its four sides, the doorway in the middle of the lee (+a) side's open stretch (b from -H to O,
-  // wing 0 covers the rest), a lintel over it up to the pyramid.
-  const walls: Wall[] = [];
-  const T = ATRIUM.h + ATRIUM.pyramid;
-  const db = DOORWAY.b;
-  walls.push({ a0: H, b0: -H, a1: H, b1: db - DOORWAY.half, y0: -FOOTING, top: T });
-  walls.push({ a0: H, b0: db + DOORWAY.half, a1: H, b1: H, y0: -FOOTING, top: T });
-  walls.push({ a0: H, b0: db - DOORWAY.half, a1: H, b1: db + DOORWAY.half, y0: DOORWAY.h, top: T });
-  walls.push({ a0: -H, b0: -H, a1: -H, b1: H, y0: -FOOTING, top: T });
-  walls.push({ a0: -H, b0: -H, a1: H, b1: -H, y0: -FOOTING, top: T });
-  walls.push({ a0: -H, b0: H, a1: H, b1: H, y0: -FOOTING, top: T });
-
-  // What collides: each block's four sides (inset by the walls' half thickness; the parapet over the roof, but not where
-  // the ramp's sand buries it), the atrium's walls up to the pyramid's apex (you don't walk up the glass), and round
-  // the lobby pyramids on the roofs.
-  const caps: Capsule[] = [];
-  const seg = (a0: number, b0: number, a1: number, b1: number, y0: number, top: number) => {
-    const da = a1 - a0, dbb = b1 - b0, len = Math.sqrt(da * da + dbb * dbb);
-    caps.push({ x: (a0 + a1) / 2, z: (b0 + b1) / 2, ax: da / len, az: dbb / len, half: len / 2, r: WALL_R, y0, top });
-  };
-  for (const k of blocks) {
-    const a0 = k.a0 + WALL_R, a1 = k.a1 - WALL_R, b0 = k.b0 + WALL_R, b1 = k.b1 - WALL_R;
-    const t = (side: number) => k.top + (k.open === side ? 0 : PARAPET);
-    seg(a0, b0, a0, b1, -FOOTING, t(0));
-    seg(a1, b0, a1, b1, -FOOTING, t(1));
-    seg(a0, b0, a1, b0, -FOOTING, t(2));
-    seg(a0, b1, a1, b1, -FOOTING, t(3));
-  }
-  for (const w of walls) seg(w.a0, w.b0, w.a1, w.b1, w.y0, w.top);
-  for (const p of pyramids.slice(1)) {
+  // Round the lobby pyramids on the roofs.
+  for (const p of L.pyramids) {
+    if (p.ring) continue;
     const s = p.half;
-    seg(p.a - s, p.b - s, p.a + s, p.b - s, p.y, p.y + p.h);
-    seg(p.a - s, p.b + s, p.a + s, p.b + s, p.y, p.y + p.h);
-    seg(p.a - s, p.b - s, p.a - s, p.b + s, p.y, p.y + p.h);
-    seg(p.a + s, p.b - s, p.a + s, p.b + s, p.y, p.y + p.h);
+    cap(p.a - s, p.b - s, p.a + s, p.b - s, R, p.y, p.y + p.h);
+    cap(p.a - s, p.b + s, p.a + s, p.b + s, R, p.y, p.y + p.h);
+    cap(p.a - s, p.b - s, p.a - s, p.b + s, R, p.y, p.y + p.h);
+    cap(p.a + s, p.b - s, p.a + s, p.b + s, R, p.y, p.y + p.h);
   }
-  return { x, y, z, ux, uz, seed: r(), blocks, pyramids, walls, ramp, caps };
+  const footprints = [...L.blocks, ...L.halls].map((k) => ({ a0: k.a0, a1: k.a1, b0: k.b0, b1: k.b1 }));
+  let extent = 0;
+  for (const f of footprints) {
+    for (const a of [f.a0, f.a1]) for (const b of [f.b0, f.b1]) extent = Math.max(extent, Math.sqrt(a * a + b * b));
+  }
+  return {
+    x, y, z, ux, uz, seed, blocks: L.blocks, halls: L.halls, walls: L.walls, pyramids: L.pyramids, ramp: L.ramp, door: L.door,
+    extent, reach: extent + PAD + PAD_BLEND, grid, solids, allSolids, footprints,
+  };
 }
 
 // --- Placement ---
 
 /** Where it stands in the dev test lab (shared/lab.ts), behind the spawn, on the lab's floor (LAB_FLOOR_Y). */
-export const LAB_CAMPUS = { x: 0, y: 0, z: -260 };
+export const LAB_CAMPUS = { x: 0, y: 0, z: -300 };
 
 function place(): Campus | null {
   const r = mulberry32(Math.imul(WORLD_SEED, 0x9e3779b1) ^ 0xca3b05);
@@ -192,11 +340,23 @@ function place(): Campus | null {
   const l = Math.sqrt(ux * ux + uz * uz);
   ux /= l;
   uz /= l;
-  if (LAB) return layout(LAB_CAMPUS.x, LAB_CAMPUS.y, LAB_CAMPUS.z, ux, uz, r);
+  const L = layout(r), seed = r();
+  if (LAB) return build(L, LAB_CAMPUS.x, LAB_CAMPUS.y, LAB_CAMPUS.z, ux, uz, seed);
+  // Where to sample the dunes: the footprints and their pad (every 24 m), and further out for the biomes (every 48 m).
+  const pts: [number, number][] = [], far: [number, number][] = [];
+  const foot = [...L.blocks, ...L.halls];
+  const near = (a: number, b: number, m: number) => foot.some((f) => a > f.a0 - m && a < f.a1 + m && b > f.b0 - m && b < f.b1 + m);
+  for (let b = -CAMPUS_REACH; b <= CAMPUS_REACH; b += 24) {
+    for (let a = -CAMPUS_REACH; a <= CAMPUS_REACH; a += 24) {
+      if (near(a, b, PAD)) pts.push([a * ux - b * uz, a * uz + b * ux]);
+      else if ((a / 24) % 2 === 0 && (b / 24) % 2 === 0 && near(a, b, PAD + PAD_BLEND)) far.push([a * ux - b * uz, a * uz + b * ux]);
+    }
+  }
+  let reach = 0;
+  for (const [px, pz] of [...pts, ...far]) reach = Math.max(reach, Math.sqrt(px * px + pz * pz));
   // About a seeded bearing, the highest even ground: tries scattered over a sector of the ring; if none of them will
   // do (a sector of mud flats and canyons), anywhere on the ring, and at last the most even ground found.
   const [bx, bz] = unit2(r);
-  const pad = EXTENT + PAD;
   let best: { x: number; y: number; z: number } | null = null, bestScore = -Infinity;
   let even: { x: number; y: number; z: number } | null = null, evenRange = Infinity;
   for (let tries = 0; tries < 160 && !(tries >= 40 && best); tries++) {
@@ -211,29 +371,23 @@ function place(): Campus | null {
     dx /= dl;
     dz /= dl;
     const x = Math.round(ORIGIN.x + dx * d), z = Math.round(ORIGIN.z + dz * d);
-    if (solarWithin(x, z, CAMPUS_REACH)) continue;
+    if (solarWithin(x, z, reach)) continue;
     let bad = false;
-    for (let lz = -CAMPUS_REACH; lz <= CAMPUS_REACH && !bad; lz += 48) {
-      for (let lx = -CAMPUS_REACH; lx <= CAMPUS_REACH; lx += 48) {
-        if (lx * lx + lz * lz <= CAMPUS_REACH * CAMPUS_REACH && noCampus(x + lx, z + lz)) {
-          bad = true;
-          break;
-        }
+    for (const [px, pz] of [...pts, ...far]) {
+      if (noCampus(x + px, z + pz)) {
+        bad = true;
+        break;
       }
     }
     if (bad) continue;
-    let lo = Infinity, hi = -Infinity, sum = 0, n = 0;
-    for (let lz = -pad; lz <= pad; lz += 20) {
-      for (let lx = -pad; lx <= pad; lx += 20) {
-        if (lx * lx + lz * lz > pad * pad) continue;
-        const h = duneHeight(x + lx, z + lz, WORLD_SEED, 0);
-        lo = Math.min(lo, h);
-        hi = Math.max(hi, h);
-        sum += h;
-        n++;
-      }
+    let lo = Infinity, hi = -Infinity, sum = 0;
+    for (const [px, pz] of pts) {
+      const h = duneHeight(x + px, z + pz, WORLD_SEED, 0);
+      lo = Math.min(lo, h);
+      hi = Math.max(hi, h);
+      sum += h;
     }
-    const y = sum / n;
+    const y = sum / pts.length;
     if (hi - lo < evenRange) {
       evenRange = hi - lo;
       even = { x, y: Math.round(y * 100) / 100, z };
@@ -247,7 +401,7 @@ function place(): Campus | null {
     }
   }
   const at = best ?? even;
-  return at && layout(at.x, at.y, at.z, ux, uz, r);
+  return at && build(L, at.x, at.y, at.z, ux, uz, seed);
 }
 
 let placed: Campus | null | undefined;
@@ -261,7 +415,7 @@ export function campus(): Campus | null {
 function campusNear(x: number, z: number, margin: number): Campus | null {
   const c = campus();
   if (!c) return null;
-  const dx = x - c.x, dz = z - c.z, m = CAMPUS_REACH + margin;
+  const dx = x - c.x, dz = z - c.z, m = c.reach + margin;
   return dx * dx + dz * dz < m * m ? c : null;
 }
 
@@ -283,8 +437,8 @@ export function campusToWorld(c: Campus, a: number, b: number): [number, number]
 
 // --- Terrain ---
 
-/** Distance (m) from campus-frame (a, b) to a box's footprint (0 inside), and the outward direction's a part (the wind
- *  comes from -a: -na is how windward the nearest side is). */
+/** Distance (m) from campus-frame (a, b) to a footprint (0 inside), and the outward direction's a part (the wind comes
+ *  from -a: -na is how windward the nearest side is). */
 function boxOut(a: number, b: number, a0: number, a1: number, b0: number, b1: number): [number, number] {
   const da = a < a0 ? a - a0 : a > a1 ? a - a1 : 0, db = b < b0 ? b - b0 : b > b1 ? b - b1 : 0;
   const d = Math.sqrt(da * da + db * db);
@@ -297,19 +451,18 @@ export function withCampusPad(x: number, z: number, h: number): number {
   const c = campusNear(x, z, 0);
   if (!c) return h;
   const [a, b] = campusLocal(c, x, z);
-  const H = ATRIUM.half;
-  let near = boxOut(a, b, -H, H, -H, H)[0], drift = 0;
   // Uneven drifts: a slow noise along the walls.
   const lumpy = 0.65 + 0.7 * vnoise(a * 0.045 + 3.1, b * 0.045 - 1.7, WORLD_SEED + 977);
-  for (const k of c.blocks) {
-    const [d, na] = boxOut(a, b, k.a0, k.a1, k.b0, k.b1);
+  let near = Infinity, drift = 0;
+  for (const f of c.footprints) {
+    const [d, na] = boxOut(a, b, f.a0, f.a1, f.b0, f.b1);
     if (d < near) near = d;
     if (d > 0 && d < DRIFT.r && na < 0) {
       const t = 1 - d / DRIFT.r;
       drift = Math.max(drift, DRIFT.h * lumpy * -na * t * t);
     }
   }
-  if (near <= 0) return c.y; // under a building (the atrium's floor)
+  if (near <= 0) return c.y; // under a building or in a hall (their floors)
   // The dune up over the ramp block's far end: from its full height at the wall down to the pad RAMP.r out, rounded
   // off past the wing's sides.
   const k = c.blocks[c.ramp];
@@ -330,26 +483,25 @@ export function withCampusPad(x: number, z: number, h: number): number {
 
 const q = { x: 0, z: 0, vx: 0, vz: 0 };
 
-/** Near enough the buildings (m from the atrium's middle) to collide with them. */
-const COLLIDE_R = EXTENT + 4;
-
 /**
- * Collide a player (world position p, moved in place, velocity absorbed) with the campus's walls: `y`/`prevY` are the
- * feet heights (world) this and last tick. Returns the height (world) of what the player stands on (a wall's top: the
- * roof's edge where the ramp's sand meets it), or -Infinity.
+ * Collide a player (world position p, moved in place, velocity absorbed) with the campus's walls and columns: `y`/`prevY`
+ * are the feet heights (world) this and last tick. Returns the height (world) of what the player stands on (a wall's
+ * top: the roof's edge where the ramp's sand meets it), or -Infinity.
  */
 export function collideCampus(p: { x: number; z: number; vx: number; vz: number }, y: number, prevY: number, radius: number, height: number, stepUp: number): number {
   const c = campus();
   if (!c) return -Infinity;
-  const dx = p.x - c.x, dz = p.z - c.z;
-  if (dx * dx + dz * dz > COLLIDE_R * COLLIDE_R) return -Infinity;
+  const dx = p.x - c.x, dz = p.z - c.z, m = c.extent + 4;
+  if (dx * dx + dz * dz > m * m) return -Infinity;
   // Into the campus frame (velocity too), collide, and back.
   q.x = dx * c.ux + dz * c.uz;
   q.z = dz * c.ux - dx * c.uz;
+  const caps = c.grid.get(cellAt(q.x, q.z));
+  if (!caps) return -Infinity;
   q.vx = p.vx * c.ux + p.vz * c.uz;
   q.vz = p.vz * c.ux - p.vx * c.uz;
   const feet = Math.max(y, prevY) - c.y, head = Math.min(y, prevY) - c.y + height;
-  const support = collideCapsules(q, c.caps, feet, head, radius, stepUp, -Infinity);
+  const support = collideCapsules(q, caps, feet, head, radius, stepUp, -Infinity);
   p.x = c.x + c.ux * q.x - c.uz * q.z;
   p.z = c.z + c.uz * q.x + c.ux * q.z;
   p.vx = c.ux * q.vx - c.uz * q.vz;
@@ -357,62 +509,72 @@ export function collideCampus(p: { x: number; z: number; vx: number; vz: number 
   return support === -Infinity ? support : support + c.y;
 }
 
-/** The roofs as ground (world height) for feet that were on them (at or above, `prevY`), else -Infinity. */
+const inside = (a: number, b: number, f: { a0: number; a1: number; b0: number; b1: number }) => a >= f.a0 && a <= f.a1 && b >= f.b0 && b <= f.b1;
+
+/** The roofs (the blocks', the walkway's) as ground (world height) for feet that were on them (at or above, `prevY`),
+ *  else -Infinity. */
 export function campusGround(x: number, z: number, prevY: number): number {
   const c = campusNear(x, z, 0);
   if (!c) return -Infinity;
   const [a, b] = campusLocal(c, x, z), feet = prevY - c.y;
   let g = -Infinity;
-  for (const k of c.blocks) {
-    if (a >= k.a0 && a <= k.a1 && b >= k.b0 && b <= k.b1 && feet >= k.top - 0.3 && k.top > g) g = k.top;
-  }
+  for (const k of c.blocks) if (k.top > g && feet >= k.top - 0.3 && inside(a, b, k)) g = k.top;
+  for (const h of c.halls) if (h.roofed && WALK.top > g && feet >= WALK.top - 0.3 && inside(a, b, h)) g = WALK.top;
   return g === -Infinity ? g : c.y + g;
 }
 
-/** What a shot meets at world (x, y, z) at the campus: true in a wing or an atrium wall, null elsewhere (the pyramids'
- *  glass lets it through). */
+/** Highest the feet may go at world (x, z) for a player of this height whose feet were at `prevY`, or Infinity: under the
+ *  walkway's ceiling. */
+export function campusCeiling(x: number, z: number, prevY: number, height: number): number {
+  const c = campusNear(x, z, 0);
+  if (!c) return Infinity;
+  const [a, b] = campusLocal(c, x, z), feet = prevY - c.y;
+  if (feet >= WALK.ceil) return Infinity;
+  for (const h of c.halls) if (h.roofed && inside(a, b, h)) return c.y + WALK.ceil - height;
+  return Infinity;
+}
+
+const inBox = (a: number, y: number, b: number, s: Box) => a >= s.a0 && a <= s.a1 && b >= s.b0 && b <= s.b1 && y >= s.y0 && y <= s.y1;
+
+/** What a shot meets at world (x, y, z) at the campus: true in a building, a wall (its glass too), the walkway's roof or
+ *  a column, null elsewhere (the pyramids' glass lets it through). */
 export function campusSolid(x: number, y: number, z: number): boolean | null {
   const c = campusNear(x, z, 0);
   if (!c) return null;
   const [a, b] = campusLocal(c, x, z), ly = y - c.y;
-  if (ly < -FOOTING) return null;
-  for (const k of c.blocks) if (a >= k.a0 && a <= k.a1 && b >= k.b0 && b <= k.b1 && ly < k.top) return true;
-  for (const w of c.walls) {
-    if (ly < w.y0 || ly > ATRIUM.h) continue;
-    const t = ATRIUM.t / 2;
-    if (a >= Math.min(w.a0, w.a1) - t && a <= Math.max(w.a0, w.a1) + t && b >= Math.min(w.b0, w.b1) - t && b <= Math.max(w.b0, w.b1) + t) return true;
-  }
+  for (const s of c.solids.get(cellAt(a, b)) ?? []) if (inBox(a, ly, b, s)) return true;
   return null;
 }
 
-/** Near the atrium's thin walls (shots step finely there; the wings are thick enough for the coarse step). */
+/** Near something thin (a wall, a column: shots step finely there; the buildings are thick enough for the coarse step). */
 export function nearCampus(x: number, z: number): boolean {
   const c = campusNear(x, z, 0);
   if (!c) return false;
-  const [a, b] = campusLocal(c, x, z), H = ATRIUM.half, m = 1.5;
-  return Math.abs(a) < H + m && Math.abs(b) < H + m && (Math.abs(Math.abs(a) - H) < m || Math.abs(Math.abs(b) - H) < m);
+  const [a, b] = campusLocal(c, x, z), m = 1.5;
+  for (const s of c.solids.get(cellAt(a, b)) ?? []) {
+    const thin = Math.min(s.a1 - s.a0, s.b1 - s.b0) < 3;
+    if (thin && a > s.a0 - m && a < s.a1 + m && b > s.b0 - m && b < s.b1 + m) return true;
+  }
+  return false;
 }
 
-/** Too close to the buildings to put something up (margin m round them), at world (x, z). */
+/** Too close to the buildings, walls or columns to put something up (margin m round them), at world (x, z). Inside the
+ *  halls the floor is free. */
 export function campusBlocked(x: number, z: number, margin: number): boolean {
   const c = campusNear(x, z, margin);
   if (!c) return false;
-  const [a, b] = campusLocal(c, x, z), H = ATRIUM.half;
-  if (boxOut(a, b, -H, H, -H, H)[0] < margin) {
-    // Inside the atrium is open floor; only its walls are in the way.
-    const inside = Math.abs(a) < H - margin && Math.abs(b) < H - margin;
-    if (!inside) return true;
+  const [a, b] = campusLocal(c, x, z);
+  for (const s of c.solids.get(cellAt(a, b)) ?? []) {
+    if (s.y0 > 2) continue; // a lintel, a roof: over the floor
+    if (a > s.a0 - margin && a < s.a1 + margin && b > s.b0 - margin && b < s.b1 + margin) return true;
   }
-  for (const k of c.blocks) if (boxOut(a, b, k.a0, k.a1, k.b0, k.b1)[0] < margin) return true;
   return false;
 }
 
 // --- Shade ---
 
-/** Ray (world, from (ox, oy, oz) along unit (dx, dy, dz)) against a box in the campus frame [a0, a1] × [y0, y1] × [b0, b1]
- *  (heights over the pad), within maxT: a slab test in the campus frame. */
-function hitsLocalBox(oa: number, oy: number, ob: number, da: number, dy: number, dbb: number, a0: number, a1: number, y0: number, y1: number,
-  b0: number, b1: number, maxT: number): boolean {
+/** Ray (campus frame, from (oa, oy, ob) along (da, dy, db)) against a box, within maxT: a slab test. */
+function hitsBox(oa: number, oy: number, ob: number, da: number, dy: number, db: number, s: Box, maxT: number): boolean {
   let t0 = 0, t1 = maxT;
   const slab = (o: number, v: number, lo: number, hi: number) => {
     if (Math.abs(v) < 1e-9) return o >= lo && o <= hi;
@@ -422,24 +584,18 @@ function hitsLocalBox(oa: number, oy: number, ob: number, da: number, dy: number
     t1 = Math.min(t1, tb);
     return t0 <= t1;
   };
-  return slab(oa, da, a0, a1) && slab(oy, dy, y0, y1) && slab(ob, dbb, b0, b1);
+  return slab(oa, da, s.a0, s.a1) && slab(oy, dy, s.y0, s.y1) && slab(ob, db, s.b0, s.b1);
 }
 
-/** Does the campus's buildings (the wings, the atrium's walls) shade world (ox, oy, oz) from the sun along (dx, dy, dz)
- *  within maxT m? The pyramids' glass doesn't. */
+/** Do the campus's buildings (the blocks, walls, the walkway's roof) shade world (ox, oy, oz) from the sun along
+ *  (dx, dy, dz) within maxT m? The pyramids' glass doesn't; the walls' does a little (counted as wall). */
 export function campusShades(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxT: number): boolean {
-  const c = campusNear(ox, oz, maxT - CAMPUS_REACH + EXTENT);
+  const c = campus();
   if (!c) return false;
+  const ex = ox - c.x, ez = oz - c.z, m = c.extent + maxT;
+  if (ex * ex + ez * ez > m * m) return false;
   const [oa, ob] = campusLocal(c, ox, oz), ly = oy - c.y;
-  const da = dx * c.ux + dz * c.uz, dbb = dz * c.ux - dx * c.uz;
-  for (const k of c.blocks) {
-    if (hitsLocalBox(oa, ly, ob, da, dy, dbb, k.a0, k.a1, -FOOTING, k.top + PARAPET, k.b0, k.b1, maxT)) return true;
-  }
-  const t = ATRIUM.t / 2;
-  for (const w of c.walls) {
-    if (w.y0 > 0) continue; // the lintel: the doorway's light comes through under it, the wall over it is thin
-    if (hitsLocalBox(oa, ly, ob, da, dy, dbb, Math.min(w.a0, w.a1) - t, Math.max(w.a0, w.a1) + t, -FOOTING, ATRIUM.h,
-      Math.min(w.b0, w.b1) - t, Math.max(w.b0, w.b1) + t, maxT)) return true;
-  }
+  const da = dx * c.ux + dz * c.uz, db = dz * c.ux - dx * c.uz;
+  for (const s of c.allSolids) if (hitsBox(oa, ly, ob, da, dy, db, s, maxT)) return true;
   return false;
 }

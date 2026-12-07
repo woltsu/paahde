@@ -146,7 +146,7 @@ ${scenarios}<div id="dbgMain">
 <div class="grid"><button id="dbgVortexVisit" title="Put you 600 m from the nearest sand vortex, just outside its pull">To vortex</button>
 <button id="dbgSolarVisit" title="Put you at the edge of the nearest solar farm's heliostat field, facing its tower">To solar farm</button>
 <button id="dbgTowerVisit" title="Put you at the foot of the nearest radio tower's ladder, facing it (F climbs)">To radio tower</button>
-<button id="dbgCampusVisit" title="Put you on the lee side of the campus, 140 m out from the atrium's doorway, facing it">To campus</button>
+<button id="dbgCampusVisit" title="Put you outside the campus's way in (the walkway junction's door), facing it">To campus</button>
 <button id="dbgTowerFix" title="Fit every missing part of the nearest radio tower (Scrap) and charge its battery: it comes alive">Fix radio tower</button></div>
 <div class="sub">Level</div>
 <div class="grid">${LEVELS.map((l) => `<button data-level="${l.key}" title="Into ${l.key} the way its door takes you (out to the desert: by its door)">${l.key}</button>`).join('')}</div>

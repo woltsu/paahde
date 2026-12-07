@@ -10,7 +10,7 @@ import { collideOutdoor } from './capsules.ts';
 import { collideShelter, sandHidden, shelterCeiling } from './shelters.ts';
 import { collideSolar, solarCeiling } from './solarfarms.ts';
 import { collideTowers, towerGround, towerLadder, type Ladder } from './towers.ts';
-import { campusGround, collideCampus } from './campus.ts';
+import { campusCeiling, campusGround, collideCampus } from './campus.ts';
 import { collideCrash } from './crashsites.ts';
 import { collideMachines } from './machineBoxes.ts';
 import { collideJetWrecks } from './jetcrash.ts';
@@ -125,8 +125,9 @@ export const desertLevel: Level = {
     return Math.max(scrapTop, builtTop);
   },
   ladder: towerLadder,
-  // Under a shelter's roof, a solar farm's mirror or a tarp's canvas.
+  // Under a shelter's roof, a solar farm's mirror, the campus's walkway or a tarp's canvas.
   ceiling: (x, z, prevY, height, radius) => Math.min(shelterCeiling(x, z, prevY, height, radius), solarCeiling(x, z, prevY, height),
+    campusCeiling(x, z, prevY, height),
     tarpCeiling(x, z, prevY, height)),
   solid: solidEntrance,
   flat: false,

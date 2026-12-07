@@ -1,6 +1,6 @@
 # The campus: an office complex under a glass pyramid
 
-Design for the campus (December 2026, not built). Far out in the desert, one per world, stands a long, low, white
+Design for the campus (December 2026; step 1 built, see "As built"). Far out in the desert, one per world, stands a long, low, white
 office complex from the 1980s, half drowned in dunes. Over its middle rises a huge glass pyramid. From kilometres away
 the pyramid is the one sharp, clean triangle in a land of curves, and now and then it flashes in the sun. You ride to
 it, walk in under the pyramid into a sunlit atrium of drifted sand, search the offices, bring the main terminal back to
@@ -9,6 +9,30 @@ life and climb to a lookout under the apex. Nothing tells you any of this.
 Inspired by the IBM Somers Office Complex (I.M. Pei & Partners, 1989), but not a copy of it: its feel (modernist,
 minimal, angular, white panels, ribbon windows, glass pyramids over the atria), not its plan or its name. Nothing in the
 game names it; in code and docs it is **the campus**.
+
+## As built (December 2026)
+
+Step 1 (standing in the desert) is built (`shared/campus.ts`, `src/world/campus.ts`, test `tools/campus.test.mjs`), with
+these differences from the plan below:
+
+- **The layout follows Somers' long walkways.** The main building is the atrium under the great pyramid with two office
+  wings in an L on its windward side. From the atrium's lee wall a long glazed **walkway** (110–160 m, 12 m wide, one
+  storey) runs downwind to a **junction**: a two-storey glass pavilion under a small pyramid, where the walkway branches
+  in a T. Its two **arms** (70–110 m) run out to two more office buildings, a lobby pyramid on each one's roof. The
+  walkway has windows down both sides (real glass you see out through, one pane in seven gone), mullions every 3 m, a
+  row of columns 2.2 m off one wall every 9 m, and a tiled ceiling with runs of tiles fallen out. Its floor is the pad
+  (sand); it's roofed (a ceiling you can't jump through, a roof you can stand on).
+- **The way in** is the junction's door on its lee side; you walk the stem into the atrium. The atrium has no door of its
+  own to the outside. The arms end at sealed doors; the office buildings and wings are solid for now.
+- **Bigger pyramid:** 72 m at the foot, 43 m tall over three-storey walls (its apex ~56 m over the pad), so it clears
+  the dunes round it (60–80 m crests within a few km). The spot is chosen for height as well as evenness.
+- **Far off it's the glint that shows.** The haze is total by ~4.3 km and the camera's far plane is 6 km, so the
+  silhouette shows only within a few km. Beyond that a glint (one additive quad, drawn inside the far plane in the
+  campus's direction, hidden while dunes are in between by a line-of-sight check) flares when a pyramid face throws
+  the sun your way (treated as a broad vertical mirror in plan, since a ~50° face can't reflect a low sun to the ground).
+- **Drifts** are against every windward wall (the arms' windows are half buried on that side); the **dune** runs up over
+  the windward wing's far end onto its roof; the lee side is bare.
+- In the lab it stands 300 m behind the spawn. F3: "To campus" puts you outside the junction's door.
 
 ## Decided
 
