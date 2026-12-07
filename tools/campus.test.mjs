@@ -70,7 +70,7 @@ test('sand drifts against the windward walls; the dune runs up to the ramp wing\
 });
 
 test('walk in through the doorway; the wings and the atrium walls hold', () => {
-  const H = ATRIUM.half, db = (-H + H - WING.depth) / 2;
+  const H = ATRIUM.half, db = DOORWAY.b;
   // From the pad outside, straight in at the doorway: into the atrium.
   let p = at(H + 10, db);
   let s = spawnState(p.x, p.z, c.y);

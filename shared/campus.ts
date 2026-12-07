@@ -38,8 +38,9 @@ export const storeys = (n: number) => Math.round(n * STOREY * 100) / 100;
 export const ATRIUM = { half: 36, h: storeys(3), t: 0.6, pyramid: 43, grid: 20 };
 /** A wing's depth (m) and its length range. It joins the atrium flush with one corner (the pinwheel). */
 export const WING = { depth: 22, min: 64, max: 100 };
-/** The doorway into the atrium, in its lee wall's open stretch: half width, height. */
-export const DOORWAY = { half: 4, h: STOREY };
+/** The doorway into the atrium, in the middle of its lee wall's open stretch: half width, height, where along that wall
+ *  (b; wing 0 covers the wall's +b end, WING.depth of it). */
+export const DOORWAY = { half: 4, h: STOREY, b: -WING.depth / 2 };
 /** A lobby pyramid on a wing's far end: half width, height, grid divisions. */
 export const LOBBY = { half: 8, h: 9.5, grid: 6 };
 /** Drifts against the windward walls: height at the wall (to the first-floor windows), how far out they run (m). */
@@ -143,7 +144,7 @@ function layout(x: number, y: number, z: number, ux: number, uz: number, r: () =
   // wing 0 covers the rest), a lintel over it up to the pyramid.
   const walls: Wall[] = [];
   const T = ATRIUM.h + ATRIUM.pyramid;
-  const db = (-H + O) / 2;
+  const db = DOORWAY.b;
   walls.push({ a0: H, b0: -H, a1: H, b1: db - DOORWAY.half, y0: -FOOTING, top: T });
   walls.push({ a0: H, b0: db + DOORWAY.half, a1: H, b1: H, y0: -FOOTING, top: T });
   walls.push({ a0: H, b0: db - DOORWAY.half, a1: H, b1: db + DOORWAY.half, y0: DOORWAY.h, top: T });
