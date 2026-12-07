@@ -52,6 +52,12 @@ export const OFFICE = { w: [80, 110], d: [50, 70], lobby: 12, lobbyH: 13 };
 export const LOBBY = { half: 10, h: 11, grid: 6 };
 /** Drifts against the windward walls: height at the wall (to the first-floor windows), how far out they run (m). */
 export const DRIFT = { h: 2.6, r: 26 };
+/** The atrium's dry fountain (half width, its rim's thickness and height: low enough to step over; the plinth in its
+ *  middle), its planters (radius, height, how far out from the middle), the balconies round its windward walls (depth,
+ *  slab thickness, the balustrade's height). */
+export const FOUNTAIN = { half: 6, t: 0.4, h: 0.3, plinthR: 0.7, plinthH: 1.6 };
+export const PLANTER = { r: 1.6, h: 0.8, at: 20 };
+export const BALCONY = { depth: 3.5, t: 0.35, rail: 1.1 };
 /** The dune up over one wing's end: how far out it starts (m), half width past the wing's sides. */
 export const RAMP = { r: 58, side: 5 };
 /** The flat pad round the buildings (m from their walls) and how far it blends back into the dunes. */
@@ -81,6 +87,11 @@ export type Wall = Box & { kind: 'curtain' | 'glazed' | 'solid' };
 /** A hall you walk in: the walkway's stem and arms (roofed, a ceiling), the junction and the atrium (open up into
  *  their pyramids). Its box is its outside; `along` its long axis; the columns down it (campus frame). */
 export type Hall = { a0: number; a1: number; b0: number; b1: number; along: 'a' | 'b'; roofed: boolean; cols: { a: number; b: number }[] };
+/** Something standing on a floor (campus frame): its box. Round ones (planters, the fountain's plinth) fill a cylinder
+ *  in it; a panel leans against the wall `lean` (+1/-1) across its long side. */
+export type Furn = Box & { kind: 'rim' | 'desk' | 'bench' | 'panel' | 'planter' | 'plinth'; lean?: number };
+/** A floor's finish over the pad: the atrium's and junction's stone, the walkway's carpet. */
+export type Floor = { a0: number; a1: number; b0: number; b1: number; kind: 'stone' | 'carpet' };
 
 export type Campus = {
   /** World position of the atrium's middle, `y` the pad's height. */
@@ -93,6 +104,10 @@ export type Campus = {
   halls: Hall[];
   walls: Wall[];
   pyramids: Pyramid[];
+  furniture: Furn[];
+  floors: Floor[];
+  /** The atrium's balconies (slabs; out of reach for now). */
+  balconies: Box[];
   /** The block whose far end the dune runs up over. */
   ramp: number;
   /** Outside the junction's door (campus frame): the way in. */
@@ -145,10 +160,18 @@ const cellAt = (a: number, b: number) => cellKey(Math.floor(a / GRID), Math.floo
 type Gap = { at: number; half: number; h: number };
 
 /** The layout in the campus frame (not yet placed): from the seed. */
+/** An integer hash (the same everywhere: the furnishing collides). */
+function ihash(n: number): number {
+  let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
 function layout(r: () => number) {
   const H = ATRIUM.half, D = WING.depth, T = ATRIUM.t / 2, wt = WALK.t, W = WALK.half;
   const range = (lh: readonly number[]) => Math.round(lh[0] + (lh[1] - lh[0]) * r());
   const blocks: Block[] = [], halls: Hall[] = [], walls: Wall[] = [], pyramids: Pyramid[] = [];
+  const furniture: Furn[] = [], floors: Floor[] = [], balconies: Box[] = [];
   pyramids.push({ a: 0, b: 0, half: H, y: ATRIUM.h, h: ATRIUM.pyramid, grid: ATRIUM.grid, ring: true });
 
   // A wing: cut in two along its length, three storeys by the atrium, the far part two or three (stepping down).
@@ -211,9 +234,35 @@ function layout(r: () => number) {
   square(0, 0, H, ATRIUM.t, ATRIUM.h, 'curtain', [{ side: 1, at: 0, half: inner, h: WALK.ceil }]);
   // (Its box takes in its walls, as every footprint does: a gap between two would fill with drifted sand.)
   halls.push({ a0: -H - T, a1: H + T, b0: -H - T, b1: H + T, along: 'a', roofed: false, cols: [] });
+  const I = H - T; // its walls' inner faces
+  floors.push({ a0: -I, a1: I, b0: -I, b1: I, kind: 'stone' });
+  // The dry fountain in its middle: a low rim (the pieces across b reach over the corners, the others stop inside them),
+  // a plinth; four round planters round it; the reception desk to one side of the way in from the walkway.
+  const F = FOUNTAIN.half, ft = FOUNTAIN.t, fh = FOUNTAIN.h;
+  furniture.push(
+    { a0: -F, a1: -F + ft, b0: -F, b1: F, y0: 0, y1: fh, kind: 'rim' }, { a0: F - ft, a1: F, b0: -F, b1: F, y0: 0, y1: fh, kind: 'rim' },
+    { a0: -F + ft, a1: F - ft, b0: -F, b1: -F + ft, y0: 0, y1: fh, kind: 'rim' }, { a0: -F + ft, a1: F - ft, b0: F - ft, b1: F, y0: 0, y1: fh, kind: 'rim' },
+    { a0: -FOUNTAIN.plinthR, a1: FOUNTAIN.plinthR, b0: -FOUNTAIN.plinthR, b1: FOUNTAIN.plinthR, y0: 0, y1: FOUNTAIN.plinthH, kind: 'plinth' },
+    { a0: 21.5, a1: 22.5, b0: 3, b1: 11, y0: 0, y1: 1.1, kind: 'desk' },
+  );
+  for (const pa of [-1, 1]) for (const pb of [-1, 1]) {
+    const a = pa * PLANTER.at, b = pb * PLANTER.at, R = PLANTER.r;
+    furniture.push({ a0: a - R, a1: a + R, b0: b - R, b1: b + R, y0: 0, y1: PLANTER.h, kind: 'planter' });
+  }
+  // Balconies round its windward walls (the wings' office floors look out over it), one a storey: an L along -a and -b.
+  for (let k = 1; k < 3; k++) {
+    const y1 = storeys(k), y0 = y1 - BALCONY.t, d = BALCONY.depth;
+    balconies.push({ a0: -I, a1: -I + d, b0: -I, b1: I, y0, y1 }, { a0: -I + d, a1: I, b0: -I, b1: -I + d, y0, y1 });
+  }
   // A roofed walkway from (p0) to (p1) along `along`, its middle line at `c`; closed at its far end if `closed`.
-  const walkway = (along: 'a' | 'b', p0: number, p1: number, c: number, closed: boolean) => {
-    const l0 = Math.min(p0, p1), l1 = Math.max(p0, p1);
+  // Its carpet runs back `back` m from p0 (through the doorway's wall) to the floor it opens off.
+  const walkway = (along: 'a' | 'b', p0: number, p1: number, c: number, closed: boolean, back: number, salt: number) => {
+    const l0 = Math.min(p0, p1), l1 = Math.max(p0, p1), dir = p1 > p0 ? 1 : -1;
+    {
+      const f0 = p0 - dir * back, f1 = closed ? p1 - dir * wt : p1;
+      const [s0, s1] = [Math.min(f0, f1), Math.max(f0, f1)];
+      floors.push(along === 'a' ? { a0: s0, a1: s1, b0: c - inner, b1: c + inner, kind: 'carpet' } : { a0: c - inner, a1: c + inner, b0: s0, b1: s1, kind: 'carpet' });
+    }
     const hall: Hall = along === 'a'
       ? { a0: l0, a1: l1, b0: c - W, b1: c + W, along, roofed: true, cols: [] }
       : { a0: c - W, a1: c + W, b0: l0, b1: l1, along, roofed: true, cols: [] };
@@ -236,9 +285,18 @@ function layout(r: () => number) {
     for (let i = 1; i <= n; i++) {
       const s = l0 + 2 + i * WALK.colEvery - WALK.colEvery / 2;
       for (const o of [-WALK.colOff, WALK.colOff]) hall.cols.push(along === 'a' ? { a: s, b: c + o } : { a: c + o, b: s });
+      // Now and then a loose panel leaning on the glass between two pairs of columns.
+      const h = ihash(salt * 977 + i);
+      if (i < n && h % 100 < 14) {
+        const side = h & 128 ? 1 : -1, m = s + WALK.colEvery / 2 + ((h >> 8) % 3) - 1;
+        const w0 = c + side * inner, w1 = w0 - side * 0.7, [x0, x1] = [Math.min(w0, w1), Math.max(w0, w1)];
+        furniture.push(along === 'a'
+          ? { a0: m - 0.6, a1: m + 0.6, b0: x0, b1: x1, y0: 0, y1: 2.4, kind: 'panel', lean: side }
+          : { a0: x0, a1: x1, b0: m - 0.6, b1: m + 0.6, y0: 0, y1: 2.4, kind: 'panel', lean: side });
+      }
     }
   };
-  walkway('a', A0, J - jo, 0, false);
+  walkway('a', A0, J - jo, 0, false, ATRIUM.t, 1);
   // The junction: glass all round, two storeys, the stem in on its -a side, the arms out of its ±b sides, the door out
   // on its +a side; a pyramid over it.
   square(J, 0, JUNCTION.half, JUNCTION.t, JUNCTION.h, 'glazed', [
@@ -246,17 +304,25 @@ function layout(r: () => number) {
     { side: 3, at: J, half: inner, h: WALK.ceil }, { side: 1, at: 0, half: JUNCTION.door, h: JUNCTION.doorH },
   ]);
   halls.push({ a0: J - jo, a1: J + jo, b0: -jo, b1: jo, along: 'a', roofed: false, cols: [] });
+  const ji = jo - JUNCTION.t; // its walls' inner faces
+  floors.push({ a0: J - ji, a1: J + ji, b0: -ji, b1: ji, kind: 'stone' });
+  // Benches in its windward corners, the guard's desk and a planter in its lee ones (clear of the ways through).
+  furniture.push(
+    { a0: J - 9.7, a1: J - 7.3, b0: -8.8, b1: -8.2, y0: 0, y1: 0.45, kind: 'bench' }, { a0: J - 9.7, a1: J - 7.3, b0: 8.2, b1: 8.8, y0: 0, y1: 0.45, kind: 'bench' },
+    { a0: J + 7, a1: J + 10, b0: 8.1, b1: 8.9, y0: 0, y1: 1.1, kind: 'desk' },
+    { a0: J + 7.3, a1: J + 9.7, b0: -9.7, b1: -7.3, y0: 0, y1: PLANTER.h, kind: 'planter' },
+  );
   pyramids.push({ a: J, b: 0, half: JUNCTION.half, y: JUNCTION.h, h: JUNCTION.pyramid, grid: JUNCTION.grid, ring: true });
   // The arms and the office buildings at their ends, a lobby pyramid on each.
   for (const s of [-1, 1]) {
     const arm = range(WALK.arm), w = range(OFFICE.w), d = range(OFFICE.d);
     const b0 = s * jo, b1 = s * (jo + arm);
-    walkway('b', b0, b1, J, true);
+    walkway('b', b0, b1, J, true, JUNCTION.t, s + 3);
     const near = b1, far = b1 + s * d, top = storeys(r() < 0.6 ? 3 : 2);
     blocks.push({ a0: J - w / 2, a1: J + w / 2, b0: Math.min(near, far), b1: Math.max(near, far), top, open: -1 });
     pyramids.push({ a: J, b: (near + far) / 2, half: OFFICE.lobby, y: top, h: OFFICE.lobbyH, grid: LOBBY.grid, ring: false });
   }
-  return { blocks, halls, walls, pyramids, ramp, door: { a: J + jo + 15, b: 0 } };
+  return { blocks, halls, walls, pyramids, furniture, floors, balconies, ramp, door: { a: J + jo + 15, b: 0 } };
 }
 
 type Layout = ReturnType<typeof layout>;
@@ -307,6 +373,14 @@ function build(L: Layout, x: number, y: number, z: number, ux: number, uz: numbe
       solid({ a0: c.a - WALK.colR, a1: c.a + WALK.colR, b0: c.b - WALK.colR, b1: c.b + WALK.colR, y0: -FOOTING, y1: WALK.ceil });
     }
   }
+  // The furniture (round things as a round capsule, the rest down their long middle line), the balconies (shots and
+  // shade only: out of reach).
+  for (const f of L.furniture) {
+    if (f.kind === 'planter' || f.kind === 'plinth') cap((f.a0 + f.a1) / 2, (f.b0 + f.b1) / 2, (f.a0 + f.a1) / 2, (f.b0 + f.b1) / 2, (f.a1 - f.a0) / 2, -1, f.y1);
+    else boxCap({ ...f, y0: -1 });
+    solid(f);
+  }
+  for (const k of L.balconies) solid(k);
   // Round the lobby pyramids on the roofs.
   for (const p of L.pyramids) {
     if (p.ring) continue;
@@ -322,7 +396,8 @@ function build(L: Layout, x: number, y: number, z: number, ux: number, uz: numbe
     for (const a of [f.a0, f.a1]) for (const b of [f.b0, f.b1]) extent = Math.max(extent, Math.sqrt(a * a + b * b));
   }
   return {
-    x, y, z, ux, uz, seed, blocks: L.blocks, halls: L.halls, walls: L.walls, pyramids: L.pyramids, ramp: L.ramp, door: L.door,
+    x, y, z, ux, uz, seed, blocks: L.blocks, halls: L.halls, walls: L.walls, pyramids: L.pyramids,
+    furniture: L.furniture, floors: L.floors, balconies: L.balconies, ramp: L.ramp, door: L.door,
     extent, reach: extent + PAD + PAD_BLEND, grid, solids, allSolids, footprints,
   };
 }

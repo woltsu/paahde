@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   ATRIUM, CAMPUS_MAX_R, CAMPUS_MIN_R, campus, campusBlocked, campusCeiling, campusGround, campusShades, campusSolid, campusToWorld,
-  JUNCTION, RAMP, WALK,
+  FOUNTAIN, JUNCTION, PLANTER, RAMP, WALK,
 } from '../shared/campus.ts';
 import { ORIGIN } from '../shared/origin.ts';
 import { heightAt, rockTop, shotGround } from '../shared/terrain.ts';
@@ -148,7 +148,7 @@ test('shots stop at the walls; the buildings cast shade; nothing is built agains
   const k = c.blocks[0];
   const inBlock = at((k.a0 + k.a1) / 2, (k.b0 + k.b1) / 2);
   assert.equal(campusSolid(inBlock.x, c.y + 3, inBlock.z), true, 'a building is solid');
-  const air = at(0, 0);
+  const air = at(12, -10);
   assert.equal(campusSolid(air.x, c.y + 3, air.z), null, 'the atrium is open');
   assert.equal(campusSolid(air.x, c.y + 30, air.z), null, 'the pyramid lets shots through');
   const hall = at((stem.a0 + stem.a1) / 2, -2);
@@ -165,4 +165,27 @@ test('shots stop at the walls; the buildings cast shade; nothing is built agains
   assert.ok(!campusShades(foot.x, c.y + 1, foot.z, -sun[0] / l, 0.3 / l, -sun[1] / l, 180), 'not from the other side');
   assert.ok(campusBlocked(inBlock.x, inBlock.z, 1), 'nothing built in a building');
   assert.ok(!campusBlocked(air.x, air.z, 1), 'but on the atrium floor, yes');
+});
+
+test('the atrium\'s fountain: step over its rim into the dry basin; the planters, desk and plinth hold', () => {
+  // From the walkway's side along b = 2 (clear of the desk, past the plinth): over the rim and into the basin.
+  let s = stand(FOUNTAIN.half + 3, 2);
+  s = walk(s, -1, 0, 60 * 2);
+  const l = local(s);
+  assert.ok(l.a < FOUNTAIN.half - FOUNTAIN.t - 0.5, `stepped over the rim into the basin (a = ${l.a.toFixed(2)})`);
+  assert.ok(Math.abs(s.y - c.y) < 0.05, 'standing on the basin floor');
+  // Straight at the plinth: it holds.
+  s = stand(FOUNTAIN.half - 1.5, 0);
+  s = walk(s, -1, 0, 60 * 2);
+  assert.ok(local(s).a > FOUNTAIN.plinthR, `the plinth holds (a = ${local(s).a.toFixed(2)})`);
+  // A planter holds.
+  s = stand(PLANTER.at + PLANTER.r + 2, PLANTER.at);
+  s = walk(s, -1, 0, 60 * 2);
+  assert.ok(local(s).a > PLANTER.at + PLANTER.r, `the planter holds (a = ${local(s).a.toFixed(2)})`);
+  // The reception desk holds.
+  const desk = c.furniture.find((f) => f.kind === 'desk');
+  s = stand(desk.a1 + 2, (desk.b0 + desk.b1) / 2);
+  s = walk(s, -1, 0, 60 * 2);
+  assert.ok(local(s).a > desk.a1, `the desk holds (a = ${local(s).a.toFixed(2)})`);
+  assert.ok(c.balconies.length > 0 && c.floors.some((f) => f.kind === 'carpet'), 'balconies and carpet');
 });

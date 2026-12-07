@@ -33,6 +33,14 @@ these differences from the plan below:
   the sun your way (treated as a broad vertical mirror in plan, since a ~50° face can't reflect a low sun to the ground).
 - **Drifts** are against every windward wall (the arms' windows are half buried on that side); the **dune** runs up over
   the windward wing's far end onto its roof; the lee side is bare.
+- **Furnished, cheaply** (merged boxes and planes, a few capsules): the atrium's floor is pale stone squares under
+  drifted sand, a dry square **fountain** in its middle (a 0.3 m rim you step over, a stained basin, a plinth), four
+  round planters with dead bleached trees, a reception desk beside the way in, and **balconies** round its two
+  windward walls at the first and second floors (glass balustrades, some panes gone; out of reach until there are
+  stairs). The walkway's floor is grey-blue carpet tiles, stained, sand blown in, and under every ceiling tile that
+  has fallen the tile lies on the carpet (the same hash in both shaders); now and then a loose panel leans on the
+  glass. The junction has stone, benches, the guard's desk and a planter. All of it collides (`Furn` in
+  `shared/campus.ts`; the balconies only stop shots and cast shade).
 - In the lab it stands 720 m behind the spawn. F3: "To campus" puts you outside the junction's door.
 
 ## Decided

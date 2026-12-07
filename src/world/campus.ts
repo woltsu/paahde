@@ -13,12 +13,12 @@
 import * as THREE from 'three/webgpu';
 import {
   abs, cameraPosition, clamp, color, dot, exp, float, floor, fract, fwidth, max, mix, normalLocal, normalWorld, positionLocal,
-  positionWorld, reflect, select, sin, smoothstep, step, uniform, uv, vec2, vec3,
+  mx_noise_float, positionWorld, reflect, select, sin, smoothstep, step, uniform, uv, vec2, vec3,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
-  ATRIUM, campus, FOOTING, PARAPET, STOREY, WALK, type Block, type Campus, type Hall, type Pyramid, type Wall,
+  ATRIUM, BALCONY, campus, FOOTING, FOUNTAIN, PARAPET, STOREY, WALK, type Block, type Campus, type Furn, type Hall, type Pyramid, type Wall,
 } from '../../shared/campus.ts';
 import { heightAt } from '../../shared/terrain.ts';
 import { hazeFactor, skyRadiance, sunDirection, time } from './env.ts';
@@ -198,15 +198,63 @@ function windowGlass(seed: number): THREE.MeshStandardNodeMaterial {
 }
 
 /** The walkway's ceiling: a grid of off-white tiles (1.2 × 0.6 m), whole runs of them fallen out (the dark plenum). */
+/** The ceiling tile over (x, z) (campus frame): its hash, and 1 if it has fallen (the carpet under it shows it). */
+function ceilingTile(x: N, z: N, seed: number) {
+  const tile = hash(vec2(floor(x.div(1.2)), floor(z.div(0.6)).add(seed % 53)));
+  const run = hash(vec2(floor(x.div(7.2)), floor(z.div(3.6)).add(seed % 47)));
+  return { tile, gone: max(step(tile, 0.05), step(run, 0.3).mul(step(tile, 0.7))) as unknown as N };
+}
+
 function ceilingMaterial(seed: number): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 });
   const p = positionLocal;
   const x = p.x as unknown as N, z = p.z as unknown as N;
-  const tile = hash(vec2(floor(x.div(1.2)), floor(z.div(0.6)).add(seed % 53)));
-  const run = hash(vec2(floor(x.div(7.2)), floor(z.div(3.6)).add(seed % 47)));
-  const gone = max(step(tile, 0.05), step(run, 0.3).mul(step(tile, 0.7)));
+  const { tile, gone } = ceilingTile(x, z, seed);
   const grid = max(lines(x, 1.2, 0.03), lines(z, 0.6, 0.03));
   m.colorNode = mix(color(0xd6d0c4).mul(float(1).sub(grid.mul(0.3))).mul(tile.mul(0.08).add(0.92)), color(0x14100d), gone);
+  return m;
+}
+
+/** Drifted sand over a floor (campus frame x, z): 0..1, in tongues and patches, thicker toward `more` (0..1). */
+function sandOver(x: N, z: N, more: N): N {
+  const big = mx_noise_float(vec3(x.mul(0.045), 0.5, z.mul(0.045))) as unknown as N;
+  const fine = mx_noise_float(vec3(x.mul(0.4), 1.5, z.mul(0.4))) as unknown as N;
+  return smoothstep(0.15, 0.55, big.add(fine.mul(0.15)).add(more.mul(0.6))) as unknown as N;
+}
+
+/** The atrium's and junction's floor: pale stone in 1.2 m squares, each its own tone, drifted sand over it; inside the
+ *  dry fountain (round the middle) stained dark where the water stood. */
+function stoneFloor(seed: number): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.8, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const x = positionLocal.x as unknown as N, z = positionLocal.z as unknown as N;
+  const tone = hash(vec2(floor(x.div(1.2)), floor(z.div(1.2)).add(seed % 41)));
+  const joints = max(lines(x, 1.2, 0.02), lines(z, 1.2, 0.02));
+  const B = FOUNTAIN.half - FOUNTAIN.t;
+  const basin = step(abs(x), B).mul(step(abs(z), B));
+  let stone = mix(color(0xd9cdb8), color(0xc4b39a), tone).mul(float(1).sub(joints.mul(0.35))) as unknown as Node<'vec3'>;
+  stone = mix(stone, color(0x5d5446), basin.mul(smoothstep(-0.4, 0.6, mx_noise_float(vec3(x.mul(0.7), 2.5, z.mul(0.7))) as unknown as N).mul(0.6).add(0.25)));
+  m.colorNode = mix(stone, color(0xc98a52), sandOver(x, z, basin.mul(0.3)).mul(0.92));
+  return m;
+}
+
+/** The walkway's carpet: grey-blue 0.5 m tiles laid in a checker of pile, worn and stained, sand drifted in; under each
+ *  ceiling tile that's fallen, the tile lying on it (shifted, some in pieces). */
+function carpetFloor(seed: number): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const x = positionLocal.x as unknown as N, z = positionLocal.z as unknown as N;
+  const cx = floor(x.div(0.5)), cz = floor(z.div(0.5));
+  const checker = abs(fract(cx.add(cz).mul(0.5)).sub(0.25)).mul(4).sub(0.5);
+  const stain = smoothstep(0.35, 0.8, mx_noise_float(vec3(x.mul(0.3), 3.5, z.mul(0.3))) as unknown as N);
+  let carpet = color(0x59606a).mul(checker.mul(0.06).add(1)).mul(hash(vec2(cx, cz)).mul(0.08).add(0.94)) as unknown as Node<'vec3'>;
+  carpet = mix(carpet, color(0x3d3a37), stain.mul(0.5));
+  // The fallen tile in this cell: a 1 x 0.5 m piece shifted in it, or in shards (masked by noise).
+  const { tile, gone } = ceilingTile(x, z, seed);
+  const fx = fract(x.div(1.2)).mul(1.2), fz = fract(z.div(0.6)).mul(0.6);
+  const ox = tile.mul(0.18), oz = hash(vec2(tile, 7.1)).mul(0.08);
+  const onTile = step(ox, fx).mul(step(fx, ox.add(1))).mul(step(oz, fz)).mul(step(fz, oz.add(0.5)));
+  const shards = mix(float(1), step(0.1, mx_noise_float(vec3(x.mul(6), 4.5, z.mul(6))) as unknown as N), step(0.5, hash(vec2(tile, 3.3))));
+  carpet = mix(carpet, color(0xcfc8bb).mul(tile.mul(0.1).add(0.85)), gone.mul(onTile).mul(shards));
+  m.colorNode = mix(carpet, color(0xc98a52), sandOver(x, z, float(0)).mul(0.85));
   return m;
 }
 
@@ -329,13 +377,6 @@ export class CampusView {
     add(merged(curtain), facade(0.35, STOREY - 0.35, seed + 5), true);
     add(merged(solid), panels, true);
     add(merged(mullions), steel, true);
-    if (glassPos.length) {
-      const gg = new THREE.BufferGeometry();
-      gg.setAttribute('position', new THREE.Float32BufferAttribute(glassPos, 3));
-      gg.setAttribute('uv', new THREE.Float32BufferAttribute(glassUv, 2));
-      gg.computeVertexNormals();
-      add(gg, windowGlass(seed), false).renderOrder = 2;
-    }
     // The walkway: its roof slab over the plenum, the tiled ceiling under it (a plane facing down, below the slab: no
     // shared face), the columns.
     const slabs: THREE.BufferGeometry[] = [], ceilings: THREE.BufferGeometry[] = [], cols: THREE.BufferGeometry[] = [];
@@ -353,6 +394,15 @@ export class CampusView {
       add(merged(ceilings), ceilingMaterial(seed), false);
       add(merged(cols), new THREE.MeshStandardNodeMaterial({ color: 0x8e8b86, roughness: 0.45, metalness: 0.35 }), true);
     }
+    // The floors, a hair over the pad (and pulled forward in depth: the sand under them is flat there).
+    const stone: THREE.BufferGeometry[] = [], carpet: THREE.BufferGeometry[] = [];
+    for (const f of c.floors) {
+      const geo = new THREE.PlaneGeometry(f.a1 - f.a0, f.b1 - f.b0).rotateX(-Math.PI / 2).translate((f.a0 + f.a1) / 2, 0.03, (f.b0 + f.b1) / 2);
+      (f.kind === 'stone' ? stone : carpet).push(geo);
+    }
+    if (stone.length) add(merged(stone), stoneFloor(seed), false);
+    if (carpet.length) add(merged(carpet), carpetFloor(seed), false);
+    this.furnish(c, seed, add, merged, steel, glassPos, glassUv);
     // A steel ring beam under each pyramid that stands on walls (on them, a little proud of the glass: a face flush with
     // it would z-fight).
     const rings: THREE.BufferGeometry[] = [];
@@ -365,6 +415,13 @@ export class CampusView {
       );
     }
     add(merged(rings), steel, true);
+    if (glassPos.length) {
+      const gg = new THREE.BufferGeometry();
+      gg.setAttribute('position', new THREE.Float32BufferAttribute(glassPos, 3));
+      gg.setAttribute('uv', new THREE.Float32BufferAttribute(glassUv, 2));
+      gg.computeVertexNormals();
+      add(gg, windowGlass(seed), false).renderOrder = 2;
+    }
     // The pyramids.
     for (const [i, p] of c.pyramids.entries()) {
       add(pyramidFrame(p), steel, true);
@@ -376,6 +433,106 @@ export class CampusView {
     g.updateMatrixWorld(true);
     g.traverse((o) => (o.matrixAutoUpdate = false));
     return g;
+  }
+
+  /** The furniture (the fountain, planters with dead trees, desks, benches, loose panels) and the atrium's balconies
+   *  (their balustrades' glass into glassPos/glassUv, drawn with the windows). */
+  private furnish(
+    c: Campus, seed: number, add: (g: THREE.BufferGeometry, m: THREE.Material, cast: boolean) => THREE.Mesh,
+    merged: (p: THREE.BufferGeometry[]) => THREE.BufferGeometry, steel: THREE.Material,
+    glassPos: number[], glassUv: number[],
+  ) {
+    const concrete: THREE.BufferGeometry[] = [], soil: THREE.BufferGeometry[] = [], wood: THREE.BufferGeometry[] = [];
+    const laminate: THREE.BufferGeometry[] = [], dark: THREE.BufferGeometry[] = [], trees: THREE.BufferGeometry[] = [], rails: THREE.BufferGeometry[] = [];
+    const up = new THREE.Vector3(0, 1, 0);
+    /** A limb from `base` along unit `dir`, `len` long, radius r0 at its foot, r1 at its tip. */
+    const limb = (base: THREE.Vector3, dir: THREE.Vector3, len: number, r0: number, r1: number) => {
+      trees.push(new THREE.CylinderGeometry(r1, r0, len, 6, 1, true).translate(0, len / 2, 0)
+        .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir)).translate(base.x, base.y, base.z));
+    };
+    let n = seed;
+    const rnd = () => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296);
+    for (const f of c.furniture as Furn[]) {
+      const ma = (f.a0 + f.a1) / 2, mb = (f.b0 + f.b1) / 2;
+      switch (f.kind) {
+        case 'rim':
+          concrete.push(box(f.a0, f.a1, f.y0, f.y1, f.b0, f.b1));
+          break;
+        case 'plinth': {
+          const r = (f.a1 - f.a0) / 2;
+          concrete.push(new THREE.CylinderGeometry(r, r, f.y1, 20).translate(ma, f.y1 / 2, mb));
+          concrete.push(new THREE.CylinderGeometry(r * 1.9, r * 0.8, 0.35, 20).translate(ma, f.y1 + 0.175, mb));
+          break;
+        }
+        case 'planter': {
+          // A round concrete tub (outside, lip, inside down to the soil) and a dead tree in it, bleached white.
+          const R = (f.a1 - f.a0) / 2, h = f.y1, s = h - 0.15;
+          concrete.push(new THREE.LatheGeometry([new THREE.Vector2(R, 0), new THREE.Vector2(R, h), new THREE.Vector2(R - 0.12, h), new THREE.Vector2(R - 0.12, s)], 24).translate(ma, 0, mb));
+          soil.push(new THREE.CircleGeometry(R - 0.12, 24).rotateX(-Math.PI / 2).translate(ma, s, mb));
+          const trunk = 2.6 + rnd() * 1.6, lean = new THREE.Vector3(rnd() - 0.5, 6, rnd() - 0.5).normalize();
+          limb(new THREE.Vector3(ma, s - 0.1, mb), lean, trunk, 0.17, 0.07);
+          const limbs = 3 + Math.floor(rnd() * 3);
+          for (let i = 0; i < limbs; i++) {
+            const t = 0.45 + 0.5 * rnd(), ang = (i / limbs) * Math.PI * 2 + rnd();
+            const base = new THREE.Vector3(ma, s - 0.1, mb).addScaledVector(lean, trunk * t);
+            const dir = new THREE.Vector3(Math.cos(ang), 0.9 + rnd() * 0.8, Math.sin(ang)).normalize(), len = 0.8 + rnd() * 1.1;
+            limb(base, dir, len, 0.07, 0.025);
+            const tip = base.clone().addScaledVector(dir, len * 0.7);
+            limb(tip, new THREE.Vector3(dir.x + rnd() - 0.5, 1, dir.z + rnd() - 0.5).normalize(), 0.5 + rnd() * 0.6, 0.03, 0.01);
+          }
+          break;
+        }
+        case 'desk': {
+          // White laminate, a dark top a little proud of it.
+          laminate.push(box(f.a0, f.a1, 0, f.y1 - 0.05, f.b0, f.b1));
+          dark.push(box(f.a0 - 0.04, f.a1 + 0.04, f.y1 - 0.05, f.y1, f.b0 - 0.04, f.b1 + 0.04));
+          break;
+        }
+        case 'bench': {
+          // A slatted seat on two steel legs.
+          const alongA = f.a1 - f.a0 > f.b1 - f.b0, L = alongA ? f.a1 - f.a0 : f.b1 - f.b0;
+          wood.push(box(f.a0, f.a1, f.y1 - 0.07, f.y1, f.b0, f.b1));
+          for (const e of [-1, 1]) {
+            const p = (alongA ? ma : mb) + e * (L / 2 - 0.3);
+            rails.push(alongA ? box(p - 0.04, p + 0.04, 0, f.y1 - 0.07, f.b0 + 0.05, f.b1 - 0.05) : box(f.a0 + 0.05, f.a1 - 0.05, 0, f.y1 - 0.07, p - 0.04, p + 0.04));
+          }
+          break;
+        }
+        case 'panel': {
+          // A loose wall panel leaning on the glass: its foot ~0.65 m out from the wall, its top against it.
+          const alongA = f.a1 - f.a0 > f.b1 - f.b0, side = f.lean ?? 1, H = 2.45, tilt = Math.asin(0.62 / H) * side;
+          const wall = alongA ? (side > 0 ? f.b1 : f.b0) : (side > 0 ? f.a1 : f.a0), foot = wall - side * 0.66;
+          laminate.push(alongA
+            ? new THREE.BoxGeometry(1.2, H, 0.04).translate(0, H / 2, 0).rotateX(tilt).translate(ma, 0, foot)
+            : new THREE.BoxGeometry(0.04, H, 1.2).translate(0, H / 2, 0).rotateZ(-tilt).translate(foot, 0, mb));
+          break;
+        }
+      }
+    }
+    // The balconies: a slab each, a glass balustrade along its open edge, a steel rail on it.
+    for (const k of c.balconies) {
+      concrete.push(box(k.a0, k.a1, k.y0, k.y1, k.b0, k.b1));
+      const alongA = k.a1 - k.a0 > k.b1 - k.b0;
+      // The open edge: the one facing the atrium's middle.
+      const edge = alongA ? (Math.abs(k.b0) < Math.abs(k.b1) ? k.b0 : k.b1) : (Math.abs(k.a0) < Math.abs(k.a1) ? k.a0 : k.a1);
+      const s0 = alongA ? k.a0 : k.b0, s1 = alongA ? k.a1 : k.b1, y0 = k.y1, y1 = k.y1 + BALCONY.rail;
+      const v = (sx: number, yy: number) => {
+        if (alongA) glassPos.push(sx, yy, edge);
+        else glassPos.push(edge, yy, sx);
+        glassUv.push(sx, yy);
+      };
+      v(s0, y0); v(s1, y0); v(s1, y1);
+      v(s0, y0); v(s1, y1); v(s0, y1);
+      rails.push(alongA ? box(s0, s1, y1, y1 + 0.06, edge - 0.04, edge + 0.04) : box(edge - 0.04, edge + 0.04, y1, y1 + 0.06, s0, s1));
+    }
+    const mat = (hex: number, rough: number) => new THREE.MeshStandardNodeMaterial({ color: hex, roughness: rough, metalness: 0 });
+    if (concrete.length) add(merged(concrete), mat(0xcfc4b3, 0.9), true);
+    if (soil.length) add(merged(soil), mat(0x6b4c33, 1), false);
+    if (trees.length) add(merged(trees), mat(0xc2b8a8, 0.85), true);
+    if (laminate.length) add(merged(laminate), mat(0xe6dfd2, 0.45), true);
+    if (dark.length) add(merged(dark), mat(0x3a322b, 0.5), true);
+    if (wood.length) add(merged(wood), mat(0x6b4a2e, 0.7), true);
+    if (rails.length) add(merged(rails), steel, true);
   }
 
   private drop() {
