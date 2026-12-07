@@ -10,6 +10,7 @@
 //   tools+gear x -24 down to -39, z 8 on: the grinder, then every gear kind, broken with every slot empty, 4 a row
 //   machines   z 50 / 70 / 90: the jet engine in six seeds, then the other kinds, each with its name plate in front
 //   terminals  (-4, 17), (-6.5, 16): the net terminals, one of each kind (src/world/netTerminal.ts), toward the spawn
+//   campus     z -720, behind the spawn: the campus (shared/campus.ts LAB_CAMPUS), its walkway running back towards you
 // The pickups come back at once when taken (server/loot.ts), so a table never runs out.
 import type { CrashSite } from './crash.ts';
 import { GEAR, GEAR_KINDS } from './gear.ts';

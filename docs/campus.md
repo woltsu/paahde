@@ -16,11 +16,12 @@ Step 1 (standing in the desert) is built (`shared/campus.ts`, `src/world/campus.
 these differences from the plan below:
 
 - **The layout follows Somers' long walkways.** The main building is the atrium under the great pyramid with two office
-  wings in an L on its windward side. From the atrium's lee wall a long glazed **walkway** (110–160 m, 12 m wide, one
+  wings in an L on its windward side. From the atrium's lee wall a long glazed **walkway** (180–260 m, 12 m wide, one
   storey) runs downwind to a **junction**: a two-storey glass pavilion under a small pyramid, where the walkway branches
-  in a T. Its two **arms** (70–110 m) run out to two more office buildings, a lobby pyramid on each one's roof. The
+  in a T. Its two **arms** (120–180 m) run out to two more office buildings (80–110 × 50–70 m), a lobby pyramid on each one's
+  roof. The wings are 28 m deep and 90–140 m long. The
   walkway has windows down both sides (real glass you see out through, one pane in seven gone), mullions every 3 m, a
-  row of columns 2.2 m off one wall every 9 m, and a tiled ceiling with runs of tiles fallen out. Its floor is the pad
+  pair of columns every 9 m, one by each window wall (~0.8 m clear of the glass), and a tiled ceiling with runs of tiles fallen out. Its floor is the pad
   (sand); it's roofed (a ceiling you can't jump through, a roof you can stand on).
 - **The way in** is the junction's door on its lee side; you walk the stem into the atrium. The atrium has no door of its
   own to the outside. The arms end at sealed doors; the office buildings and wings are solid for now.
@@ -32,7 +33,7 @@ these differences from the plan below:
   the sun your way (treated as a broad vertical mirror in plan, since a ~50° face can't reflect a low sun to the ground).
 - **Drifts** are against every windward wall (the arms' windows are half buried on that side); the **dune** runs up over
   the windward wing's far end onto its roof; the lee side is bare.
-- In the lab it stands 300 m behind the spawn. F3: "To campus" puts you outside the junction's door.
+- In the lab it stands 720 m behind the spawn. F3: "To campus" puts you outside the junction's door.
 
 ## Decided
 

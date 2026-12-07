@@ -86,26 +86,27 @@ test('in at the junction\'s door, down the walkway into the atrium; out along ea
   assert.ok(local(s).a < J - JUNCTION.half, `in through the door (a = ${local(s).a.toFixed(1)}, J = ${J})`);
   // On down the stem (beside the columns, not into them) into the atrium.
   s = stand(J, -2);
-  s = walk(s, -1, 0, 60 * 60);
+  s = walk(s, -1, 0, 60 * 90);
   assert.ok(local(s).a < ATRIUM.half - 3, `walked the stem into the atrium (a = ${local(s).a.toFixed(1)})`);
   // Each arm, out to its far end: the sealed door stops you there.
   for (const arm of arms) {
     const sgn = arm.b1 > 0 ? 1 : -1, far = sgn > 0 ? arm.b1 : arm.b0;
     s = stand(J - 2, 0);
-    s = walk(s, 0, sgn, 60 * 40);
+    s = walk(s, 0, sgn, 60 * 60);
     const b = local(s).b;
     assert.ok(Math.abs(far - b) < 1.5, `at the arm's sealed end (b = ${b.toFixed(1)}, end ${far})`);
   }
 });
 
 test('the walkway\'s windows, columns and ceiling hold', () => {
-  const mid = (stem.a0 + stem.a1) / 2;
+  // Half way between two pairs of columns.
+  const mid = (stem.cols[4].a + stem.cols[6].a) / 2;
   // From outside, at the windows: they hold.
   let s = stand(mid, -WALK.half - 6);
   s = walk(s, 0, 1, 60 * 4);
   assert.ok(local(s).b < -WALK.half, `the window holds (b = ${local(s).b.toFixed(2)})`);
   // Inside, walking across into the far window: it holds too.
-  s = stand(mid + 4.5, -3);
+  s = stand(mid, -3);
   s = walk(s, 0, 1, 60 * 4);
   assert.ok(local(s).b < WALK.half - WALK.t, `the far window holds (b = ${local(s).b.toFixed(2)})`);
   // A column: walking into it you slide round it, never through it.
@@ -153,8 +154,8 @@ test('shots stop at the walls; the buildings cast shade; nothing is built agains
   const hall = at((stem.a0 + stem.a1) / 2, -2);
   assert.equal(campusSolid(hall.x, c.y + 2, hall.z), null, 'the walkway is open inside');
   assert.equal(campusSolid(hall.x, c.y + 5, hall.z), true, 'its roof is solid');
-  // A shot across the walkway stops at its window.
-  const from = at((stem.a0 + stem.a1) / 2 + 4.5, -3), dir = campusToWorld(c, 0, 1);
+  // A shot across the walkway (between two pairs of columns) stops at its window.
+  const from = at((stem.cols[4].a + stem.cols[6].a) / 2, -3), dir = campusToWorld(c, 0, 1);
   const hit = shotGround(from.x, c.y + 1.5, from.z, dir[0], 0, dir[1], 100);
   assert.ok(Math.abs(hit - (3 + WALK.half - WALK.t)) < 0.3, `the window stops it (${hit.toFixed(2)})`);
   // The sun low across a building: its foot on the far side is in shade, not on the near side.

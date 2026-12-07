@@ -39,17 +39,17 @@ export const storeys = (n: number) => Math.round(n * STOREY * 100) / 100;
  *  diamond grid's divisions along its foot. */
 export const ATRIUM = { half: 36, h: storeys(3), t: 0.6, pyramid: 43, grid: 20 };
 /** A wing's depth (m) and its length range. */
-export const WING = { depth: 22, min: 64, max: 100 };
+export const WING = { depth: 28, min: 90, max: 140 };
 /** The walkway: half its width (m, outside), its walls' thickness, the ceiling's height, the roof slab's underside (over
- *  the ceiling's plenum) and top; its stem's and arms' length ranges; its columns: radius, spacing, and how far off the
- *  middle they stand. */
-export const WALK = { half: 6, t: 0.4, ceil: storeys(1), slab: 4.5, top: 5.4, stem: [110, 160], arm: [70, 110], colR: 0.32, colEvery: 9, colOff: 3.4 };
+ *  the ceiling's plenum) and top; its stem's and arms' length ranges; its columns, a pair every so often, one by each
+ *  window wall: radius, spacing, and how far off the middle (~0.8 m clear of the glass). */
+export const WALK = { half: 6, t: 0.4, ceil: storeys(1), slab: 4.5, top: 5.4, stem: [180, 260], arm: [120, 180], colR: 0.32, colEvery: 9, colOff: 4.5 };
 /** The junction: half its width (a square), two storeys of glass, the pyramid over it, the door out (half width, height). */
 export const JUNCTION = { half: 12, t: 0.4, h: storeys(2), pyramid: 13, grid: 8, door: 3, doorH: 3.4 };
 /** An office building at an arm's end: width (along a) and depth ranges, its lobby pyramid's half width and height. */
-export const OFFICE = { w: [56, 72], d: [36, 48], lobby: 9, lobbyH: 10 };
+export const OFFICE = { w: [80, 110], d: [50, 70], lobby: 12, lobbyH: 13 };
 /** A lobby pyramid on a wing's roof. */
-export const LOBBY = { half: 8, h: 9.5, grid: 6 };
+export const LOBBY = { half: 10, h: 11, grid: 6 };
 /** Drifts against the windward walls: height at the wall (to the first-floor windows), how far out they run (m). */
 export const DRIFT = { h: 2.6, r: 26 };
 /** The dune up over one wing's end: how far out it starts (m), half width past the wing's sides. */
@@ -231,11 +231,11 @@ function layout(r: () => number) {
         ? { a0: e, a1: f, b0: c - inner, b1: c + inner, y0: -FOOTING, y1: WALK.slab, kind: 'solid' }
         : { a0: c - inner, a1: c + inner, b0: e, b1: f, y0: -FOOTING, y1: WALK.slab, kind: 'solid' });
     }
-    // The columns, a row off the middle, every so often.
+    // The columns, a pair every so often, one by each window wall.
     const n = Math.floor((l1 - l0 - 4) / WALK.colEvery);
     for (let i = 1; i <= n; i++) {
       const s = l0 + 2 + i * WALK.colEvery - WALK.colEvery / 2;
-      hall.cols.push(along === 'a' ? { a: s, b: c + WALK.colOff } : { a: c + WALK.colOff, b: s });
+      for (const o of [-WALK.colOff, WALK.colOff]) hall.cols.push(along === 'a' ? { a: s, b: c + o } : { a: c + o, b: s });
     }
   };
   walkway('a', A0, J - jo, 0, false);
@@ -256,7 +256,7 @@ function layout(r: () => number) {
     blocks.push({ a0: J - w / 2, a1: J + w / 2, b0: Math.min(near, far), b1: Math.max(near, far), top, open: -1 });
     pyramids.push({ a: J, b: (near + far) / 2, half: OFFICE.lobby, y: top, h: OFFICE.lobbyH, grid: LOBBY.grid, ring: false });
   }
-  return { blocks, halls, walls, pyramids, ramp, door: { a: J + jo + 30, b: 0 } };
+  return { blocks, halls, walls, pyramids, ramp, door: { a: J + jo + 15, b: 0 } };
 }
 
 type Layout = ReturnType<typeof layout>;
@@ -329,8 +329,9 @@ function build(L: Layout, x: number, y: number, z: number, ux: number, uz: numbe
 
 // --- Placement ---
 
-/** Where it stands in the dev test lab (shared/lab.ts), behind the spawn, on the lab's floor (LAB_FLOOR_Y). */
-export const LAB_CAMPUS = { x: 0, y: 0, z: -300 };
+/** Where it stands in the dev test lab (shared/lab.ts), behind the spawn, on the lab's floor (LAB_FLOOR_Y): far enough
+ *  back that its walkway (towards +z, downwind) stops short of the lab's rows. */
+export const LAB_CAMPUS = { x: 0, y: 0, z: -720 };
 
 function place(): Campus | null {
   const r = mulberry32(Math.imul(WORLD_SEED, 0x9e3779b1) ^ 0xca3b05);
