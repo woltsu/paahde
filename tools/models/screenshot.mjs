@@ -3,17 +3,24 @@
 // Launches Chrome with remote debugging on a free port, waits in real time (WebGPU init + glb load),
 // prints console errors, saves a PNG, and kills only the Chrome it started.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
 
 const [url, out, w = '1600', h = '800', wait = '8000'] = process.argv.slice(2);
-const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const MAC = process.platform === 'darwin';
+/** $CHROME, else the platform's usual Chrome (macOS) or Chromium/Chrome on PATH (Linux). */
+const CHROME = process.env.CHROME ?? (MAC ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  : ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable']
+    .find((p) => existsSync(p)) ?? 'chromium');
 const port = 9400 + Math.floor(Math.random() * 400);
 const chrome = spawn(CHROME, [
   '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'shot-'))}`,
-  `--window-size=${w},${h}`, '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=metal',
+  `--window-size=${w},${h}`, '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...(MAC ? ['--use-angle=metal']
+    // Linux headless: no WebGPU adapter, so three falls back to WebGL2 on ANGLE over native Vulkan (these flags draw;
+    // the defaults and SwiftShader come up black, and --use-angle=vulkan alone loses the device).
+    : ['--enable-features=Vulkan', '--use-vulkan=native', '--use-angle=vulkan', '--disable-vulkan-surface']),
   '--no-first-run', '--hide-scrollbars', '--mute-audio', 'about:blank',
 ], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

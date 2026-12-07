@@ -10,4 +10,6 @@ while ! mkdir "$LOCK" 2>/dev/null; do
 done
 echo $$ > "$LOCK/pid"
 trap 'rm -rf "$LOCK"' EXIT INT TERM
-"${BLENDER:-/opt/homebrew/bin/blender}" "$@"
+# $BLENDER, else the one on PATH (Linux), else Homebrew's (macOS).
+BLENDER="${BLENDER:-$(command -v blender || echo /opt/homebrew/bin/blender)}"
+"$BLENDER" "$@"
