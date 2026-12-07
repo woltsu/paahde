@@ -236,20 +236,34 @@ export class CampusView {
       const t = k.top, u = t + PARAPET;
       if (k.open !== 0) wings.push(box(k.a0, k.a0 + P, t, u, k.b0, k.b1));
       if (k.open !== 1) wings.push(box(k.a1 - P, k.a1, t, u, k.b0, k.b1));
-      if (k.open !== 2) wings.push(box(k.a0, k.a1, t, u, k.b0, k.b0 + P));
-      if (k.open !== 3) wings.push(box(k.a0, k.a1, t, u, k.b1 - P, k.b1));
+      // (The ones along a stop at the ones across it, so no two share a face at the corners: that z-fights.)
+      const a0 = k.open === 0 ? k.a0 : k.a0 + P, a1 = k.open === 1 ? k.a1 : k.a1 - P;
+      if (k.open !== 2) wings.push(box(a0, a1, t, u, k.b0, k.b0 + P));
+      if (k.open !== 3) wings.push(box(a0, a1, t, u, k.b1 - P, k.b1));
     }
     add(mergeGeometries(wings.map((w) => w.toNonIndexed())), facade(1.1, 2.9, seed), true);
-    // The atrium's curtain walls up to the pyramid's foot, and a steel ring beam under it.
+    // The atrium's curtain walls up to the pyramid's foot, and a steel ring beam on them. No two boxes share a face
+    // (that z-fights): the walls across b (a fixed) reach over the corners, the ones along a stop inside them, and the
+    // pieces either side of the doorway meet the lintel end to end.
     const t2 = ATRIUM.t / 2, walls: THREE.BufferGeometry[] = [];
+    const corner = (v: number) => Math.abs(Math.abs(v) - ATRIUM.half) < 1e-6;
     for (const w of c.walls as Wall[]) {
-      walls.push(box(Math.min(w.a0, w.a1) - t2, Math.max(w.a0, w.a1) + t2, Math.max(w.y0, -FOOTING), ATRIUM.h, Math.min(w.b0, w.b1) - t2, Math.max(w.b0, w.b1) + t2));
+      const lo = (v0: number, v1: number) => Math.min(v0, v1), hi = (v0: number, v1: number) => Math.max(v0, v1);
+      const y0 = Math.max(w.y0, -FOOTING);
+      if (w.a0 === w.a1) {
+        const b0 = lo(w.b0, w.b1), b1 = hi(w.b0, w.b1);
+        walls.push(box(w.a0 - t2, w.a0 + t2, y0, ATRIUM.h, corner(b0) ? b0 - t2 : b0, corner(b1) ? b1 + t2 : b1));
+      } else {
+        const a0 = lo(w.a0, w.a1), a1 = hi(w.a0, w.a1);
+        walls.push(box(corner(a0) ? a0 + t2 : a0, corner(a1) ? a1 - t2 : a1, y0, ATRIUM.h, w.b0 - t2, w.b0 + t2));
+      }
     }
     add(mergeGeometries(walls.map((w) => w.toNonIndexed())), facade(0.35, STOREY - 0.35, seed + 5), true);
-    const H = ATRIUM.half + t2, y = ATRIUM.h;
+    // The ring beam sits on the walls and stands a little proud of them (a face flush with the glass would z-fight).
+    const H = ATRIUM.half + t2, y = ATRIUM.h, R = H + 0.15, B = 0.95;
     add(mergeGeometries([
-      box(-H, H, y - 0.2, y + 0.9, -H, -H + 0.8), box(-H, H, y - 0.2, y + 0.9, H - 0.8, H),
-      box(-H, -H + 0.8, y - 0.2, y + 0.9, -H, H), box(H - 0.8, H, y - 0.2, y + 0.9, -H, H),
+      box(-R + B, R - B, y, y + 0.9, -R, -R + B), box(-R + B, R - B, y, y + 0.9, R - B, R),
+      box(-R, -R + B, y, y + 0.9, -R, R), box(R - B, R, y, y + 0.9, -R, R),
       // The doorway's frame.
       box(H - 1, H + 0.3, DOORWAY.h - 0.3, DOORWAY.h + 0.2, DOORWAY.b - DOORWAY.half - 0.3, DOORWAY.b + DOORWAY.half + 0.3),
     ].map((b) => b.toNonIndexed())), steel, true);
