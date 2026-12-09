@@ -55,7 +55,11 @@ own) shows its state, and a light under a strip that shows another goes with tha
 strips). `src/levels/datacenter/lamps.ts` drives it: a dead light never gets a pool slot and its box stays dark; a
 flickering one (long steady stretches, a rare blink, fits of stutter) sets one brightness a frame into its pool weight
 and a slot of the `dcLook.lamps` uniform array its boxes read through their `lamp` attribute, so the light and its strip
-go together with no shader rebuild. The bake leaves dead lights out and counts flickering ones at 0.6.
+go together with no shader rebuild. The bake leaves dead lights out and counts flickering ones at 0.6. The level's only constant
+fill (the hemisphere light and the environment's diffuse, `envFill`) follows the working lights near the camera
+(`Lamps.fillAt`: each by its brightness now and distance², 5% with none near), so a dead stretch is near black and a
+flickering light takes the room's fill with it. (It is the camera's, not each surface's: a lit room seen from a dark one
+keeps its pool lights and its baked far light, not its fill.)
 
 **The fall.** Over the railing is the well: `Level.fatalFall` 30 m/s kills on landing (`server/world.ts` simulate,
 `DeathCause` `'fall'`). That is about an 18 m drop: a lap of the shaft (24 m) kills, and the worst jump down the straight

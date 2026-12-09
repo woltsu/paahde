@@ -6,6 +6,10 @@ import type { Fixture } from '../../../shared/levels/datacenter.ts';
 import type { LightPool } from '../lightPool.ts';
 import { dcLook, LAMP_DEAD, LAMP_SLOTS, LAMP_STEADY } from './materials.ts';
 
+/** The ambient fill with no light near (just enough to make out shapes), and the light (intensity × falloff²) that gives
+ *  it in full: a work light ~3 m off. */
+const FILL_MIN = 0.05, FILL_FULL = 1.4;
+
 /** A repeatable random in [0, 1) for two integers. */
 function rnd(a: number, b: number): number {
   let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);
@@ -52,6 +56,18 @@ export class Lamps {
   /** Dead lights out of the pool for good (a weight of 0 is never given a slot). */
   attach(pool: LightPool) {
     this.fixtures.forEach((_, i) => { if (this.slot[i] === LAMP_DEAD) pool.weight[i] = 0; });
+  }
+
+  /** The ambient fill (0..1) at p: the working lights near it, each by its brightness now and how close it is. */
+  fillAt(p: { x: number; y: number; z: number }, pool: LightPool): number {
+    let sum = 0;
+    this.fixtures.forEach((f, i) => {
+      const w = pool.weight[i];
+      if (w <= 0 || this.slot[i] === LAMP_DEAD) return;
+      const d = Math.hypot(f.pos[0] - p.x, f.pos[1] - p.y, f.pos[2] - p.z), k = Math.max(0, 1 - d / f.range);
+      sum += f.intensity * w * k * k;
+    });
+    return Math.min(1, FILL_MIN + sum / FILL_FULL);
   }
 
   update(dt: number, pool: LightPool) {

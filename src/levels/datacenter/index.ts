@@ -10,7 +10,7 @@ import { buildBoxLevel } from '../boxLevel.ts';
 import type { Stage, StageFrame } from '../stage.ts';
 import { bakeDataSliced, bakeMaps, type BakeData, type BakeMaps } from './bake.ts';
 import { makeMaterials } from './materials.ts';
-import { DATACENTER_ENV, DATACENTER_POST, datacenterEnvironment } from './environment.ts';
+import { DATACENTER_ENV, DATACENTER_POST, datacenterEnvironment, envFill } from './environment.ts';
 import { DatacenterAmbience, datacenterReach } from './ambience.ts';
 import { Lamps } from './lamps.ts';
 
@@ -22,6 +22,9 @@ export class DatacenterStage implements Stage {
   readonly ambience = new DatacenterAmbience('datacenter', undefined, datacenterReach);
   private maps: BakeMaps;
   private readonly lamps = new Lamps(DATACENTER.fixtures);
+  /** The level's constant fill, scaled with envFill by the light around (lamps.ts fillAt). */
+  private hemi!: THREE.HemisphereLight;
+  private fill = 1;
   private background = new THREE.Color(DATACENTER_ENV.background);
 
   /** Built a little at a time (the bake is the slow part: src/levels/datacenter/bake.ts bakeDataSliced). */
@@ -36,6 +39,7 @@ export class DatacenterStage implements Stage {
     this.maps = bakeMaps(L, bake);
     this.pool = buildBoxLevel(L, this.root, makeMaterials(this.maps), DATACENTER_ENV.ambient, false, this.lamps.slotOf).pool;
     this.lamps.attach(this.pool);
+    this.hemi = this.root.children.find((c): c is THREE.HemisphereLight => c instanceof THREE.HemisphereLight)!;
     this.ready = Promise.resolve();
   }
 
@@ -52,11 +56,16 @@ export class DatacenterStage implements Stage {
   leave(_scene: THREE.Scene) {
     this.root.visible = false;
     this.ambience.stop();
+    envFill.value = 1; // (the beginning shares the environment)
   }
 
   update(f: StageFrame) {
     const cam = f.camera.position;
     this.lamps.update(f.dt, this.pool);
+    // The ambient follows the light around: a quick ease, so a flickering light takes the room with it.
+    this.fill += (this.lamps.fillAt(cam, this.pool) - this.fill) * Math.min(1, f.dt * 12);
+    envFill.value = this.fill;
+    this.hemi.intensity = DATACENTER_ENV.ambient.intensity * this.fill;
     this.pool.update(f.dt, cam, zoneAt(DATACENTER, cam.x, cam.z));
     this.ambience.update(f.dt, cam, zoneAt(DATACENTER, cam.x, cam.z));
   }

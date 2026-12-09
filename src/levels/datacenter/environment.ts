@@ -8,13 +8,16 @@ import type { PostProfile } from '../../post.ts';
 const ceilingC = uniform(new THREE.Color(0xc8d4e0).multiplyScalar(0.45)); // strips seen from below
 const rackC = uniform(new THREE.Color(0x20242a).multiplyScalar(0.25)); // the horizon: dark racks
 const floorC = uniform(new THREE.Color(0x4a4a48).multiplyScalar(0.25));
+/** × the whole environment: how much light there is around (the datacenter's lamps.ts sets it from the working lights
+ *  near the camera; 1 elsewhere). */
+export const envFill = uniform(1);
 
 export const datacenterEnvironment = Fn((builder: THREE.NodeBuilder) => {
   const ctx = builder.context as { getUV?: () => Node<'vec3'>; getTextureLevel?: () => Node<'float'> };
   const dir = ctx.getUV?.() ?? normalWorld;
   const blur = ctx.getTextureLevel?.() ?? float(1);
   const y = mix(dir.y, float(0), blur.mul(0.35));
-  return mix(mix(floorC, rackC, smoothstep(-0.4, 0, y)), ceilingC, smoothstep(0.25, 0.8, y));
+  return mix(mix(floorC, rackC, smoothstep(-0.4, 0, y)), ceilingC, smoothstep(0.25, 0.8, y)).mul(envFill);
 })();
 
 /** No haze, sun or glare; bloom tight (strips and near LEDs); the eye a little open; a cool, slightly flat grade. */
