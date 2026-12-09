@@ -25,6 +25,7 @@ import { setWellsOn } from '../shared/wells.ts';
 import { buildingId, cargoId, grows, vehicleId } from '../shared/boxes.ts';
 import { NO_PULL, spawnState, step, type PlayerState } from '../shared/sim.ts';
 import { level } from '../shared/levels.ts';
+import { TUG, type TugPlace } from '../shared/levels/beginning.ts';
 import type { BenchJob, ClientMsg, DeathCause, Hands, Obituary, ServerMsg, SummonWhat } from '../shared/protocol.ts';
 import { PROTOCOL_VERSION } from '../shared/protocol.ts';
 import { decodeChunk, MAX_PENDING_INPUTS, unpackPlayerPose, type PlayerAppearance, type RemotePlayerSnap } from '../shared/network.ts';
@@ -95,6 +96,8 @@ export type RemotePlayer = {
   climb: boolean;
   /** Riding a quad, not a motorcycle (PlayerState.quad); on the back of one, whose (PlayerState.pillion: 0 none). */
   quad: boolean;
+  /** Riding the beginning's warehouse tug (PlayerState.tug). */
+  tug: boolean;
   pillion: number;
   vy: number;
   /** Kind of the item in their hand (selected hotbar slot), null for none; the gear they wear (wornGear bits). */
@@ -130,6 +133,8 @@ export class Net {
   onSpawn?: () => void;
   /** Predicted local state (authoritative for physics on this client). */
   me: PlayerState = spawnState();
+  /** Where the beginning's warehouse tug stands parked, as the server last said ('tug'; a new object each time). */
+  tug: TugPlace = { ...TUG };
   /** The predicted state one tick before `me`: view() draws between the two. */
   private prev: PlayerState = this.me;
   /** Visual offset after a correction, decays to zero so corrections don't look like teleports. */
@@ -845,6 +850,7 @@ export class Net {
       return this.fall(msg);
     }
     if (msg.t === 'level') return this.teleport(msg.state);
+    if (msg.t === 'tug') return void (this.tug = { x: msg.x, z: msg.z, heading: msg.heading });
     if (msg.t === 'snapshots') return this.onSnapshotList?.(msg.list, msg.saved);
     if (msg.t === 'snapshot') return this.onSnapshot?.(msg.slot);
     if (msg.t === 'respawn') {
@@ -1007,8 +1013,8 @@ export class Net {
     this.send({ t: 'enter' });
   }
 
-  /** The beginning (server/tutorial.ts): F at the pod's hatch, or the Esc menu's skip. */
-  tutorial(what: 'hatch' | 'skip') {
+  /** The beginning (server/tutorial.ts): F at the pod's hatch, F at the warehouse tug, or the Esc menu's skip. */
+  tutorial(what: 'hatch' | 'tug' | 'skip') {
     if (this.connected) this.send({ t: 'tutorial', what });
   }
 
@@ -1063,7 +1069,7 @@ export class Net {
       riding: server.riding, bikeHeld: server.bikeHeld, heading: server.heading, bike: server.bike,
       nose: server.nose ?? 0, noseSpin: server.noseSpin ?? 0, level: server.level ?? 0, gates: server.gates ?? 0,
       tow: server.tow ?? 0, hitch: server.hitch ?? 0, climb: server.climb ?? false,
-      ...(server.quad ? { quad: true } : {}), ...(server.pillion ? { pillion: server.pillion } : {}),
+      ...(server.quad ? { quad: true } : {}), ...(server.tug ? { tug: true } : {}), ...(server.pillion ? { pillion: server.pillion } : {}),
       ...(server.effects ? { effects: server.effects } : {}),
     };
     for (const p of this.pending) s = step(s, p.input, p.yaw, p.drag, this.legPosts, p.pull);
@@ -1098,7 +1104,7 @@ export class Net {
         x: pa.x + (pb.x - pa.x) * t, y: pa.y + (pb.y - pa.y) * t, z: pa.z + (pb.z - pa.z) * t,
         facing: lerpAngle(pa.facing, pb.facing, t), speed: Math.hypot(pick.vx, pick.vz), vx: pick.vx, vz: pick.vz, grounded: pick.grounded, sliding: pick.sliding ?? false, crouching: pick.crouching ?? false,
         riding: pick.riding ?? false, nose: (pa.nose ?? 0) + ((pb.nose ?? 0) - (pa.nose ?? 0)) * t,
-        tow: pick.tow ?? 0, hitch: (pa.tow ?? 0) === (pb.tow ?? 0) ? lerpAngle(pa.hitch ?? 0, pb.hitch ?? 0, t) : (pick.hitch ?? 0), jumpHeld: pick.jumpHeld ?? false, climb: pick.climb ?? false, quad: pick.quad ?? false, pillion: pick.pillion ?? 0, vy: pick.vy, item: pick.item ?? null, gear: pick.gear ?? 0, tiers: pick.tiers ?? 0, bike: pick.bike ?? 0, drinking: pick.hands === 2, filling: pick.hands === 3, grinding: pick.hands === 5 ? 2 : pick.hands === 4 ? 1 : 0,
+        tow: pick.tow ?? 0, hitch: (pa.tow ?? 0) === (pb.tow ?? 0) ? lerpAngle(pa.hitch ?? 0, pb.hitch ?? 0, t) : (pick.hitch ?? 0), jumpHeld: pick.jumpHeld ?? false, climb: pick.climb ?? false, quad: pick.quad ?? false, tug: pick.tug ?? false, pillion: pick.pillion ?? 0, vy: pick.vy, item: pick.item ?? null, gear: pick.gear ?? 0, tiers: pick.tiers ?? 0, bike: pick.bike ?? 0, drinking: pick.hands === 2, filling: pick.hands === 3, grinding: pick.hands === 5 ? 2 : pick.hands === 4 ? 1 : 0,
         aiming: pick.aim === 1 || this.justFired(pb.id),
         pitch: pitchFromQ(pa.pitch ?? 32768) * (1 - t) + pitchFromQ(pb.pitch ?? 32768) * t, down: pb.down ?? null,
       });

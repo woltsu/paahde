@@ -33,6 +33,8 @@ import { loadScavenger, ScavengerModel } from './models/scavenger';
 import { Avatar } from './players';
 import { Bike } from './bike';
 import { Quad } from './quad';
+import { Tug } from './tug';
+import { play } from './sounds';
 import { Post } from './post';
 import * as env from './world/env';
 import { Wiring } from './wiring';
@@ -301,23 +303,26 @@ const myModel = new ScavengerModel();
 myModel.ready.then(() => me.setModel(myModel, net.color), () => myModel.dispose());
 scene.add(me.root);
 const remotes = new Map<number, Avatar>();
-// Sand bikes and quads, one per riding player (keyed by their id, 0 for us): drawn here, simulated in shared/sim.ts.
-const bikes = new Map<number, Bike | Quad>();
+// Sand bikes and quads (and the beginning's tug), one per riding player (keyed by their id, 0 for us): drawn here,
+// simulated in shared/sim.ts.
+const bikes = new Map<number, Bike | Quad | Tug>();
+/** Which kind draws what a rider rides. */
+const rideKind = (p: { quad?: boolean; tug?: boolean }) => (p.tug ? Tug : p.quad ? Quad : Bike);
 let lastHeading = NaN;
 /** Last frame's input bits (a press, not a hold). */
 let lastInput = 0;
 /** Draw player `id`'s bike (or quad) while they ride, with `avatar` seated on it, and drop it when they get off.
  *  False when not riding: then the caller updates the avatar on foot. */
-function ride(id: number, avatar: Avatar, p: { riding: boolean; pitch?: number; bike: number; quad?: boolean } & Parameters<Bike['update']>[0], dt: number): boolean {
+function ride(id: number, avatar: Avatar, p: { riding: boolean; pitch?: number; bike: number; quad?: boolean; tug?: boolean } & Parameters<Bike['update']>[0], dt: number): boolean {
   let bike = bikes.get(id);
-  if (bike && (!p.riding || bike instanceof Quad !== !!p.quad)) {
+  if (bike && (!p.riding || !(bike instanceof rideKind(p)))) {
     bike.dispose();
     bikes.delete(id);
     avatar.root.rotation.set(0, avatar.root.rotation.y, 0);
     bike = undefined;
   }
   if (!p.riding) return false;
-  if (!bike) bikes.set(id, (bike = p.quad ? new Quad(scene) : new Bike(scene)));
+  if (!bike) bikes.set(id, (bike = new (rideKind(p))(scene)));
   bike.setTier(Math.max(0, Math.min(3, Math.floor(p.bike - 1 + 1e-6)))); // PlayerState.bike: 1 + its quality
   bike.update(p, dt);
   bike.seat(avatar.root);
@@ -486,7 +491,7 @@ const warm = new Warmup([scene, orbit.camera], () => post.render(), renderer.bac
 const levels = new StageSwitch(scene, post, desert, async (id) => {
   if (id === beginningLevel.id) {
     const { BeginningStage } = await import('./levels/beginning/index.ts');
-    return BeginningStage.build(() => net.tutorial('hatch'));
+    return BeginningStage.build((what) => net.tutorial(what), () => net.tug);
   }
   if (id !== datacenterLevel.id) return null;
   const { DatacenterStage } = await import('./levels/datacenter/index.ts');
@@ -706,6 +711,8 @@ renderer.setAnimationLoop((time) => {
     ladder: s.climb ? climbingOn(v.x, v.y, v.z)?.facing : undefined, slow: moveOf(s.effects).speed }, frameDt);
   // Jump pressed when gear effects won't let you (shared/effects.ts: the piercer in hand): the knees give a little, no more.
   if (!moveOf(s.effects).jump && s.grounded && !s.riding && input & JUMP && !(lastInput & JUMP)) orbit.heave();
+  // The tug doesn't hop: Space is its horn.
+  if (s.riding && s.tug && input & JUMP && !(lastInput & JUMP)) play('tug.horn');
   lastInput = input;
   bossFx.update(net, frameDt, orbit.camera);
   bossBar.update(frameDt, bossFx.bar);
@@ -761,7 +768,7 @@ renderer.setAnimationLoop((time) => {
   // Sand hissing under you: a speed slide, or (softer) slipping down a slip face on your feet.
   const ownSpeed = Math.hypot(s.vx, s.vz);
   slideSound.update(frameDt, !s.grounded || s.riding || net.down ? 0 : s.sliding ? 1 : ownSpeed > 2 && !L.flat && isSlipFace(s.x, s.z) ? 0.5 : 0, ownSpeed);
-  engineSound.update(frameDt, s.riding, s.grounded, Math.hypot(s.vx, s.vz), s.riding && (input & (FORWARD | BACK)) !== 0, s.bike, !!s.tow);
+  engineSound.update(frameDt, s.riding, s.grounded, Math.hypot(s.vx, s.vz), s.riding && (input & (FORWARD | BACK)) !== 0, s.bike, !!s.tow, !!s.tug);
   engineSound.updateRemotes(frameDt, others, orbit.camera.position, s);
   drinkSound.remotes(others, orbit.camera.position);
   grinderSound.remotes(frameDt, others, orbit.camera.position);
@@ -961,7 +968,7 @@ renderer.setAnimationLoop((time) => {
   const m = net.me;
   speech.update(frameDt, { day: sky.day.elevation > 0, indoors: L.indoors || indoors(m.x, m.y, m.z), shelter: L.things && inShelter(m.x, m.y, m.z),
     atPump: L.things && !!waterAt(m.x, m.y, m.z), dryWell: L.things ? dryWell(m) : null, mudflat: L.things && biome('mudflat', m.x, m.z) > 0.7, heat: survival.heatLevel, rising: w.rising, shade: w.shade, sips: w.sips, maxSips: w.maxSips,
-    storm: storm.level, stormWarning: storm.warning, frontComing: storm.frontComing, choking: storm.choking, lee: storm.lee, gasComing: gas.coming, gassed: gas.gassing, riding: s.riding, boss: bossFx.combat,
+    storm: storm.level, stormWarning: storm.warning, frontComing: storm.frontComing, choking: storm.choking, lee: storm.lee, gasComing: gas.coming, gassed: gas.gassing, riding: s.riding && !s.tug, boss: bossFx.combat,
     bag: net.boxes.bag ?? [], dead: survival.dead || net.down !== null, atPod: L.things && nearPod(m.x, m.z, 4),
     underTower: L.things && towersNear(m.x, m.z, 14).some((t) => m.y < t.y + 3),
     towerTop: L.things && towersNear(m.x, m.z, 8).some((t) => m.y > t.y + TOWER.height - 0.5), towerVoice: towerSound.hearing,

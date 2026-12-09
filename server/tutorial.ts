@@ -4,8 +4,9 @@
 // (the relay out of the cabinet, into the pod's panel, F at the hatch), and reaches the client with the next
 // reconciliation, as `level` does: no input bit asks for it. server/world.ts does the moving and the bag; this keeps the
 // per-player state: the cabinet's session (never saved: the level is short, a reconnect finds it whole again, its relay
-// out if `gates` says so) and the ride down.
-import { CABINET, GATE, POD, POD_OPEN_MS, beginningLevel, beatAt, triggersAt } from '../shared/levels/beginning.ts';
+// out if `gates` says so), the warehouse tug (where each player last left theirs: back at its spot on a reconnect) and
+// the ride down.
+import { CABINET, GATE, POD, POD_OPEN_MS, TUG, beginningLevel, beatAt, triggersAt, type TugPlace } from '../shared/levels/beginning.ts';
 import { CABINET_DONE, CABINET_GONE, CABINET_ID, RELAY_INDEX, cabinetSteps } from '../shared/levels/beginningCabinet.ts';
 import { partAllowed, stepAllowed } from '../shared/machineSteps.ts';
 import { inBox } from '../shared/levels.ts';
@@ -23,6 +24,8 @@ export const RIDE_MS = 7000;
 const CABINET_REACH = 6;
 /** How far outside the hatch's box (m) F still counts (the client asks from where it predicts it is). */
 const HATCH_SLACK = 0.6;
+/** And past the tug's reach. */
+const TUG_SLACK = 0.8;
 
 type Session = { done: Set<number>; taken: Set<number> };
 
@@ -49,6 +52,33 @@ export class TutorialServer {
   private rides = new Map<number, number>();
   /** Whose pod is still opening (its panel shutting, its hatch swinging down), and till when (ms), by public id. */
   private opening = new Map<number, number>();
+  /** Where each player's tug stands, by public id (none: at TUG). */
+  private tugs = new Map<number, TugPlace>();
+
+  /** Where player `pid`'s tug stands parked (the 'tug' message). */
+  tug(pid: number): TugPlace {
+    const t = this.tugs.get(pid) ?? TUG;
+    return { x: t.x, z: t.z, heading: t.heading };
+  }
+
+  /** F at the tug: player `pid` at `s` (on foot, in reach of theirs) gets on it, at once, as server/vehicles.ts mount
+   *  does a bike. Their state on it, or null. */
+  mountTug(pid: number, s: PlayerState): PlayerState | null {
+    const t = this.tug(pid);
+    if (s.level !== TUTORIAL || s.riding || s.climb || Math.abs(s.y) > 0.5) return null;
+    if (Math.hypot(s.x - t.x, s.z - t.z) > TUG.reach + TUG_SLACK) return null;
+    return {
+      ...s, x: t.x, y: 0, z: t.z, vx: 0, vy: 0, vz: 0, sliding: false, crouching: false,
+      riding: true, heading: t.heading, bike: 1, tug: true, nose: 0, noseSpin: 0, tow: 0,
+    };
+  }
+
+  /** Off the tug (`s`: where they got off): it stays parked there. Its place, for the 'tug' message. */
+  parkTug(pid: number, s: PlayerState): TugPlace {
+    const t = { x: s.x, z: s.z, heading: s.heading };
+    this.tugs.set(pid, t);
+    return t;
+  }
 
   private cabinet(pid: number, gates: number): Session {
     let c = this.cabinets.get(pid);
@@ -128,5 +158,6 @@ export class TutorialServer {
     this.cabinets.delete(pid);
     this.rides.delete(pid);
     this.opening.delete(pid);
+    this.tugs.delete(pid);
   }
 }

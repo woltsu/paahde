@@ -38,6 +38,8 @@ const F_RED = 150;
  *  gears must be no further apart than UP_RPM / DOWN_RPM (here 1.83×), or an upshift lands under DOWN_RPM and a
  *  downshift near the limiter. */
 const GEARS = [0.7, 1.0, 1.25, 1.5];
+/** The beginning's tug's motor against a bike's (its frequencies scaled): bigger, slower, deeper. */
+const TUG_PITCH = 0.75;
 /** Shift up past UP_RPM with the throttle open (UP_COAST_RPM without: coasting it revs on further), down once
  *  the revs fall under DOWN_RPM, but only if the lower gear lands clear of the upshift (no hunting between
  *  them); not again within SHIFT_GAP s. */
@@ -218,10 +220,16 @@ class Motor {
 
   /** `throttle` in [0, 1]; `bike` the motorcycle (PlayerState.bike: 1 + its quality); `pitch` scales the
    *  frequency (Doppler); `towing` the cart (it levels off slower: bikeCruise). */
-  update(dt: number, riding: boolean, grounded: boolean, speed: number, throttle: number, bike: number, pitch = 1, towing = false) {
+  update(dt: number, riding: boolean, grounded: boolean, speed: number, throttle: number, bike: number, pitch = 1, towing = false, tug = false) {
     this.time += dt;
     const q = clamp01((bike - 1) / 3); // quality, 0 Scrap .. 1 Space-grade
-    const cruise = bikeCruise(Math.max(0, bike - 1), towing);
+    const cruise = bikeCruise(Math.max(0, bike - 1), towing, tug);
+    // The beginning's tug: one fixed reduction, no gearbox (it whines up through its whole range), a deeper motor.
+    if (tug) {
+      this.gear = GEARS.length - 1;
+      this.sinceShift = 0;
+      pitch *= TUG_PITCH;
+    }
     const shiftTime = SHIFT_SLOW * (SHIFT_QUICK / SHIFT_SLOW) ** q;
     if (!riding || grounded) this.wheel = speed;
     else if (throttle > 0.5) this.wheel = Math.min(GEARS[GEARS.length - 1] * cruise, this.wheel + AIR_SPIN_UP * cruise * dt);
@@ -285,10 +293,11 @@ export class EngineSound {
     });
   }
 
-  /** Your bike (`bike`: PlayerState.bike). `speed`: its ground speed (m/s); `throttle`: forward or back held; `towing` the cart. */
-  update(dt: number, riding: boolean, grounded: boolean, speed: number, throttle: boolean, bike: number, towing = false) {
+  /** Your bike (`bike`: PlayerState.bike). `speed`: its ground speed (m/s); `throttle`: forward or back held; `towing` the
+   *  cart; `tug`: it's the beginning's tug (PlayerState.tug). */
+  update(dt: number, riding: boolean, grounded: boolean, speed: number, throttle: boolean, bike: number, towing = false, tug = false) {
     if (!this.own || !audio.running) return;
-    this.own.update(dt, riding, grounded, speed, throttle ? 1 : 0, bike, 1, towing);
+    this.own.update(dt, riding, grounded, speed, throttle ? 1 : 0, bike, 1, towing, tug);
   }
 
   /** Other riders' bikes, heard from `listener` moving at `lv` (m/s). */

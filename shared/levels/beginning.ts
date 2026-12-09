@@ -115,6 +115,13 @@ export function cartX(gates: number): number {
   return CART.x0 + (CART.x1 - CART.x0) * e;
 }
 
+/** The warehouse tug (shared/sim.ts PlayerState.tug, server/tutorial.ts): parked on the deck just out of the crew block's
+ *  door, beside the lane, facing along it (+z: heading π). F gets on; it rides the deck at about a sprint and a half and
+ *  stops at the fallen gantry (too high to drive over), where you get off. Each player's own, where they last left it.
+ *  `reach`: how far from its centre (m) F gets on. */
+export const TUG = { x: 2.6, z: CREW_BLOCK.z1 + 3.2, heading: Math.PI, reach: 2.2 };
+export type TugPlace = { x: number; z: number; heading: number };
+
 /** Trigger boxes (the server sets the bit when you are in one). */
 export const TRIGGERS: readonly { box: Box; bit: number }[] = [
   { box: [-1.6, 1.6, -0.5, 2.6, 5.4, 8], bit: GATE.quarters },

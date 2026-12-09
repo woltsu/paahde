@@ -125,6 +125,7 @@ export const SYNTHS = {
   'colossus-lift': { trim: 0, what: "a foot lifting: hydraulics venting, a sigh of steam (arg 'big': longer)", by: 'src/colossusSound.ts' },
   'colossus-tell': { trim: 0, what: 'the big stomp held overhead for arg s: a steam shriek rising, a servo groan', by: 'src/colossusSound.ts' },
   'colossus-charge': { trim: 0, what: "an arm pointing a hand volley, arg s till it fires: a servo groan, the palm's whine rising", by: 'src/colossusSound.ts' },
+  'tug-horn': { trim: 0, what: "the beginning's warehouse tug's horn: a short two-note electric beep", by: 'src/tug.ts' },
   'colossus-klaxon': { trim: 0, what: 'the shoulder pods opening, arg s till the first launch: a two-tone klaxon', by: 'src/colossusSound.ts' },
   'colossus-launch': { trim: 0, what: 'a missile leaving its pod: a cough, then a tearing roar fading as it climbs', by: 'src/colossusSound.ts' },
   'colossus-incoming': { trim: 0, what: 'a missile coming down in arg s: a whistle falling in pitch', by: 'src/colossusSound.ts' },
@@ -326,6 +327,8 @@ export const EVENTS = {
   // A server rack's door aboard the ring (src/levels/beginning/rackDetail.ts): its latch, lower opening than shutting.
   'rack.open': { sounds: ['pickup'], gain: 0.22, pitch: 0.7, vary: 0.05, route: 'direct', by: 'src/levels/beginning/index.ts (OpenRacks)' },
   'rack.shut': { sounds: ['pickup'], gain: 0.28, pitch: 0.85, vary: 0.05, route: 'direct', by: 'src/levels/beginning/index.ts (OpenRacks)' },
+  // The beginning's tug's horn, on Space while you ride it (it doesn't hop).
+  'tug.horn': { sounds: ['tug-horn'], gain: 0.16, route: 'direct', by: 'src/main.ts (Space on the tug)' },
   // Level beds, looped while you're in the level.
   'beginning.hall': { sounds: ['space-hall-ambience'], gain: 0.3, route: 'direct', by: 'src/levels/beginning/hallSound.ts (the ring hall, quiet under everything)' },
   // Props' loops, at the nearest one in earshot.

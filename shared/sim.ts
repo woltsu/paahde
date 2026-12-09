@@ -14,7 +14,8 @@
 // - Rock (shared/rocks.ts) holds: bare rock up to ROCK_CLIMB_TAN doesn't slide; steeper rock is a wall you
 //   can't walk up, only jump onto. Off its edge you fall or slide.
 // - Sand bike (a motorcycle standing in the world, shared/vehicles.ts): see stepBike() below. Towing a cart behind it
-//   (shared/cart.ts): `tow` and `hitch`, the cart's axle following the bike's hitch point each tick (towHitch).
+//   (shared/cart.ts): `tow` and `hitch`, the cart's axle following the bike's hitch point each tick (towHitch). The
+//   beginning's warehouse tug rides the same way, slower (PlayerState.tug, TUG), the one thing ridden off the sand.
 // - Levels (shared/levels.ts): the ground, solids and ceiling come from level(s.level), the desert's or another's; a level
 //   with flat floors has no slopes, slip faces or rock, and no weather or walkers reach one without them.
 import { LAB_SPAWN } from './lab.ts';
@@ -143,6 +144,9 @@ export type PlayerState = {
   /** The bike ridden is a quad (shared/gear.ts GEAR.quad): drawn as one (src/quad.ts), and it seats a passenger. Set by
    *  the server with `bike`. Absent: a motorcycle. */
   quad?: boolean;
+  /** The bike ridden is the beginning's warehouse tug (shared/levels/beginning.ts TUG, server/tutorial.ts): stepBike
+   *  with its own pull (slow to pick up, no hop), and it rides a flat level's floors. Set by the server with `bike`. */
+  tug?: boolean;
   /** A passenger on the back of a quad: the public id of whoever rides it (0 or absent: none). step() doesn't move them:
    *  the server keeps them where the quad is (server/world.ts carryPassengers); the bike key gets off (pillionOff). */
   pillion?: number;
@@ -274,13 +278,13 @@ export function step(s: PlayerState, input: number, yawQ: number, storm = 0, leg
   // The desert's storms, vortices and walkers' feet are in its frame: they don't reach into a level without them.
   if (!L.weather) { storm = 0; pull = NO_PULL; }
   if (!L.enemies) legs = NO_LEGS;
-  if (L.flat && s.riding) s = { ...s, riding: false }; // no bike off the sand (the server takes you off it at the door)
+  if (L.flat && s.riding && !s.tug) s = { ...s, riding: false }; // no bike off the sand (the server takes you off it at the door)
   const yaw = yawFromQ(yawQ);
   const bikeDown = (input & BIKE) !== 0;
   if (!s.bike && s.riding) s = { ...s, riding: false }; // gone from under you
   if (bikeDown && !s.bikeHeld && s.riding && s.grounded) {
     // Get off at once with the bike's momentum (it stays where you got off: server/vehicles.ts).
-    s = { ...s, riding: false, bike: 0, quad: undefined };
+    s = { ...s, riding: false, bike: 0, quad: undefined, tug: undefined };
   }
   // On the back of a quad: carried, not stepped; the bike key (a fresh press) gets off beside it.
   if (s.pillion) return bikeDown && !s.bikeHeld ? pillionOff({ ...s, bikeHeld: true }) : s.bikeHeld === bikeDown ? s : { ...s, bikeHeld: bikeDown };
@@ -543,8 +547,13 @@ const TOW_ENGINE = 0.9;
 const TOW_TOP = 0.88;
 const TOW_ROLL = 0.4;
 
+/** The beginning's warehouse tug (PlayerState.tug): an electric tow tractor, heavy and geared low. It takes ~4 s to
+ *  level off (bikeCruise(0, false, true): ~13.4 m/s, past a sprint and a run of slides), turns tighter at walking pace and drifts less. */
+const TUG = { top: 17, engine: 9, roll: 0.8, radius: 0.7, grip: 34, wheelbase: 1.3 };
+
 /** The bike's top speed, engine and rolling resistance, quality `q`, towing or not. */
-function bikePull(q: number, towing: boolean) {
+function bikePull(q: number, towing: boolean, tug = false) {
+  if (tug) return { top: TUG.top, engine: TUG.engine, roll: TUG.roll };
   return towing ? { top: bikeTopSpeed(q) * TOW_TOP, engine: bikeEngine(q) * TOW_ENGINE, roll: BIKE_ROLL + TOW_ROLL }
     : { top: bikeTopSpeed(q), engine: bikeEngine(q), roll: BIKE_ROLL };
 }
@@ -552,8 +561,8 @@ function bikePull(q: number, towing: boolean) {
 /** The speed (m/s) a bike of quality `q` levels off at on the flat with the throttle held (towing the cart or not):
  *  where the engine's push, engine·(1 − v/top), meets rolling resistance and drag (src/engineSound.ts sets its gears
  *  by it). */
-export function bikeCruise(q: number, towing = false): number {
-  const { top, engine, roll } = bikePull(q, towing);
+export function bikeCruise(q: number, towing = false, tug = false): number {
+  const { top, engine, roll } = bikePull(q, towing, tug);
   const b = engine / top, c = roll - engine;
   return (-b + Math.sqrt(b * b - 4 * BIKE_DRAG * c)) / (2 * BIKE_DRAG);
 }
@@ -588,8 +597,9 @@ const BIKE_SKEW_LOSS = 0.85;
 export const BIKE_HARD_LANDING = 22; // impact (m/s into the sand) that costs speed and bogs the engine; src/bikeLandSound.ts crashes above it
 
 function stepBike(s: PlayerState, L: Level, input: number, bikeDown: boolean, storm: number, legs: readonly number[], pull: Pull): PlayerState {
-  const tow = s.tow ?? 0;
-  const { top, engine, roll } = bikePull(s.bike - 1, tow !== 0);
+  const tow = s.tow ?? 0, tug = !!s.tug;
+  const { top, engine, roll } = bikePull(s.bike - 1, tow !== 0, tug);
+  const radius = tug ? TUG.radius : BIKE_RADIUS, wheelbase = tug ? TUG.wheelbase : BIKE_WHEELBASE;
   const throttle = (input & FORWARD ? 1 : 0) - (input & BACK ? 1 : 0);
   const steer = (input & LEFT ? 1 : 0) - (input & RIGHT ? 1 : 0); // + turns left (heading grows counter-clockwise)
   const jumpDown = (input & JUMP) !== 0;
@@ -600,8 +610,9 @@ function stepBike(s: PlayerState, L: Level, input: number, bikeDown: boolean, st
   let vr = s.vx * rx + s.vz * rz;
   let vy = s.vy;
   let landTicks = s.landTicks > 0 ? s.landTicks - 1 : 0;
-  // On letting go of the wheelie; not towing the cart (docs/cart.md: it would only drag the bike back down).
-  const hop = s.grounded && !jumpDown && s.jumpHeld && !tow;
+  // On letting go of the wheelie; not towing the cart (docs/cart.md: it would only drag the bike back down). The tug
+  // has no wheelie and doesn't hop (Space is its horn: src/main.ts).
+  const hop = s.grounded && !jumpDown && s.jumpHeld && !tow && !tug;
 
   if (s.grounded) {
     const onScrap = onFlat(L, s.x, s.y, s.z);
@@ -637,8 +648,9 @@ function stepBike(s: PlayerState, L: Level, input: number, bikeDown: boolean, st
     vf += (pull.x * fx + pull.z * fz) * PULL_BIKE * DT;
     vr += (pull.x * rx + pull.z * rz) * PULL_BIKE * DT;
     // Tyres: grip pulls the sideways slip towards zero, up to their limit.
-    vr = vr > 0 ? Math.max(0, vr - BIKE_GRIP * DT) : Math.min(0, vr + BIKE_GRIP * DT);
-    h += (vf * Math.tan((steer * BIKE_STEER) / (1 + Math.abs(vf) / BIKE_STEER_FADE)) / BIKE_WHEELBASE) * DT;
+    const tyres = (tug ? TUG.grip : BIKE_GRIP) * DT;
+    vr = vr > 0 ? Math.max(0, vr - tyres) : Math.min(0, vr + tyres);
+    h += (vf * Math.tan((steer * BIKE_STEER) / (1 + Math.abs(vf) / BIKE_STEER_FADE)) / wheelbase) * DT;
   } else {
     h += steer * BIKE_AIR_SPIN * DT;
   }
@@ -652,14 +664,16 @@ function stepBike(s: PlayerState, L: Level, input: number, bikeDown: boolean, st
   c.vx = vx;
   c.vz = vz;
   const airborneY = s.y + (vy + GRAVITY * DT) * DT;
-  const solidTop = L.collide(c, airborneY, s.y, BIKE_RADIUS, PLAYER_HEIGHT, STEP_UP, s.x, s.z, s.gates ?? 0);
-  if (legs.length) collideLegs(c, airborneY, BIKE_RADIUS, legs);
+  // (A level's moving solids where they are this tick, as on foot: the beginning's cleaning cart goes on crossing.)
+  const gates = L.tick ? L.tick(s.gates ?? 0) : s.gates ?? 0;
+  const solidTop = L.collide(c, airborneY, s.y, radius, PLAYER_HEIGHT, STEP_UP, s.x, s.z, gates);
+  if (legs.length) collideLegs(c, airborneY, radius, legs);
   if (!L.flat) blockRock(c, s.x, s.z, Math.max(airborneY, s.y), BIKE_WALL_TAN);
   vx = c.vx;
   vz = c.vz;
   const x = c.x;
   const z = c.z;
-  const ground = Math.max(L.ground(x, z, s.y, s.gates ?? 0), solidTop);
+  const ground = Math.max(L.ground(x, z, s.y, gates), solidTop);
   const hs = Math.hypot(vx, vz);
 
   let y: number;
@@ -712,7 +726,7 @@ function stepBike(s: PlayerState, L: Level, input: number, bikeDown: boolean, st
     nose = Math.atan(g.gx * nfx + g.gz * nfz);
     noseSpin = 0;
   }
-  const ceiling = L.ceiling(x, z, s.y, PLAYER_HEIGHT, BIKE_RADIUS, s.gates ?? 0);
+  const ceiling = L.ceiling(x, z, s.y, PLAYER_HEIGHT, radius, gates);
   if (y > ceiling) {
     y = ceiling;
     if (vy > 0) vy = 0;
@@ -723,7 +737,7 @@ function stepBike(s: PlayerState, L: Level, input: number, bikeDown: boolean, st
   return {
     x, y, z, vx, vy, vz, facing: h, grounded, airJumps: AIR_JUMPS, jumpHeld: jumpDown, landTicks,
     sliding: false, crouching: false, slideCool: s.slideCool, slideSpent: s.slideSpent, riding: true, bikeHeld: bikeDown, heading: h, bike: s.bike,
-    nose, noseSpin, level: s.level, gates: s.gates ?? 0, tow, hitch, ...(s.quad ? { quad: true } : {}),
+    nose, noseSpin, level: s.level, gates, tow, hitch, ...(s.quad ? { quad: true } : {}), ...(tug ? { tug: true } : {}),
   };
 }
 

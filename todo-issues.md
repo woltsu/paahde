@@ -35,3 +35,5 @@ Known problems not fixed on the spot (boy-scout rule, `CLAUDE.md`). Anyone, huma
 - [warden] Wardens have no sounds of their own: footfalls and the cannon's whine are the guardian's, its head and back blowing the weak point break (`src/guardians.ts` warden callbacks), the stump's sparks are silent. Give them `audioConfig.ts` events (servo steps, cannon charge and shot, a head going, the stump's crackle). (2026-12-09, Claude)
 - [warden] Wardens walk through wrecks, scrap and rocks and stand on `heightAt` only (`server/wardens.ts` drive, src/world/warden.ts ground), as runners do; and they're desert-only and in memory (not in snapshots). (2026-12-09, Claude)
 
+- [audio] The tug's horn (`tug.horn`, src/audioConfig.ts; synth in `src/tug.ts`) has a guessed gain (0.16), not measured in the full mix against −23 LUFS (docs/audio.md). (2026-12-09, Claude)
+- [beginning] A reconnect while out on the deck finds the tug back by the crew block's door, up to 600 m behind you: `server/tutorial.ts` keys it by public id and forgets it on leave. Keying by browser id (or parking it beside a rejoining player) would keep it. (2026-12-09, Claude)

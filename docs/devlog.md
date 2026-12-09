@@ -3497,3 +3497,19 @@ too) and also counted them in the risk of every trip into the open: early on tha
 both places; with it the runner too comes only after the first boss in the sim (first runner kill 69 → 198 min,
 deaths per world 0.6 → 0.2).
 
+
+## A warehouse tug for the ring's deck (December 2026)
+
+The deck between the crew block and the fallen gantry is ~600 m: some 80 s on foot, too long a walk for a first level.
+A warehouse tug (a sit-down electric tow tractor) now stands just out of the crew block's door, beside the lane, its
+amber beacon turning. F gets on; it rides the deck at ~13.4 m/s (a sprint is 11), takes ~3.4 s to get to 12, and is
+stopped by the fallen gantry, too high to drive over, which is where you get off and the jumping lesson begins: the
+whole run is ~47 s. Space is its horn (it doesn't hop). The sprint lesson is still there for whoever walks.
+
+It is a bike in the sim (`PlayerState.tug`: `stepBike` with its own pull, wider and grippier, no hop), the one thing
+allowed to ride a flat level. Unlike desert vehicles it is not in the world's `vehicles` table: the level is private,
+so each player has their own, kept by `server/tutorial.ts` (F is `{ t: 'tutorial', what: 'tug' }`; getting off parks it
+and a `tug` message says where; the client draws it there at once from its own prediction). `stepBike` now also
+advances a level's tick, so the cleaning cart doesn't freeze mid-crossing while you ride. Drawn in code
+(`src/tug.ts`), parked by the stage on the ring and ridden through `main.ts` `ride()` like the quad; its sound is the
+bikes' electric motor in one fixed gear, deeper. Test `tools/tug.test.mjs`.

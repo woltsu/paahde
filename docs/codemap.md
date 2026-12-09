@@ -71,7 +71,7 @@ when you find it stale.
   frame (`RING` radius/width/height, `toRing`, `dirToRing`, `ringMatrix`/`ringMatrixInverse`, the spin `SPIN` (Coriolis:
   `Level.spin` in `shared/sim.ts`), the ribs). `shared/levels/beginning.ts` — its layout (the crew block and the pod
   terminal across the ring's hall, the open deck between with rack fields, gantry and trench, gated doors,
-  triggers, `GATE` bits, `BEAT_STARTS`, `beatAt`, the cleaning cart's moving solid `CART`/`cartX`) and its `Level` (private, immortal, crouch-under, skippable, no doors);
+  triggers, `GATE` bits, `BEAT_STARTS`, `beatAt`, the cleaning cart's moving solid `CART`/`cartX`, the warehouse tug's spot `TUG`: ridden as a bike, `PlayerState.tug`, drawn by `src/tug.ts`, kept per player by server/tutorial.ts `mountTug`/`parkTug`, test `tools/tug.test.mjs`) and its `Level` (private, immortal, crouch-under, skippable, no doors);
   `shared/levels/beginningCabinet.ts` — the dead control cabinet (fixed seed, only its relay left: `tut_relay`,
   `shared/items.ts` `levelOnly`); `server/tutorial.ts` — trigger bits, each player's cabinet session (never saved), the
   pod's panel and the ride down (`RIDE_MS`), `BEGINNING_DONE`; `server/world.ts` starts new players there, `finishBeginning`

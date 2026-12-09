@@ -5,10 +5,11 @@
 // the camera's flat place, its up (towards the axis) on +y. The player and everything common stay in the flat frame.
 // What moves is read off the player's gates (PlayerState.gates, set by the server): the doors slide open, the deck
 // jolts, the cart crosses, the blast door comes down; the fall rumbles harder the further you get (the beat, never a clock); the station's screens say how
-// it is going; the pod rides down. All client-only: nothing here is in the sim. Built on the first visit and kept.
+// it is going; the pod rides down. All client-only: nothing here is in the sim. Built on the first visit and kept. The
+// warehouse tug stands where you left it (src/tug.ts; while you ride it, src/main.ts draws it under you).
 import * as THREE from 'three/webgpu';
 import { color, densityFogFactor, float, fog } from 'three/tsl';
-import { BEGINNING, CABIN_LIGHT, CABINET, DESK, DESKS, GAP, GATE, POD, TRAY, beatAt, beginningLevel } from '../../../shared/levels/beginning.ts';
+import { BEGINNING, CABIN_LIGHT, CABINET, DESK, DESKS, GAP, GATE, POD, TRAY, TUG, beatAt, beginningLevel, type TugPlace } from '../../../shared/levels/beginning.ts';
 import { CABINET_DONE, CABINET_GONE, CABINET_ID, CABINET_LEVEL, CABINET_SEED, RELAY, RELAY_INDEX } from '../../../shared/levels/beginningCabinet.ts';
 import { CRASH_REACH } from '../../../shared/crash.ts';
 import { hasItem, type Slots } from '../../../shared/items.ts';
@@ -24,7 +25,8 @@ import { zoneAt } from '../../../shared/levels/datacenter.ts';
 import type { Post } from '../../post.ts';
 import { setLevelShade } from '../../world/materialLighting.ts';
 import { buildBoxLevel, ringAnchor, type BoxLevel } from '../boxLevel.ts';
-import { ringMatrixInverse } from '../../../shared/ring.ts';
+import { ringMatrix, ringMatrixInverse } from '../../../shared/ring.ts';
+import { beaconGlow, buildTug } from '../../tug.ts';
 import { RingShell } from './ring.ts';
 import { OverheadRails } from './rails.ts';
 import type { Stage, StageFrame } from '../stage.ts';
@@ -90,15 +92,28 @@ export class BeginningStage implements Stage {
   /** Each gated door: its mesh, its bit and how far open (0..1). */
   private doors: { mesh: THREE.Mesh; bit: number; open: number; h: number }[] = [];
 
-  /** F at the hatch (src/net.ts tutorial). */
-  private hatch: () => void;
+  /** F at the hatch or the tug (src/net.ts tutorial). */
+  private ask: (what: 'hatch' | 'tug') => void;
+  /** Where the server last said the tug stands (src/net.ts tug). */
+  private tugAt: () => TugPlace;
+  /** Where we got off it, ahead of the server saying so (until it does: its place changes). */
+  private parked: { at: TugPlace; was: TugPlace } | null = null;
+  /** On it last frame. */
+  private onTug = false;
+  /** The parked tug: its model, hung on the ring at its z. */
+  private tug = buildTug();
+  private tugAnchor = ringAnchor(TUG.z);
+  private time = 0;
 
-  static async build(hatch: () => void): Promise<BeginningStage> {
-    return new BeginningStage(await bakeDataSliced(BEGINNING), hatch);
+  static async build(ask: (what: 'hatch' | 'tug') => void, tugAt: () => TugPlace): Promise<BeginningStage> {
+    return new BeginningStage(await bakeDataSliced(BEGINNING), ask, tugAt);
   }
 
-  private constructor(bake: Awaited<ReturnType<typeof bakeDataSliced>>, hatch: () => void) {
-    this.hatch = hatch;
+  private constructor(bake: Awaited<ReturnType<typeof bakeDataSliced>>, ask: (what: 'hatch' | 'tug') => void, tugAt: () => TugPlace) {
+    this.ask = ask;
+    this.tugAt = tugAt;
+    this.tugAnchor.add(this.tug.group);
+    this.root.add(this.tugAnchor);
     const L = BEGINNING;
     this.root.name = 'beginning';
     this.root.visible = false;
@@ -192,17 +207,20 @@ export class BeginningStage implements Stage {
   }
 
   /** At the pod's hatch: its panel dark until the relay is in (F puts it in, if it's in the bag), then, once the hatch
-   *  has swung open, F gets in. At a rack's front on the deck: F opens its door, or shuts it (rackDetail.ts). */
+   *  has swung open, F gets in. By the tug: F gets on (on it, F is the bike key's: off). At a rack's front on the deck: F
+   *  opens its door, or shuts it (rackDetail.ts). */
   interact(me: PlayerState, bag: Slots | undefined) {
     this.carrying = !!bag && hasItem(bag, RELAY);
-    if (me.level !== this.level || me.gates & GATE.launch) return null;
+    if (me.level !== this.level || me.gates & GATE.launch || me.riding) return null;
+    const tug = this.tugPlace();
+    if (Math.abs(me.y) < 0.5 && Math.hypot(me.x - tug.x, me.z - tug.z) < TUG.reach) return { prompt: TEXT.prompt.getOn, act: () => this.ask('tug') };
     if (!inBox(POD.hatch, me.x, me.y, me.z)) {
       // A rack's door, in front of it.
       const i = me.y < 0.5 && me.y > -0.5 ? this.racks.at(me) : null;
       if (i === null) return null;
       return { prompt: this.racks.isOpen(i) ? TEXT.prompt.shut(TEXT.places.rack) : TEXT.prompt.open(TEXT.places.rack), act: () => this.racks.toggle(i) };
     }
-    const act = this.hatch;
+    const act = () => this.ask('hatch');
     if (me.gates & GATE.powered) return this.pod.open ? { prompt: TEXT.prompt.getIn, act } : null;
     return bag && hasItem(bag, RELAY) ? { prompt: TEXT.prompt.place(TEXT.parts.relay), act } : null;
   }
@@ -214,6 +232,29 @@ export class BeginningStage implements Stage {
         : n === 4 && Math.hypot(me.x - CABINET.x, me.z - CABINET.z) < 3 ? 'cabinet' as const
           : n === 7 && me.x > 2 ? 'window' as const : null;
     return { n, near };
+  }
+
+  /** Where the tug stands: where we got off it, till the server's word on it comes. */
+  private tugPlace(): TugPlace {
+    const said = this.tugAt();
+    if (this.parked && this.parked.was !== said) this.parked = null;
+    return this.parked?.at ?? said;
+  }
+
+  /** The parked tug, drawn where it stands (hidden while we ride it), its beacon turning. */
+  private drawTug(me: PlayerState, dt: number) {
+    const riding = me.level === this.level && me.riding && !!me.tug;
+    if (this.onTug && !riding) this.parked = { at: { x: me.x, z: me.z, heading: me.heading }, was: this.tugAt() };
+    this.onTug = riding;
+    this.tug.group.visible = !riding;
+    if (riding) return;
+    const t = this.tugPlace();
+    this.tugAnchor.matrix.fromArray(ringMatrix(t.z));
+    this.tugAnchor.matrixWorldNeedsUpdate = true;
+    this.tug.group.position.set(t.x, 0, t.z); // (in the flat frame: the anchor puts it on the ring there)
+    this.tug.group.rotation.y = t.heading;
+    this.time += dt;
+    this.tug.beacon.emissiveIntensity = beaconGlow(this.time);
   }
 
   frozen(me: PlayerState) {
@@ -264,6 +305,7 @@ export class BeginningStage implements Stage {
     this.ambience.update(f.dt, cam, null);
     this.hall.update();
     this.racks.update(f.dt, me);
+    this.drawTug(me, f.dt);
     this.rails.update(f.dt, f.time);
     for (const t of this.terminals) t.update(f.dt, cam);
     this.fall.update(f.dt, this.rumble, beat === 6);

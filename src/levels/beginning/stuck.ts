@@ -17,7 +17,9 @@ type Obstacle = { id: keyof typeof TEXT.tutorial.stuck; key: Prompt; at: (s: Pla
 /** Where each one is asked for, and when you are past it. */
 const OBSTACLES: Obstacle[] = [
   { id: 'crouch', key: 'crouch', at: (s) => s.z > TRAY.z0 - 2.5 && s.z < TRAY.z1 && s.y > -0.5, past: (s) => s.z > TRAY.z1 + 0.5 },
-  { id: 'jump', key: 'jump', at: (s) => s.z > FALLEN.z0 - 2.5 && s.z < FALLEN.z0 && s.y < 0.5 && s.y > -0.5, past: (s) => s.z > FALLEN.z1 },
+  // Driven up to the fallen gantry on the tug (src/tug.ts), which can't get over it: off it first (F works too).
+  { id: 'getOff', key: 'bike', at: (s) => !!s.tug && s.z > FALLEN.z0 - 8 && s.z < FALLEN.z0, past: (s) => !s.riding || s.z > FALLEN.z1 },
+  { id: 'jump', key: 'jump', at: (s) => !s.riding && s.z > FALLEN.z0 - 2.5 && s.z < FALLEN.z0 && s.y < 0.5 && s.y > -0.5, past: (s) => s.z > FALLEN.z1 },
   // The gap: at its edge, or down in the sub-floor after a jump that fell short.
   { id: 'airJump', key: 'jump', at: (s) => (s.z > GAP.z0 - 3 && s.z < GAP.z0 && s.z > FALLEN.z1 && s.y > -0.5) || s.y < -1, past: (s) => s.z > GAP.z1 && s.y > -0.5 },
   { id: 'slide', key: 'sprint', at: (s) => s.z > BLAST.z0 - 3 && s.z < BLAST.z0, past: (s) => s.z > BLAST.z1 },

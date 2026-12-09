@@ -726,7 +726,7 @@ const en = {
     /** The station's screens: its state, one word or two, in capitals, by how far you are. No numbers. */
     screens: { nominal: 'NOMINAL', decay: 'ORBIT DECAY', attitude: 'ATTITUDE LOST', entry: 'ENTRY' },
     /** Shown with the key (src/bindings.ts ctl) after standing stuck at an obstacle a while; never again in that world. */
-    stuck: { crouch: 'Crouch', jump: 'Jump', airJump: 'Jump, then again in the air', slide: 'Slide' },
+    stuck: { crouch: 'Crouch', jump: 'Jump', airJump: 'Jump, then again in the air', slide: 'Slide', getOff: 'Get off' },
     /** The labels on the collapsed aisle's rack rows. */
     cities: ['LAGOS', 'LIMA', 'DHAKA', 'CAIRO', 'TEHRAN', 'KARACHI', 'PERTH', 'PHOENIX'],
     /** The one card in the dust on the way down. */

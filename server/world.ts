@@ -520,6 +520,7 @@ async function join(ws: WebSocket, browserId: unknown, spawn: unknown, wanted: u
   send(ws, harvesters.msg());
   send(ws, loot.joinMessage());
   send(ws, { t: 'welcome', id: p.id, state, color, epoch });
+  if (state.level === TUTORIAL) send(ws, { t: 'tug', ...tutorial.tug(p.id) });
   send(ws, { t: 'names', names: [...players.values()].filter((o) => o.ready).map((o) => [o.id, o.name]), reset: true });
   send(ws, { t: 'obituaries', list: db.lastObituaries(OBITUARY_KEEP) });
   recall(p);
@@ -566,6 +567,7 @@ function moveTo(p: Player, to: PlayerState): boolean {
   }
   save(p);
   send(p.ws, { t: 'level', level: to.level, state: round(p.state) });
+  if (to.level === TUTORIAL) send(p.ws, { t: 'tug', ...tutorial.tug(p.id) });
   return true;
 }
 
@@ -591,6 +593,11 @@ function onTutorialSite(p: Player, msg: ClientMsg & { t: 'siteJoin' | 'siteDone'
 function onTutorial(p: Player, what: unknown) {
   if (p.state.level !== TUTORIAL || p.down) return;
   if (what === 'skip') return void finishBeginning(p);
+  if (what === 'tug') {
+    const on = tutorial.mountTug(p.id, p.state);
+    if (on) p.state = on; // the client takes it with the next snapshot (src/net.ts reconcile)
+    return;
+  }
   if (what !== 'hatch') return;
   const gates = tutorial.hatch(p.id, p.state, () => items.take(p.browserId, 'tut_relay'), performance.now());
   if (gates === null) return;
@@ -747,6 +754,8 @@ function onMount(p: Player, id: unknown) {
 /** After a step (`before`: the state it started from): off the bike (the bike key): it's parked where they got off
  *  (and the cart they tow behind it). Still on it, towing nothing: backing it up to the cart hitches it. */
 function offBike(p: Player, before: PlayerState) {
+  // Off the beginning's tug: parked where they got off, and the client told (it predicted as much already).
+  if (before.tug && !p.state.tug) return void send(p.ws, { t: 'tug', ...tutorial.parkTug(p.id, p.state) });
   if (before.pillion && !p.state.pillion) vehicleSrv.unboard(p.id); // off the back of a quad (the bike key)
   if (before.bike && !p.state.bike) vehicleSrv.release(p.id, before.riding ? p.state : undefined);
   else if (p.state.riding && !p.state.tow) {

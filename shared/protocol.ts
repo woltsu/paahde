@@ -40,8 +40,9 @@ export type ClientMsg =
   // you ('level'), else nothing.
   | { t: 'enter' }
   // The beginning (docs/levels/tutorial.md, server/tutorial.ts): F at the pod's hatch (the relay into its panel, then in
-  // and down), or the Esc menu's skip (straight to the pod in the desert).
-  | { t: 'tutorial'; what: 'hatch' | 'skip' }
+  // and down), F at the warehouse tug (on it: shared/levels/beginning.ts TUG), or the Esc menu's skip (straight to the
+  // pod in the desert).
+  | { t: 'tutorial'; what: 'hatch' | 'tug' | 'skip' }
   // Debug menu (F3 → Go to level): into level `key` (shared/levels.ts LEVELS) at a spawn, or back out to the desert,
   // through the same move as a door.
   | { t: 'debugLevel'; key: string }
@@ -364,6 +365,9 @@ export type ServerMsg =
   // You are somewhere else now: in level `level` (shared/levels.ts), standing as `state`. A teleport (src/net.ts drops
   // its prediction); the client switches the stage (src/levels/stage.ts) behind a fade.
   | { t: 'level'; level: number; state: PlayerState }
+  // The beginning's warehouse tug (shared/levels/beginning.ts TUG, server/tutorial.ts): where yours stands parked, on
+  // entering the level and each time you get off it (while you ride it, it is where you are).
+  | { t: 'tug'; x: number; z: number; heading: number }
   // The test world's snapshots (server/snapshot.ts SnapshotInfo), after 'snapshotList' or a save (`saved`: its id).
   | { t: 'snapshots'; list: { id: string; label: string; note: string; savedAt: string }[]; saved?: string }
   // A loaded snapshot's protagonist is back in: hold hotbar slot `slot` (-1: empty hands), as they did.

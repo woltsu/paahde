@@ -189,6 +189,15 @@ show the station's files on its own people (src/world/dossiers.ts, docs/terminal
 subject's file, a genome sequencer, a census grid and a cross-match, in desk order.
 
 
+**The warehouse tug (December 2026):** the deck is ~80 s on foot, so a sit-down electric tow tractor (`TUG` in
+shared/levels/beginning.ts, drawn by `src/tug.ts`) is parked just out of the crew block's door beside the lane, facing
+down it, its amber beacon turning. F gets on (`TEXT.prompt.getOn`; server/tutorial.ts `mountTug`), F or the bike key
+gets off (it stays there: `parkTug`, the `tug` message). It is a bike in the sim (`PlayerState.tug`, `stepBike` with its
+own pull: ~13.4 m/s cruise, ~3.4 s to 12 m/s, no hop; Space is its horn), and the fallen gantry stops it: the ride is
+~47 s, and you get off where the jumping starts (a stuck hint names the bike key after 8 s there). Each player's own,
+not the world's `vehicles`; a reconnect finds it back at its spot, as the cabinet is found whole again.
+Test `tools/tug.test.mjs`.
+
 **Overhead rails (November 2026):** two tracks run all the way round the ring under the ceiling, between its light
 bands (x ±18; the bands are at ±10 and ±26): each a pair of I-beams 6 m apart, their undersides 31 m over the deck
 (`RAILS`, `TRACKS` in `src/levels/beginning/carriages.ts`), hung from the ceiling on rods every 10 m with a tie across
