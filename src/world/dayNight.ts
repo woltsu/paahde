@@ -2,19 +2,23 @@
 // player sees the same sky. The clock and the sun's arc live in shared/sun.ts (the server uses them for
 // heat); this file adds the visual overrides (?tod, ?day, debug menu) and the sky palette.
 //
-// The moon is full: opposite the sun.
+// The moon is full: opposite the sun, and fixed among the stars (the star field turns with it, skyRotation).
 //
 // Sky colours and lighting are keyframed on sun elevation. The golden-hour key (10°) is whatever env.ts
 // and sky.ts start with, so tuning those still tunes the evening; the other keys sit around it.
 import * as THREE from 'three/webgpu';
-import { hazeColor, heatHaze, horizonColor, horizonSunColor, midSkyColor, moonColor, moonDirection, nightLevel, sunColor, sunDirection, zenithColor } from './env.ts';
-import { DAY_SECONDS, DECL, skyVector, sunHourAngle, timeOfDayAt } from '../../shared/sun.ts';
+import { hazeColor, heatHaze, horizonColor, horizonSunColor, midSkyColor, moonColor, moonDirection, nightLevel, skyRotation, sunColor, sunDirection, zenithColor } from './env.ts';
+import { DAY_SECONDS, DECL, LAT, skyVector, sunHourAngle, timeOfDayAt } from '../../shared/sun.ts';
 import { airTemp, sunStrength } from '../../shared/temperature.ts';
 
 export { clockText, DAY_SECONDS } from '../../shared/sun.ts';
 
 /** Moonlight on the ground at full strength (linear): dim, a little silver, still warm enough to read as sand. */
 const MOONLIGHT = new THREE.Color(0.58, 0.62, 0.78).multiplyScalar(0.55);
+
+/** The celestial pole (world frame, shared/sun.ts axes: +X south, +Z east): the axis the sky turns about. */
+const POLE = new THREE.Vector3(-Math.cos(LAT), Math.sin(LAT), 0);
+const _rot = new THREE.Matrix4();
 
 const params = new URLSearchParams(location.search);
 /** `?tod=0.75` freezes the clock (0 = midnight, 0.5 = noon); `?day=60` makes a day last 60 s. Visual only. */
@@ -91,6 +95,8 @@ export class DayNight {
     const h = sunHourAngle(this.tod);
     const sun = skyVector(h, DECL, sunDirection.value);
     skyVector(h + Math.PI, -DECL, moonDirection.value);
+    // Undo the moon's hour angle: a direction among the stars stays put relative to it.
+    skyRotation.value.setFromMatrix4(_rot.makeRotationAxis(POLE, -(h + Math.PI)));
     this.elevation = Math.asin(sun.y);
 
     const el = THREE.MathUtils.radToDeg(this.elevation);

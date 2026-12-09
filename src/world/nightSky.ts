@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { Fn, If, dot, exp, float, floor, fract, length, max, mix, mx_cell_noise_float, mx_noise_float, normalize, saturate, smoothstep, uniform, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { nightLevel, sandStorm, time } from './env.ts';
+import { nightLevel, sandStorm, skyRotation, time } from './env.ts';
 
 type N = Node<'vec3'>;
 type F = Node<'float'>;
@@ -106,7 +106,7 @@ const meteors = (dir: N): N => {
     const len2 = max(dot(seg, seg), 1e-8);
     const t = saturate(dot(dir.sub(head), seg).div(len2));
     const d = length(dir.sub(head.add(seg.mul(t))));
-    const width = mix(float(0.0018), float(0.0008), t);
+    const width = mix(float(0.0009), float(0.0004), t);
     const streak = exp(d.div(width).pow(2).negate()).mul(float(1).sub(t).pow(2));
     // Fades in as it starts to burn, swells a little, then fades out over the last third.
     const life = smoothstep(0, 0.3, p).mul(smoothstep(1, 0.65, p)).mul(float(0.8).add(p.mul(0.4)));
@@ -126,10 +126,11 @@ export const nightSky = Fn(([dirIn]: [N]) => {
     const dark = smoothstep(0.55, 1, nightLevel);
     const dust = float(1).sub(sandStorm.mul(0.85));
     const low = smoothstep(0.0, 0.35, y); // horizon dust swallows the faint stuff
-    const diffuse = milkyWay(dir).add(clusters(dir)).mul(dark).mul(low);
+    const sky = skyRotation.mul(dir); // the star frame: the band and clusters wheel with the stars and moon
+    const diffuse = milkyWay(sky).add(clusters(sky)).mul(dark).mul(low);
     const points = ships(dir).add(meteors(dir)).mul(nightLevel).mul(smoothstep(-0.01, 0.04, y));
     // A gentle shimmer on the faint stars only (the band's glow stays still).
-    const shimmer = mx_noise_float(dir.mul(300).add(time.mul(0.9))).mul(0.25).add(0.9);
+    const shimmer = mx_noise_float(sky.mul(300).add(time.mul(0.9))).mul(0.25).add(0.9);
     out.assign(diffuse.mul(shimmer).add(points).mul(dust));
   });
   return out;
@@ -168,7 +169,9 @@ const SHIPS: { pattern: Pattern; color: THREE.Color; bright: number; speed: numb
 const FORMATION = SHIPS.length;
 const FORMATION_CYCLE = 900;
 const FORMATION_COLOR = new THREE.Color(1.0, 0.6, 0.5);
-const METEOR_WINDOW = 6; // s; a meteor falls in about one window in four
+const METEOR_WINDOW = 6; // s
+/** Chance a slot's window holds a meteor: with two slots, about one a minute. */
+const METEOR_CHANCE = 0.05;
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _axis = new THREE.Vector3(), _q = new THREE.Quaternion();
 
@@ -230,8 +233,8 @@ export class NightSky {
       const shifted = t + i * METEOR_WINDOW * 0.5;
       const w = Math.floor(shifted / METEOR_WINDOW);
       const salt = 200 + i * 50;
-      if (hash(w, salt) > 0.25) continue;
-      const fireball = hash(w, salt + 1) < 0.08;
+      if (hash(w, salt) > METEOR_CHANCE) continue;
+      const fireball = hash(w, salt + 1) < 0.05;
       const dur = fireball ? 2.8 : 0.9 + 0.7 * hash(w, salt + 2);
       const start = hash(w, salt + 3) * (METEOR_WINDOW - dur);
       const p = (shifted - w * METEOR_WINDOW - start) / dur;
@@ -247,7 +250,7 @@ export class NightSky {
       _axis.crossVectors(_a, side).normalize();
       _b.copy(_a).applyQuaternion(_q.setFromAxisAngle(_axis, arc));
       meteorFrom[i].value.set(_a.x, _a.y, _a.z, p);
-      meteorTo[i].value.set(_b.x, _b.y, _b.z, (fireball ? 3 : 0.8 + 1.2 * hash(w, salt + 8)));
+      meteorTo[i].value.set(_b.x, _b.y, _b.z, (fireball ? 2 : 0.5 + 0.8 * hash(w, salt + 8)));
     }
   }
 }

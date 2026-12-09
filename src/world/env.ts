@@ -21,6 +21,9 @@ export const moonDirection = uniform(new THREE.Vector3(-0.3, -0.5, 0.8).normaliz
 export const moonColor = uniform(new THREE.Color(0, 0, 0));
 /** 0 by day, 1 at full night: stars and the moon disc come out. */
 export const nightLevel = uniform(0);
+/** World direction → the star field's own frame: the sky's turn about the celestial pole, set by dayNight.ts with the
+ *  moon's hour angle, so the stars wheel overhead and the moon holds its place among them. Identity at midnight. */
+export const skyRotation = uniform(new THREE.Matrix3());
 /** Elapsed seconds, for animated shaders (heat haze, sparkle). */
 export const time = uniform(0);
 
@@ -160,7 +163,7 @@ export const skyAir = Fn(([dirIn]: [N]) => {
 
 /** Star field: one star in a few hundred direction cells, varied brightness and a slow twinkle. */
 export const stars = Fn(([dir]: [N]) => {
-  const p = dir.mul(260);
+  const p = skyRotation.mul(dir).mul(260);
   const cell = floor(p);
   const pick = mx_cell_noise_float(cell);
   const spot = float(1).sub(smoothstep(0.08, 0.28, length(fract(p).sub(0.5))));
