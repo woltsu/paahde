@@ -12,36 +12,63 @@ game names it; in code and docs it is **the campus**.
 
 ## As built (December 2026)
 
-Step 1 (standing in the desert) is built (`shared/campus.ts`, `src/world/campus.ts`, test `tools/campus.test.mjs`), with
-these differences from the plan below:
+Step 1 (standing in the desert) and most of step 2 (a walkable atrium, a stair, a gallery) are built (`shared/campus.ts`,
+`src/world/campus.ts`, test `tools/campus.test.mjs`), with these differences from the plan below:
 
-- **The layout follows Somers' long walkways.** The main building is the atrium under the great pyramid with two office
-  wings in an L on its windward side. From the atrium's lee wall a long glazed **walkway** (180–260 m, 12 m wide, one
-  storey) runs downwind to a **junction**: a two-storey glass pavilion under a small pyramid, where the walkway branches
-  in a T. Its two **arms** (120–180 m) run out to two more office buildings (80–110 × 50–70 m), a lobby pyramid on each one's
-  roof. The wings are 28 m deep and 90–140 m long. The
-  walkway has windows down both sides (real glass you see out through, one pane in seven gone), mullions every 3 m, a
-  pair of columns every 9 m, one by each window wall (~0.8 m clear of the glass), and a tiled ceiling with runs of tiles fallen out. Its floor is the pad
-  (sand); it's roofed (a ceiling you can't jump through, a roof you can stand on).
-- **The way in** is the junction's door on its lee side; you walk the stem into the atrium. The atrium has no door of its
-  own to the outside. The arms end at sealed doors; the office buildings and wings are solid for now.
-- **Bigger pyramid:** 72 m at the foot, 43 m tall over three-storey walls (its apex ~56 m over the pad), so it clears
-  the dunes round it (60–80 m crests within a few km). The spot is chosen for height as well as evenness.
+- **The layout follows Somers' long walkways.** The main building is the **atrium building**: a square ring of offices
+  three storeys high (116 m outside) round the atrium, stair cores in its four corners, the great pyramid over the
+  atrium standing on the ring's inner edge. Two office **wings** (28 m deep, 100–150 m long) run out from it in an L
+  on its windward side. From its lee side a long glazed **walkway** (200–280 m, 12 m wide, one storey) runs downwind
+  to the **entrance pavilion**, where it branches in a T: two **arms** (120–180 m) out to two more office buildings
+  (100–130 × 60–80 m), sealed, a lobby pyramid on each one's roof. The walkway has windows down both sides (real glass
+  you see out through, one pane in seven gone), mullions every 3 m, a pair of columns every 9 m, one by each window
+  wall (~0.8 m clear of the glass), and a tiled ceiling with runs of tiles fallen out. It's roofed (a ceiling you
+  can't jump through, a roof you can stand on).
+- **The way in** is the entrance pavilion's porch, on its lee side (out of the wind, where a forecourt would be). The
+  pavilion (40 m square, two storeys of glass, a 24 m pyramid) is laid out like a real one: a **public half** at the
+  front (reception, an L of wooden desk to one side; a waiting corner with benches to the other), a **security line**
+  across the hall (turnstiles down the middle, lanes a metre wide; glass screens out to the walls, too high to hop) and
+  the **secure half** behind it, where the stem leaves for the atrium and the arms for the office buildings, a
+  mezzanine over the stem's way out. The arms end at sealed doors; the outer office buildings, one wing and every floor
+  over the ground floor are solid for now.
+- **The atrium** (80 m square) has a ring of columns round its open middle holding up the galleries. Round it on the
+  ground floor runs an **arcade** under the first-floor gallery; behind the arcade, through glass shopfronts with
+  doors, are the ground floor's **rooms** (3.4 m hung ceiling): on the lee side the walkway's passage through the
+  building, with the post room and the security office either side of it and offices beyond; on the +b side the staff
+  **restaurant** (quarry tiles, tables for six) and its kitchen; on the -b side the lobby to the office wing, an office
+  and two meeting rooms; on the windward side the library (rows of shelves), the boardroom and a meeting room. Its
+  floor is laid out down the axis from the walkway's way in to the **grand stair** at the far (windward) side: a long
+  dry **pool** (a 0.3 m rim you step over, a stained basin, two plinths), two rows of planters with dead bleached
+  trees, benches between them facing the pool, a café terrace on the restaurant's side, four big planters on the other.
+- **Upstairs:** the grand stair (two flights and a landing, glass balustrades) goes up to the **first-floor gallery**,
+  which you walk all round the atrium. Its balustrade holds you (higher than it's drawn). The second-floor gallery is
+  there but out of reach; so are the offices behind the galleries (the blocks over the rooms are solid).
+- **The office wing** (the one out across the wind, -b) is walked into from the atrium building's lobby: its ground
+  floor is an open-plan office, ribbon windows down both sides (the windward ones half buried in the drift), two rows
+  of columns, pods of four desks behind low partitions with a dead terminal on some, filing cabinets by the windows, a
+  wide aisle down the middle to a plaster wall where the sealed far part begins. The other wing is solid; the dune runs
+  up over its far end.
+- **Bigger pyramid:** 80 m at the foot, 48 m tall over the three-storey ring (its apex ~61 m over the pad), so it
+  clears the dunes round it (60–80 m crests within a few km). The spot is chosen for height as well as evenness.
 - **Far off it's the glint that shows.** The haze is total by ~4.3 km and the camera's far plane is 6 km, so the
   silhouette shows only within a few km. Beyond that a glint (one additive quad, drawn inside the far plane in the
   campus's direction, hidden while dunes are in between by a line-of-sight check) flares when a pyramid face throws
   the sun your way (treated as a broad vertical mirror in plan, since a ~50° face can't reflect a low sun to the ground).
 - **Drifts** are against every windward wall (the arms' windows are half buried on that side); the **dune** runs up over
   the windward wing's far end onto its roof; the lee side is bare.
-- **Furnished, cheaply** (merged boxes and planes, a few capsules): the atrium's floor is pale stone squares under
-  drifted sand, a dry square **fountain** in its middle (a 0.3 m rim you step over, a stained basin, a plinth), four
-  round planters with dead bleached trees, a reception desk beside the way in, and **balconies** round its two
-  windward walls at the first and second floors (glass balustrades, some panes gone; out of reach until there are
-  stairs). The walkway's floor is grey-blue carpet tiles, stained, sand blown in, and under every ceiling tile that
-  has fallen the tile lies on the carpet (the same hash in both shaders); now and then a loose panel leans on the
-  glass. The junction has stone, benches, the guard's desk and a planter. All of it collides (`Furn` in
-  `shared/campus.ts`; the balconies only stop shots and cast shade).
-- In the lab it stands 720 m behind the spawn. F3: "To campus" puts you outside the junction's door.
+- **Furnished, cheaply** (merged boxes and planes, a few capsules): stone in the atrium and the entrance, grey-blue
+  carpet tiles in the walkways and offices (under every ceiling tile that has fallen the tile lies on the carpet: the
+  same hash in both shaders), quarry tiles in the restaurant; plaster walls between rooms; now and then a loose panel
+  leans on a walkway's glass. All of it collides (`Furn` in `shared/campus.ts`); low furniture stops shots but casts no
+  shade (the shade check walks every solid).
+- **How it's made:** `Block`s are solid (from under the pad, or from over a ground floor you walk in: `y0`), with a
+  parapet but on their `bare` sides; `Wall`s carry their window band; `Hall`s are the spaces you walk in (a ceiling,
+  their own roof or a block over them, columns); `Balcony`s are galleries (ground for feet on them, a ceiling under
+  them, a balustrade along their open side); `Stair`s are ground by tread (`stairAt`), held by their cheeks.
+- In the lab it stands 720 m behind the spawn. F3: "To campus" puts you outside the entrance's porch. With `?debug`,
+  `dbg.fly` is the fly camera (`place(pos, yaw, pitch, fov)` puts the view anywhere, for pictures).
+- **Not yet:** the campus doesn't count as indoors anywhere (`indoors()` is the shelters' only), so the rooms have
+  wind, no reverb and the outdoor music (`todo-issues.md`).
 
 ## Decided
 

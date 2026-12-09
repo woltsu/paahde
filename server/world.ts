@@ -363,7 +363,7 @@ wss.on('connection', (ws) => {
       return;
     }
     if (msg.t === 'debugCampusVisit' && p && !p.down && !p.state.riding) {
-      // Outside the junction's door (the way in), facing it, the walkway and the atrium's pyramid beyond.
+      // Outside the entrance's porch (the way in), facing it, the walkway and the atrium's pyramid beyond.
       const c = campus();
       if (!c) return;
       const [ox, oz] = campusToWorld(c, c.door.a, c.door.b), x = c.x + ox, z = c.z + oz, [fx, fz] = campusToWorld(c, 1, 0);

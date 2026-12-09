@@ -37,3 +37,4 @@ Known problems not fixed on the spot (boy-scout rule, `CLAUDE.md`). Anyone, huma
 
 - [audio] The tug's horn (`tug.horn`, src/audioConfig.ts; synth in `src/tug.ts`) has a guessed gain (0.16), not measured in the full mix against −23 LUFS (docs/audio.md). (2026-12-09, Claude)
 - [beginning] A reconnect while out on the deck finds the tug back by the crew block's door, up to 600 m behind you: `server/tutorial.ts` keys it by public id and forgets it on leave. Keying by browser id (or parking it beside a rejoining player) would keep it. (2026-12-09, Claude)
+- [campus] The campus's rooms, walkways and atrium never count as indoors (`indoors()` in shared/shelters.ts is the shelters' alone): wind, gas, storms, guardians' sight and the music treat the restaurant or the office wing as open desert. Needs an indoors property the campus can answer (sheltered-but-sunlit for the atrium, docs/campus.md "Walking it"). (2026-12-09, Claude)

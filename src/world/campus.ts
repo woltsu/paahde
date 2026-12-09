@@ -182,7 +182,7 @@ function glassMaterial(grid: number, seed: number): THREE.MeshStandardNodeMateri
   return m;
 }
 
-/** The windows' glass (the walkway's, the junction's): uv = (m along the wall, m up). Clearer than the pyramids' (you
+/** The windows' glass (the walkway's, the entrance's, the rooms'): uv = (m along the wall, m up). Clearer than the pyramids' (you
  *  look out through it); one pane in seven gone, a few cracked, sand-dusted low down. */
 function windowGlass(seed: number): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.05, metalness: 0.1 });
