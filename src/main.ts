@@ -510,7 +510,7 @@ net.onFace = (facing) => {
   orbit.pitch = 0;
 };
 levels.onBroken = () => { audio.suspendForRecovery(); showReload(TEXT.recovery.update); };
-if (location.search.includes('debug')) Object.assign((window as unknown as { dbg: object }).dbg, { levels, dcBed: { buildBed }, beds: BEDS, fall: () => import('./levels/beginning/sound.ts') });
+if (location.search.includes('debug')) Object.assign((window as unknown as { dbg: object }).dbg, { levels, fly, dcBed: { buildBed }, beds: BEDS, fall: () => import('./levels/beginning/sound.ts') });
 terrain.loading = true;
 let joined = false; // until the first welcome, net.me is the default spawn, not our saved position
 // ?spawn=crash / field: once joined, turn to face the machine or the scrap field we were put next to.

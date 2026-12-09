@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  ATRIUM, CAMPUS_MAX_R, CAMPUS_MIN_R, campus, campusBlocked, campusCeiling, campusGround, campusShades, campusSolid, campusToWorld,
-  FOUNTAIN, JUNCTION, PLANTER, RAMP, WALK,
+  ATRIUM, BALCONY, CAMPUS_MAX_R, CAMPUS_MIN_R, campus, campusBlocked, campusCeiling, campusGround, campusShades, campusSolid, campusToWorld,
+  ENTRANCE, FOUNTAIN, ROOM, RAMP, storeys, WALK,
 } from '../shared/campus.ts';
 import { ORIGIN } from '../shared/origin.ts';
 import { heightAt, rockTop, shotGround } from '../shared/terrain.ts';
@@ -40,9 +40,10 @@ const stand = (a, b) => {
   return spawnState(p.x, p.z, heightAt(p.x, p.z));
 };
 
-const stem = c.halls.find((h) => h.roofed && h.along === 'a');
-const arms = c.halls.filter((h) => h.roofed && h.along === 'b');
-const J = c.pyramids.find((p, i) => i > 0 && p.ring).a; // the junction's pyramid
+const walkways = c.halls.filter((h) => h.top === WALK.top);
+const stem = walkways.find((h) => h.along === 'a');
+const arms = walkways.filter((h) => h.along === 'b');
+const J = c.entrance; // the entrance pavilion's middle
 
 test('one campus, far out, on graded ground clear of everything else', () => {
   assert.ok(c, 'the world has a campus');
@@ -62,7 +63,7 @@ test('one campus, far out, on graded ground clear of everything else', () => {
     }
   }
   const door = at(c.door.a, c.door.b);
-  assert.equal(heightAt(door.x, door.z), c.y, 'the junction\'s door opens onto the pad');
+  assert.equal(heightAt(door.x, door.z), c.y, 'the entrance\'s door opens onto the pad');
 });
 
 test('sand drifts against the windward walls; the dune runs up to the ramp wing\'s roof', () => {
@@ -79,19 +80,23 @@ test('sand drifts against the windward walls; the dune runs up to the ramp wing\
   assert.equal(heightAt(lee.x, lee.z), c.y, 'bare on the lee side');
 });
 
-test('in at the junction\'s door, down the walkway into the atrium; out along each arm to its sealed door', () => {
-  // From outside the door, straight in: through the junction and on into the walkway.
+test('in at the entrance\'s door, through the turnstiles, down the walkway into the atrium; out along each arm to its sealed door', () => {
+  // From outside the door, straight in: through the porch, the middle lane of the turnstiles and on into the walkway.
   let s = stand(c.door.a, c.door.b);
-  s = walk(s, -1, 0, 60 * 10);
-  assert.ok(local(s).a < J - JUNCTION.half, `in through the door (a = ${local(s).a.toFixed(1)}, J = ${J})`);
-  // On down the stem (beside the columns, not into them) into the atrium.
+  s = walk(s, -1, 0, 60 * 14);
+  assert.ok(local(s).a < J - ENTRANCE.half, `in through the door (a = ${local(s).a.toFixed(1)}, J = ${J})`);
+  // On down the stem (beside the columns, not into them), through the atrium building into the atrium.
   s = stand(J, -2);
   s = walk(s, -1, 0, 60 * 90);
   assert.ok(local(s).a < ATRIUM.half - 3, `walked the stem into the atrium (a = ${local(s).a.toFixed(1)})`);
+  // The security line: off the lanes, a screen stops you.
+  s = stand(J + ENTRANCE.gates + 3, 10);
+  s = walk(s, -1, 0, 60 * 3);
+  assert.ok(local(s).a > J + ENTRANCE.gates, `the screen holds (a = ${local(s).a.toFixed(2)})`);
   // Each arm, out to its far end: the sealed door stops you there.
   for (const arm of arms) {
     const sgn = arm.b1 > 0 ? 1 : -1, far = sgn > 0 ? arm.b1 : arm.b0;
-    s = stand(J - 2, 0);
+    s = stand(c.arms, 0);
     s = walk(s, 0, sgn, 60 * 60);
     const b = local(s).b;
     assert.ok(Math.abs(far - b) < 1.5, `at the arm's sealed end (b = ${b.toFixed(1)}, end ${far})`);
@@ -148,7 +153,7 @@ test('shots stop at the walls; the buildings cast shade; nothing is built agains
   const k = c.blocks[0];
   const inBlock = at((k.a0 + k.a1) / 2, (k.b0 + k.b1) / 2);
   assert.equal(campusSolid(inBlock.x, c.y + 3, inBlock.z), true, 'a building is solid');
-  const air = at(12, -10);
+  const air = at(20, -8);
   assert.equal(campusSolid(air.x, c.y + 3, air.z), null, 'the atrium is open');
   assert.equal(campusSolid(air.x, c.y + 30, air.z), null, 'the pyramid lets shots through');
   const hall = at((stem.a0 + stem.a1) / 2, -2);
@@ -167,25 +172,92 @@ test('shots stop at the walls; the buildings cast shade; nothing is built agains
   assert.ok(!campusBlocked(air.x, air.z, 1), 'but on the atrium floor, yes');
 });
 
-test('the atrium\'s fountain: step over its rim into the dry basin; the planters, desk and plinth hold', () => {
-  // From the walkway's side along b = 2 (clear of the desk, past the plinth): over the rim and into the basin.
-  let s = stand(FOUNTAIN.half + 3, 2);
+test('the atrium\'s pool: step over its rim into the dry basin; the planters, desks and plinths hold', () => {
+  // From the walkway's side along b = 2 (past the plinths): over the rim and into the basin.
+  let s = stand(FOUNTAIN.a + 3, 2);
   s = walk(s, -1, 0, 60 * 2);
   const l = local(s);
-  assert.ok(l.a < FOUNTAIN.half - FOUNTAIN.t - 0.5, `stepped over the rim into the basin (a = ${l.a.toFixed(2)})`);
+  assert.ok(l.a < FOUNTAIN.a - FOUNTAIN.t - 0.5, `stepped over the rim into the basin (a = ${l.a.toFixed(2)})`);
   assert.ok(Math.abs(s.y - c.y) < 0.05, 'standing on the basin floor');
-  // Straight at the plinth: it holds.
-  s = stand(FOUNTAIN.half - 1.5, 0);
+  // Straight at a plinth: it holds.
+  const plinth = c.furniture.find((f) => f.kind === 'plinth' && f.a0 > 0);
+  s = stand(plinth.a1 + 1.5, 0);
   s = walk(s, -1, 0, 60 * 2);
-  assert.ok(local(s).a > FOUNTAIN.plinthR, `the plinth holds (a = ${local(s).a.toFixed(2)})`);
+  assert.ok(local(s).a > plinth.a1, `the plinth holds (a = ${local(s).a.toFixed(2)})`);
   // A planter holds.
-  s = stand(PLANTER.at + PLANTER.r + 2, PLANTER.at);
+  const planter = c.furniture.find((f) => f.kind === 'planter' && f.a0 > 0 && f.b0 > 0 && f.a1 < ATRIUM.half);
+  s = stand(planter.a1 + 2, (planter.b0 + planter.b1) / 2);
   s = walk(s, -1, 0, 60 * 2);
-  assert.ok(local(s).a > PLANTER.at + PLANTER.r, `the planter holds (a = ${local(s).a.toFixed(2)})`);
+  assert.ok(local(s).a > planter.a1, `the planter holds (a = ${local(s).a.toFixed(2)})`);
   // The reception desk holds.
-  const desk = c.furniture.find((f) => f.kind === 'desk');
+  const desk = c.furniture.find((f) => f.kind === 'reception');
   s = stand(desk.a1 + 2, (desk.b0 + desk.b1) / 2);
   s = walk(s, -1, 0, 60 * 2);
   assert.ok(local(s).a > desk.a1, `the desk holds (a = ${local(s).a.toFixed(2)})`);
-  assert.ok(c.balconies.length > 0 && c.floors.some((f) => f.kind === 'carpet'), 'balconies and carpet');
+  assert.ok(c.balconies.length > 0 && c.floors.some((f) => f.kind === 'carpet') && c.floors.some((f) => f.kind === 'tile'), 'galleries, carpet and tiles');
+});
+
+test('up the grand stair onto the first-floor gallery; round it; the balustrade holds; down again', () => {
+  const st = c.stairs[0], mid = (st.b0 + st.b1) / 2, up = c.y + storeys(1);
+  // From the atrium floor in front of it, straight up.
+  let s = stand(st.a1 + 3, mid);
+  s = walk(s, -1, 0, 60 * 5);
+  assert.ok(Math.abs(s.y - up) < 0.05, `up on the gallery (${(s.y - c.y).toFixed(2)})`);
+  assert.ok(local(s).a < -ATRIUM.half, `off the stair onto it (a = ${local(s).a.toFixed(2)})`);
+  // Along the gallery (between the balustrade and the offices) to the corner and round it.
+  s = walk(s, 0, 1, 60 * 10);
+  assert.ok(local(s).b > ATRIUM.half, `along to the corner (b = ${local(s).b.toFixed(1)})`);
+  assert.ok(Math.abs(s.y - up) < 0.05, 'still up there');
+  s = walk(s, 1, 0, 60 * 6);
+  assert.ok(local(s).a > -ATRIUM.half + 10 && local(s).b > ATRIUM.half, `round the corner (a = ${local(s).a.toFixed(1)})`);
+  // Into the balustrade, jumping at it: it holds.
+  for (let i = 0; i < 60 * 3; i++) s = step(s, FORWARD | (i % 30 < 3 ? JUMP : 0), quantizeYaw(yawAlong(0, -1)));
+  assert.ok(local(s).b > ATRIUM.half, `the balustrade holds (b = ${local(s).b.toFixed(2)})`);
+  assert.ok(s.y > up - 0.05, 'still on the gallery');
+  // Back on the gallery by the stair's head, and down it.
+  s = stand(-ATRIUM.half - 2, mid);
+  s = run({ ...s, y: up }, 0, 0, 30);
+  assert.ok(Math.abs(s.y - up) < 0.05, 'standing on the gallery');
+  s = walk(s, 1, 0, 60 * 5);
+  assert.ok(local(s).a > st.a1 && Math.abs(s.y - c.y) < 0.05, `down on the floor again (a = ${local(s).a.toFixed(1)}, y ${(s.y - c.y).toFixed(2)})`);
+  // Under the gallery (the arcade) you walk on the floor, its slab over you; the stair's back holds.
+  s = stand(-ATRIUM.half - 2.5, mid + 10);
+  s = walk(s, 0, -1, 60 * 4);
+  assert.ok(Math.abs(s.y - c.y) < 0.05, 'the arcade\'s floor');
+  s = stand(-ATRIUM.half - 2.5, mid);
+  s = walk(s, 1, 0, 60 * 2);
+  assert.ok(local(s).a < st.a0 && Math.abs(s.y - c.y) < 0.05, `the stair's back holds (a = ${local(s).a.toFixed(2)})`);
+  const p = at(-ATRIUM.half - 2.5, 20);
+  assert.ok(Math.abs(campusCeiling(p.x, p.z, c.y, PLAYER_HEIGHT) - (up - BALCONY.t - PLAYER_HEIGHT)) < 1e-9, 'the gallery over the arcade');
+});
+
+test('the ground floor: in from the arcade through a door, under the rooms\' ceiling; on into the office wing', () => {
+  const G = ATRIUM.half + ATRIUM.gallery;
+  // The restaurant (+b side): from the arcade through its middle opening, in.
+  const rest = c.floors.find((f) => f.kind === 'tile' && f.a1 > 0);
+  let s = stand(rest.a0 + (rest.a1 - rest.a0) * 0.5, G - 2.5);
+  s = walk(s, 0, 1, 60 * 1);
+  assert.ok(local(s).b > G + 0.5 && local(s).b < G + ATRIUM.ring, `into the restaurant (b = ${local(s).b.toFixed(2)})`);
+  // Jumping there: the ceiling holds.
+  let top = -Infinity;
+  for (let i = 0; i < 90; i++) {
+    s = step(s, i < 3 ? JUMP : 0, 0);
+    top = Math.max(top, s.y);
+  }
+  assert.ok(top - c.y <= ROOM.ceil - PLAYER_HEIGHT + 0.01, `the ceiling holds (${(top - c.y).toFixed(2)})`);
+  // The shopfront between its openings holds.
+  s = stand(rest.a0 + (rest.a1 - rest.a0) * 0.32, G - 2.5);
+  s = walk(s, 0, 1, 60 * 3);
+  assert.ok(local(s).b < G, `the shopfront holds (b = ${local(s).b.toFixed(2)})`);
+  // The office wing: from the -b side's lobby through the outer wall and down the wing's aisle.
+  const wing = c.blocks[2], aisle = (wing.a0 + wing.a1) / 2;
+  assert.ok(wing.y0 > 0, 'the wing\'s ground floor is open');
+  s = stand(aisle, -G - 3);
+  s = walk(s, 0, -1, 60 * 8);
+  assert.ok(local(s).b < wing.b1 - 20, `down the office wing (b = ${local(s).b.toFixed(1)})`);
+  assert.ok(Math.abs(s.y - c.y) < 0.05, 'on its floor');
+  const p = at(aisle, wing.b1 - 10);
+  assert.equal(campusCeiling(p.x, p.z, c.y, PLAYER_HEIGHT), c.y + ROOM.ceil - PLAYER_HEIGHT, 'under its ceiling');
+  assert.equal(campusSolid(p.x, c.y + 2, p.z), null, 'open inside');
+  assert.equal(campusSolid(p.x, c.y + 6, p.z), true, 'the floors over it are solid');
 });
