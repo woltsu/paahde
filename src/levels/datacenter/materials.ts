@@ -61,6 +61,10 @@ export function makeMaterials(maps: BakeMaps, stripsOff?: { z0: number; cut: F }
   // The level's own frame: the box geometry's flat position and normal (src/levels/boxLevel.ts boxGeometry: the same as
   // the local ones, but for boxes bent onto a ring).
   const LP = attribute('lpos', 'vec3') as unknown as V3, LN = attribute('lnor', 'vec3') as unknown as V3;
+  // The floor a box's shading counts up from (boxGeometry's `floorY`: its zone's, or shared/levels/datacenter.ts NO_FLOOR
+  // for the walls of the stairs and the shaft, which stand on none): heights over it, and whether it has one at all.
+  const FY = attribute('floorY', 'float') as unknown as F;
+  const LY = LP.y.sub(FY), floored = step(-1000, FY);
   const bakeUV = (p: V2) => p.sub(vec2(maps.min.x, maps.min.y)).div(vec2(maps.size.x, maps.size.y));
   const bakeAt = (p: V2) => texture(maps.bake, bakeUV(p));
   // The far field: lit by the bake beyond the pool's reach, cross-faded by the surface's own distance from the camera.
@@ -85,7 +89,7 @@ export function makeMaterials(maps: BakeMaps, stripsOff?: { z0: number; cut: F }
     const edge = min(min(f.x, f.x.oneMinus()), min(f.y, f.y.oneMinus())).mul(0.6);
     const seam = float(1).sub(smoothstep(0.003, float(0.003).add(fw(edge)), edge));
     const bake = bakeAt(p);
-    const perf = texture(maps.tiles, p.sub(vec2(maps.min.x, maps.min.y)).div(vec2(maps.tileSize.x, maps.tileSize.y))).r;
+    const perf = texture(maps.tiles, p.sub(vec2(maps.tileMin.x, maps.tileMin.y)).div(vec2(maps.tileSize.x, maps.tileSize.y))).r;
     const holes = holePattern(p, 0.025, 0.007).mul(perf);
     const albedo = slab.mul(grit.mul(0.08).add(0.92)).mul(seam.mul(0.5).oneMinus()).mul(holes.mul(0.7).oneMinus());
     floorM.colorNode = albedo.mul(bake.r);
@@ -104,10 +108,10 @@ export function makeMaterials(maps: BakeMaps, stripsOff?: { z0: number; cut: F }
     const jy = smoothstep(0.04, float(0.04).add(fw(b.y)), min(b.y, b.y.oneMinus()));
     const joint = float(1).sub(jx.mul(jy)).mul(float(1).sub(smoothstep(0.02, 0.05, fwidth(q.y))));
     const tint = mx_noise_float(vec3(floor(bx), course, 3)).mul(0.04);
-    const y = LP.y;
+    const y = LY;
     const ceilH = attribute('ceilH', 'float') as unknown as F;
     const dado = step(y, 1.2);
-    const ao = smoothstep(0, 0.5, y).mul(0.45).add(0.55).mul(smoothstep(ceilH, ceilH.sub(0.6), y).mul(0.3).add(0.7));
+    const ao = smoothstep(0, 0.5, y).mul(0.45).add(0.55).mul(smoothstep(ceilH, ceilH.sub(0.6), LP.y).mul(0.3).add(0.7));
     const albedo = (mix(color(0xa7a9a8), color(0x5d6266), dado) as V3).add(tint).mul(joint.mul(0.25).oneMinus()).mul(ao);
     wallM.colorNode = albedo;
     // The far light up the wall from the floor in front of it, fading by a few metres up.
@@ -115,14 +119,28 @@ export function makeMaterials(maps: BakeMaps, stripsOff?: { z0: number; cut: F }
     wallM.emissiveNode = albedo.mul(far).mul(farLight);
   }
 
-  // --- Pillars: cast concrete, the floor's noise.
+  // --- Pillars: cast concrete, the floor's noise. The same for the walls of the stairs and the shaft, which stand on no
+  // one floor: no contact shade or far light there, but long damp streaks down them.
   const pillarM = std(0x8f918f, 0.8);
   {
     const p = faceUV(LP, LN);
-    const { albedo } = concrete(p, 0x868886, 0x9a9c99);
-    const ao = smoothstep(0, 0.5, LP.y).mul(0.4).add(0.6);
+    const { albedo: cast } = concrete(p, 0x868886, 0x9a9c99);
+    const streak = smoothstep(0.1, 0.6, mx_noise_float(vec3(p.x.mul(3), p.y.mul(0.12), 7)).mul(floored.oneMinus()));
+    const albedo = cast.mul(streak.mul(0.35).oneMinus());
+    const ao = smoothstep(0, 0.5, LY).mul(0.4).add(0.6);
     pillarM.colorNode = albedo.mul(ao);
-    pillarM.emissiveNode = albedo.mul(bakeAt(LP.xz).b).mul(farLight).mul(0.5);
+    pillarM.emissiveNode = albedo.mul(bakeAt(LP.xz).b).mul(farLight).mul(0.5).mul(floored);
+  }
+
+  // --- Stairs: cast-concrete steps and landings, the treads worn paler than the risers and the dark undersides. At many
+  // heights over one spot, so they read no bake.
+  const stairM = std(0x7d7f7c, 0.85);
+  {
+    const p = faceUV(LP, LN);
+    const { albedo } = concrete(p, 0x737572, 0x878985);
+    const grit = mx_noise_float(vec3(p.mul(11), 4)).mul(0.06).add(0.97);
+    const face = select(LN.y.greaterThan(0.5), float(1), select(LN.y.lessThan(-0.5), float(0.45), float(0.72)));
+    stairM.colorNode = albedo.mul(grit).mul(face);
   }
 
   // --- Ceiling and beams: dark, board-form streaks along x, darker where the walls and beams meet it.
@@ -146,8 +164,8 @@ export function makeMaterials(maps: BakeMaps, stripsOff?: { z0: number; cut: F }
   const equipM = std(0xd6d8d4, 0.6);
   {
     const p = LP;
-    const louvre = lines(p.y, 0.025, 0.003).mul(step(0.3, p.y)).mul(step(p.y, 1.6));
-    const ao = smoothstep(0, 0.3, p.y).mul(0.4).add(0.6);
+    const louvre = lines(LY, 0.025, 0.003).mul(step(0.3, LY)).mul(step(LY, 1.6));
+    const ao = smoothstep(0, 0.3, LY).mul(0.4).add(0.6);
     equipM.colorNode = color(0xd6d8d4).mul(louvre.mul(0.6).oneMinus()).mul(ao);
     const blink = step(fract(time.mul(0.7)), 0.85);
     const led = select(abs(LN.y).lessThan(0.5), smoothstep(0.015, 0.008, length(fract(faceUV(p, LN).mul(2.1)).sub(vec2(0.5, 0.86)))), float(0));
@@ -238,7 +256,7 @@ export function makeMaterials(maps: BakeMaps, stripsOff?: { z0: number; cut: F }
   }
 
   return {
-    floor: floorM, wall: wallM, pillar: pillarM, ceiling: ceilingM, steel: steelM, tray: trayM, cable: cableM,
+    floor: floorM, wall: wallM, pillar: pillarM, stair: stairM, ceiling: ceilingM, steel: steelM, tray: trayM, cable: cableM,
     equipment: equipM, door: doorM, strip: stripM, downlight: downM, emergency: emergM, paint: paintM, hazard: hazardM, rack: rackM,
     shell: floorM, // (never drawn: collision only)
   };

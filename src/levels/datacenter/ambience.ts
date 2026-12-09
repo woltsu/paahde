@@ -6,10 +6,11 @@
 // volume 1 (rendered offline, BS.1770 K-weighting and gating: docs/audio.md "The datacenter's bed"): well under the −23
 // mix target, it is the level's whole soundscape. Through the shared ambience bed (src/audio.ts: master gain and
 // limiter); every gain ramps. Its levels, each part's, are BEDS in src/audioConfig.ts (the datacenter's, and the
-// beginning's copy of it aboard the ring), read every frame.
+// beginning's copy of it aboard the ring), read every frame. Away from the hall (the datacenter's way down to it) the
+// racks' fans, hum and units are heard faintly from below, louder the deeper you go (`reach`).
 import { audio } from '../../audio.ts';
 import { BEDS, type DcBedDef } from '../../audioConfig.ts';
-import type { ZoneId } from '../../../shared/levels/datacenter.ts';
+import { HALL, type ZoneId } from '../../../shared/levels/datacenter.ts';
 
 /** Which BEDS entry a bed plays by. */
 export type BedKey = 'datacenter' | 'beginning';
@@ -144,6 +145,17 @@ export function buildBed(ctx: BaseAudioContext, dest: AudioNode, def: DcBedDef =
   return { out, fans, hum, crac, ups, chatter, drift, stop };
 }
 
+/** The listener: where the camera is. */
+type Cam = { x: number; y: number; z: number };
+
+/** The datacenter's way down (shared/levels/datacenter.ts): in the hall and its UPS room all of the racks' sound; above,
+ *  faint at the vestibule and swelling as you go down to them (as the square of the depth). */
+export function datacenterReach(cam: Cam, zone: ZoneId | null): number {
+  if (zone === 'hall' || zone === 'ups') return 1;
+  const depth = Math.min(1, Math.max(0, cam.y / HALL.y));
+  return 0.12 + 0.68 * depth * depth;
+}
+
 /** The bed in the game: built on first entry, faded in and out, the units' and the UPS room's parts by where you stand. */
 export class DatacenterAmbience {
   private bed: DcBed | null = null;
@@ -153,16 +165,20 @@ export class DatacenterAmbience {
   private stopTimer: ReturnType<typeof setTimeout> | undefined;
 
   private readonly key: BedKey;
-  /** How much of the units' rumble reaches the camera (0..1); by default the datacenter's, by its north wall. */
-  private readonly unitsAt: (cam: { x: number; z: number }) => number;
+  /** How much of the units' rumble reaches the camera (0..1); by default the datacenter's, by its hall's north wall. */
+  private readonly unitsAt: (cam: Cam) => number;
+  /** How much of the racks' sound (fans, hum, units) reaches the camera from where it is (0..1): all of it by default. */
+  private readonly reach: (cam: Cam, zone: ZoneId | null) => number;
 
-  /** `key`: its levels (BEDS in src/audioConfig.ts); `unitsAt`: where the cooling units are heard. */
-  constructor(key: BedKey = 'datacenter', unitsAt?: (cam: { x: number; z: number }) => number) {
+  /** `key`: its levels (BEDS in src/audioConfig.ts); `unitsAt`: where the cooling units are heard; `reach`: how much of
+   *  the racks is heard where (the datacenter's way down: datacenterReach). */
+  constructor(key: BedKey = 'datacenter', unitsAt?: (cam: Cam) => number, reach: (cam: Cam, zone: ZoneId | null) => number = () => 1) {
     this.key = key;
     this.unitsAt = unitsAt ?? ((cam) => {
-      const north = Math.max(0, 1 - Math.max(0, 27.5 - cam.z) / 14);
+      const north = Math.max(0, 1 - Math.max(0, HALL.z + 27.5 - cam.z) / 14);
       return 0.25 + 0.75 * north * north;
     });
+    this.reach = reach;
   }
 
   private get def(): DcBedDef {
@@ -193,16 +209,17 @@ export class DatacenterAmbience {
   }
 
   /** `cam`: the listener; the cooling units stand along the north wall (z 27–28), the UPS room is its own zone. */
-  update(dt: number, cam: { x: number; z: number }, zone: ZoneId | null) {
+  update(dt: number, cam: Cam, zone: ZoneId | null) {
     const ctx = audio.ctx, bed = this.bed;
     if (!ctx || !bed || !this.on || ctx.state !== 'running') return;
     this.t += dt;
     const now = ctx.currentTime, d = this.def;
     // Every part at its level now (an edit to BEDS is heard at once).
     bed.out.gain.setTargetAtTime(d.level, now, FADE);
-    bed.fans.gain.setTargetAtTime(d.fans, now, 0.3);
-    bed.hum.gain.setTargetAtTime(d.hum, now, 0.3);
-    bed.crac.gain.setTargetAtTime(zone === 'ups' ? 0.1 : d.units * this.unitsAt(cam), now, 0.3);
+    const r = this.reach(cam, zone);
+    bed.fans.gain.setTargetAtTime(d.fans * r, now, 0.3);
+    bed.hum.gain.setTargetAtTime(d.hum * r, now, 0.3);
+    bed.crac.gain.setTargetAtTime((zone === 'ups' ? 0.1 : d.units * this.unitsAt(cam)) * r, now, 0.3);
     bed.ups.gain.setTargetAtTime(zone === 'ups' ? d.ups : 0, now, 0.3);
     // ±1 dB, slowly.
     bed.drift.gain.setTargetAtTime(10 ** ((Math.sin(this.t * 0.21) * 0.6 + Math.sin(this.t * 0.083) * 0.4) / 20), now, 0.5);

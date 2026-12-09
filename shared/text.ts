@@ -345,6 +345,7 @@ const en = {
     storm: 'choked in the storm front',
     gas: 'choked on the poison gas',
     vortex: 'torn up by the sand vortex',
+    fall: 'fell a long way down',
   },
 
   // ---- Esc menu, controls, landing page, name ----------------------------------------------------------------------
@@ -717,6 +718,7 @@ const en = {
     runner: ['A runner can’t turn at full tilt. Step aside as it comes.', 'Its eyes, or the vents on its flanks.'],
     laser: ['Get out of a drone’s light, and it loses you.'],
     vortex: ['Keep well clear of a sand vortex.'],
+    fall: ['The stairs take longer. They also get you to the bottom.'],
   } as { any: string[] } & Record<string, string[]>,
 
   // ---- The beginning (docs/levels/tutorial.md): the station's own words, the keys shown only to someone stuck, the card

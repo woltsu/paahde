@@ -11,14 +11,14 @@ import type { Stage, StageFrame } from '../stage.ts';
 import { bakeDataSliced, bakeMaps, type BakeData, type BakeMaps } from './bake.ts';
 import { makeMaterials } from './materials.ts';
 import { DATACENTER_ENV, DATACENTER_POST, datacenterEnvironment } from './environment.ts';
-import { DatacenterAmbience } from './ambience.ts';
+import { DatacenterAmbience, datacenterReach } from './ambience.ts';
 
 export class DatacenterStage implements Stage {
   readonly level = datacenterLevel.id;
   readonly root = new THREE.Group();
   readonly ready: Promise<void>;
   readonly pool: LightPool;
-  readonly ambience = new DatacenterAmbience();
+  readonly ambience = new DatacenterAmbience('datacenter', undefined, datacenterReach);
   private maps: BakeMaps;
   private background = new THREE.Color(DATACENTER_ENV.background);
 

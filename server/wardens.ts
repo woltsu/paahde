@@ -82,7 +82,9 @@ const REFILL_CLEAR = 60;
 type Leg = { tx: number; tz: number; want: number; stand: boolean; back: boolean; until: number };
 
 /** Where one lies curled up: its level, place and the way it faces; the one there now (null: none), when the last died. */
-export type Post = { level: LevelId; x: number; z: number; yaw: number; w: Warden | null; diedAt: number };
+/** `y`: the height of its floor (a level's floors lie at many heights, one over another: the datacenter's hall is 66 m
+ *  down under its stairs); 0 when absent. */
+export type Post = { level: LevelId; x: number; y?: number; z: number; yaw: number; w: Warden | null; diedAt: number };
 
 export type Warden = {
   id: number;
@@ -168,19 +170,20 @@ export class WardenServer {
   private nextId = 1;
 
   /** `posts`: where they lie (tests); by default every level's (shared/levels.ts `wardens`), found on the first tick. */
-  constructor(posts?: { level: LevelId; x: number; z: number; yaw: number }[]) {
+  constructor(posts?: { level: LevelId; x: number; y?: number; z: number; yaw: number }[]) {
     this.posts = posts ? posts.map((p) => ({ ...p, w: null, diedAt: -Infinity })) : null;
   }
 
   private allPosts(): Post[] {
-    this.posts ??= LEVELS.flatMap((L) => (L.wardens?.() ?? []).map((p) => ({ level: L.id, x: p.x, z: p.z, yaw: p.facing, w: null, diedAt: -Infinity })));
+    this.posts ??= LEVELS.flatMap((L) => (L.wardens?.() ?? []).map((p) => ({ level: L.id, x: p.x, y: p.y, z: p.z, yaw: p.facing, w: null, diedAt: -Infinity })));
     return this.posts;
   }
 
-  /** One lying curled up at (x, z) in level l facing yaw (awake and hunting p at once, `hunting`). */
-  spawn(l: LevelId, x: number, z: number, yaw: number, now: number, post: Post | null = null): Warden {
+  /** One lying curled up at (x, z) in level l facing yaw, on the floor at or under `near` (its post's, else 0: the ground
+   *  under the highest point would be a roof over a deeper floor). */
+  spawn(l: LevelId, x: number, z: number, yaw: number, now: number, post: Post | null = null, near = post?.y ?? 0): Warden {
     const w: Warden = {
-      id: this.nextId++, level: l, x, y: groundOf(l, x, z, 0), z, yaw, v: 0, ty: yaw, st: W_SLEEP, stAt: now, post,
+      id: this.nextId++, level: l, x, y: groundOf(l, x, z, near), z, yaw, v: 0, ty: yaw, st: W_SLEEP, stAt: now, post,
       prey: -1, huntAt: 0, seenAt: 0, px: x, pz: z, callAt: -1, caller: -1, tx: x, tz: z, want: 0, leg: null, homeBest: 0, homeAt: 0,
       look: false, lx: 0, ly: 0, lz: 0, bx: 0, by: 0, bz: 0, blindAt: 0, chargeAt: -1, firedAt: 0,
       hits: WARDEN_HP.map(() => 0), broken: 0, hull: 0, deadAt: -1, fold: 1, hist: [],
@@ -209,7 +212,7 @@ export class WardenServer {
       else fallback ??= { x, z };
     }
     at ??= fallback ?? { x: p.x + d0, z: p.z };
-    const w = this.spawn(l, at.x, at.z, Math.atan2(p.x - at.x, p.z - at.z), now);
+    const w = this.spawn(l, at.x, at.z, Math.atan2(p.x - at.x, p.z - at.z), now, null, p.y);
     if (!headless) return;
     w.hits[WP_FACE] = WARDEN_HP[WP_FACE];
     w.broken |= 1 << WP_FACE;

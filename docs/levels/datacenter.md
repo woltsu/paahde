@@ -25,9 +25,37 @@ perforated doors, a dark ceiling, sealed grey floor. The opposite of the desert:
 | Floor paint | yellow `#e8c020`; hazard yellow/black | |
 | Galvanised steel (trays, frames) | `#9a9fa3` | metalness 0.8. |
 
+## The way down (December 2026)
+
+The hall is not by the door any more: it lies 66 m down. The level's frame is the vestibule's (its floor at y = 0, its inner
+doorway at z [-0.3, 0], x [-0.9, 0.9]); the hall keeps its own frame (below, "Layout"), put at `HALL` = (2.4, -66, 70.2)
+in the level's (its z on the 0.6 m tile lattice, so the floor's seams still run along the rack rows). Every part of the way
+has its own x, z footprint (only the shaft has floors over floors), so the flat bake still works (a floor height per
+texel, below). In order, from the vestibule (`DC.stair`, `DC.corridor`, `DC.lobby`, `DC.shaft`, `DC.passage`):
+
+| Zone | Where (x, z) | Floor, ceiling | What |
+|---|---|---|---|
+| `stairs` | x ±1.8, z [-0.3, 21.47] | 0 → -12 | A landing (z to 2, hazard band at the edge), then **59 steps** (0.33 tread, 0.2 rise) straight down 12 m in a cast-concrete cut 3.6 m wide, ~19.5 m long. The vault steps down with it every 7 steps, 4.5 m over the first step of each bay; strips and a light in every other bay only. |
+| `corridor` | x ±1.8, z [21.47, 35.7] | -12, 3.2 m | Painted block again; pipes, a cable tray along the ceiling, two of its three strips lit. |
+| `lobby` | x ±6, z [36, 42] | -12, 3.6 m | The lift's doors (x [-3.4, -0.6]) dead in its north wall, pried a hand's width apart on black, an amber lamp over them; the stairwell's door beside them (x [1.6, 3.2]). |
+| `shaft` | x [1.2, 15.2], z [42.3, 56.3] | -66 → roof at -6.7 | The emergency stairwell: **9 flights** of 24 treads (0.367 × 0.24) down its walls, 2.6 m wide, each 6 m down to a corner landing (SW, NW, NE, SE, round and round), a 1 m concrete parapet along an 8.8 m open well. Yellow nosings; an amber lamp at every landing, a cold work light at every other one, one downlight at the top. A beam across the well under the roof, a hoist cable hanging to the bottom and one snapped; a smashed cabinet, a tray and a lump of parapet on the floor at the bottom. |
+| `passage` | x [1.2, 3.6], z [56.6, 69.9] | -66, 3.0 m | Low, pipes overhead, the hall's door at its end. |
+
+Steps and landings are `'stair'` (cast concrete, read no bake); the cut's and the shaft's walls are `'pillar'` with
+`fy: NO_FLOOR` (no contact shade or far light, long damp streaks instead). A box's `fy` (else its zone's `floors`) is the
+floor its shading counts up from (`floorY` in the geometry). The bake takes each texel's floor as the top of the highest
+`'floor'` box over it. The racks' sound is faint at the top and swells as you go down (`datacenterReach` in `ambience.ts`).
+
+**The fall.** Over the parapet is the well: `Level.fatalFall` 30 m/s kills on landing (`server/world.ts` simulate,
+`DeathCause` `'fall'`). That is about an 18 m drop: a lap of the shaft (24 m) kills, and the worst jump down the straight
+stair (12 m plus a double jump's 2.9 m, 27 m/s) doesn't. The desert has no `fatalFall`. Tests: `tools/levels.test.mjs`
+(a flood fill over floors at any height, never dropping more than the sim's 0.4 m snap; `step()` walking the whole way
+down and back up; the fall's numbers).
+
 ## Layout
 
-Local frame: metres, +y up, floor top at y = 0, the hall door on the hall's south wall at x = 0. Walls 0.3 m, slabs 0.3 m.
+The hall's own frame: metres, +y up, floor top at y = 0, the hall door on the hall's south wall at x = 0 (in the level at
+`HALL`, above). Walls 0.3 m, slabs 0.3 m.
 No raised floor: one flat slab at y = 0 everywhere (no steps, no ramps; `STEP_UP` is 0.35). The floor shader draws a
 0.6 m tile grid with perforated tiles in the cold aisles, which reads as a raised floor.
 
@@ -77,9 +105,10 @@ round a 0.35 m player; two players can't pass in one, which is fine (it pushes t
 0.45 m wide) run over every row at y [2.40, 2.55], hung from the ceiling by rods every 1.8 m; some carry a yellow fibre
 duct. Four cooling units (CRAC) 2.4 × 0.9 × 2.0 m stand against the north wall, x centres ±3.0, ±8.4, z [27.1, 28].
 
-**Vestibule** (where players arrive). Interior x [-3, 3], z [-5.3, -0.3], ceiling 3.0 m. A closed steel door in the
-south wall (the way out; its trigger is the integration's), the open doorway into the hall (x [-0.9, 0.9], 2.4 m high,
-steel frame, hazard stripes on the hall side). One card reader by the hall door with a red LED, a bench-height cabinet.
+**Vestibule** (where players arrive; the level's frame, not the hall's). Interior x [-3, 3], z [-5.3, -0.3], ceiling
+3.0 m. A closed steel door in the south wall (the way out; its trigger is the integration's), the open doorway on to the
+stairs (x [-0.9, 0.9], 2.4 m high, steel frame). One card reader by the doorway with a red LED, a bench-height cabinet.
+The hall's door (its frame's z [-0.3, 0]) opens from the passage instead, hazard stripes on both sides, a card reader by it.
 
 **UPS room** (the side room). Interior x [12.3, 18.3], z [2, 10], ceiling 3.4 m, door in the hall's east wall at
 z [3.0, 4.4], 2.3 m high. Two UPS cabinets 1.6 × 1.0 × 2.0 m on the north wall, a row of six battery cabinets
@@ -88,7 +117,7 @@ here" corner, and a natural place for loot or a power switch later.
 
 **Spawns.** Four in the vestibule, 2 × 2 at x = ±0.8, z ∈ {-2.6, -1.5}, all facing +z (towards the hall door), clear of the exit door's trigger.
 
-**Bounds.** x [-12.3, 18.6], y [-0.3, 4.5], z [-5.6, 28.3].
+**Bounds.** The hull of every box: x [-9.9, 21], y [-66.3, 6.2], z [-5.6, 98.5] in the level's frame.
 
 ## Collision
 

@@ -21,8 +21,9 @@ const DC = LEVELS.find((l) => l.key === 'datacenter');
 /** The datacenter's far-end post, and a spot 6.5 m from it along the end aisle it can see. */
 const POST = DC.wardens()[0];
 const NEAR = { x: POST.x + 6.5, z: POST.z - 0.8 };
-const inDc = (x, z, id = 1) => ({ id, x, y: 0, z, safe: false, level: DC.id });
-const onlyPost = () => new WardenServer([{ level: DC.id, x: POST.x, z: POST.z, yaw: POST.facing }]);
+/** A player in the datacenter's hall (on its floor, at the bottom of the way down: its first post's). */
+const inDc = (x, z, id = 1) => ({ id, x, y: POST.y, z, safe: false, level: DC.id });
+const onlyPost = () => new WardenServer([{ level: DC.id, x: POST.x, y: POST.y, z: POST.z, yaw: POST.facing }]);
 
 /** Ticks at 10 Hz for `s` seconds (`step(now)` each tick first, stopping when it returns true); returns the shots fired
  *  (each: the warden as it fired, its bolt's start and direction, and where the prey was). */
@@ -45,7 +46,7 @@ const missBy = (s) => {
 
 /** Is a body of radius r standing at (x, z) on the level's floor clear of its solids (nothing pushes it)? */
 function clearIn(L, x, z, r) {
-  const m = { x, z, vx: 0, vz: 0 }, y = L.flat ? 0 : heightAt(x, z);
+  const m = { x, z, vx: 0, vz: 0 }, y = L.flat ? L.ground(x, z, Infinity) : heightAt(x, z);
   L.collide(m, y, y, r, 2.2, STEP_UP, x, z);
   return Math.hypot(m.x - x, m.z - z) < 1e-6;
 }
@@ -110,7 +111,7 @@ test('it wakes to someone at its side it can\'t see, and to a shot', () => {
 });
 
 test('one waking wakes the others near it that see it', () => {
-  const ws = new WardenServer([{ level: DC.id, x: POST.x, z: POST.z, yaw: POST.facing }, { level: DC.id, x: POST.x - 4, z: POST.z + 0.5, yaw: 0 }]);
+  const ws = new WardenServer([{ level: DC.id, x: POST.x, y: POST.y, z: POST.z, yaw: POST.facing }, { level: DC.id, x: POST.x - 4, y: POST.y, z: POST.z + 0.5, yaw: 0 }]);
   const clock = { now: 1000 }, p = inDc(0, -2);
   run(ws, [p], clock, 1);
   Object.assign(p, { x: POST.x + 6.5, z: POST.z - 0.8 });
@@ -190,11 +191,11 @@ test('its plate turns the rifle but not the piercer; a shot from another level m
   const ws = onlyPost(), clock = { now: 1000 }, p = inDc(NEAR.x, NEAR.z);
   run(ws, [p], clock, 5);
   const w = ws.wardens[0];
-  assert.equal(ws.shoot({ ...p, level: 0 }, w.x, 1.4, w.z, w.id, -1, clock.now, GUNS[PIERCER]).hit, false, 'not from the desert');
-  const r = ws.shoot(p, w.x, 1.4, w.z, w.id, -1, clock.now, GUNS[RIFLE]);
+  assert.equal(ws.shoot({ ...p, level: 0 }, w.x, w.y + 1.4, w.z, w.id, -1, clock.now, GUNS[PIERCER]).hit, false, 'not from the desert');
+  const r = ws.shoot(p, w.x, w.y + 1.4, w.z, w.id, -1, clock.now, GUNS[RIFLE]);
   assert.ok(!r.hit && r.seen, 'the rifle rings off it');
   let kill = null;
-  for (let k = 0; k < 10 && !kill; k++) kill = ws.shoot(p, w.x, 1.4, w.z, w.id, -1, clock.now, GUNS[PIERCER]).kill;
+  for (let k = 0; k < 10 && !kill; k++) kill = ws.shoot(p, w.x, w.y + 1.4, w.z, w.id, -1, clock.now, GUNS[PIERCER]).kill;
   assert.ok(kill, 'the piercer goes through, in the end');
   assert.ok(w.broken & (1 << WP_BACK), 'dead, its battery gone (clients blow its back)');
 });
@@ -209,7 +210,7 @@ test('posts fill only once the world lets them out, and again a while after one 
   assert.equal(ws.wardens.length, 1, 'filled once let out');
   const w = ws.wardens[0];
   w.hull = 99;
-  ws.shoot(p, w.x, 1, w.z, w.id, -1, clock.now, GUNS[PIERCER]);
+  ws.shoot(p, w.x, w.y + 1, w.z, w.id, -1, clock.now, GUNS[PIERCER]);
   assert.equal(w.st, W_DEAD);
   run(ws, [p], clock, 120);
   assert.equal(ws.wardens.length, 0, 'its wreck gone');
@@ -229,7 +230,7 @@ test('its bolts fly in its level: they kill who is in there, and their bursts ar
   const s = new GuardianServer();
   s.wardens.out = false;
   const clock = { now: 1000 }, p = inDc(NEAR.x, NEAR.z);
-  s.wardens.spawn(DC.id, POST.x, POST.z, POST.facing, clock.now);
+  s.wardens.spawn(DC.id, POST.x, POST.z, POST.facing, clock.now, null, POST.y);
   let r = null, shotAt = 0;
   for (let i = 0; i < 300 && !shotAt; i++) {
     clock.now += 100;

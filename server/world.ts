@@ -1764,6 +1764,8 @@ function simulate(p: Player, now: number) {
   const before = p.state;
   p.state = tickTriggers(step(p.state, p.input, p.yaw, drag, L.enemies ? guardians.posts : NO_LEGS, pull));
   offBike(p, before);
+  // Landed from too high (Level.fatalFall: over the datacenter's stairwell parapet).
+  if (L.fatalFall && !before.grounded && p.state.grounded && p.state.level === before.level && -before.vy >= L.fatalFall) die(p, 'fall');
   if (L.things) crash.push(p.state, p.input, yawFromQ(p.yaw)); // push expects radians, not the wire's quantized angle
 }
 

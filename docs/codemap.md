@@ -38,7 +38,8 @@ when you find it stale.
   changes it. `players.level`/`y` in the DB. `doorAt`, `desertArrival`: the doors between levels
 - `src/ground.ts` — `groundAt`/`onFlat`: the client's ground for its own checks and effects, the sand in the desert or a
   level's floor (never the desert's heightfield at a level's x, z)
-- `shared/levels/datacenter.ts` — the datacenter's layout (boxes with `use` both/collide/draw, racks, fixtures, zones,
+- `shared/levels/datacenter.ts` — the datacenter's layout (the way down: stair, hallway, lift lobby, stairwell shaft,
+  passage; the hall at `HALL`, 66 m down; boxes with `use` both/collide/draw, racks, fixtures, zones,
   spawns, its exit's trigger; seeded, docs/levels/datacenter.md) and its `Level`; `shared/levels/boxes.ts` — box collision for
   box-built levels (support, push-out, ceiling, ground) over a 2 m grid, gated boxes (`BoxGrid.gate`: solid while a
   `PlayerState.gates` bit is clear, or once one is set). `tools/levels.test.mjs`: spawns clear and away from

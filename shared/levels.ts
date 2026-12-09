@@ -68,6 +68,9 @@ export type Level = {
   doors(): readonly LevelDoor[];
   /** A roof overhead everywhere: music, speech, hand shade, no wind (its own reverb: not yet, docs/levels.md). */
   indoors: boolean;
+  /** Landing faster than this (m/s down) kills (server/world.ts simulate, DeathCause 'fall'): a fall too far. Absent:
+   *  no fall hurts (the desert: you only stagger, shared/sim.ts HARD_LANDING). */
+  fatalFall?: number;
   /** null: the desert's sun and clock heat you; else a fixed felt temperature (°C). */
   climate: { tempC: number } | null;
   /** Storms, gas fronts and sand vortices reach it. */
