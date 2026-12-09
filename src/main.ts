@@ -382,6 +382,7 @@ const rifle = new Rifle(orbit, net, guardianFx.guardians, guardianFx.drones, gua
   (out) => viewmodel.muzzle(out) ?? (orbit.showBody && me.muzzle(out) ? out : null));
 rifle.nest = guardianFx.nest;
 rifle.runners = guardianFx.runners;
+rifle.wardens = guardianFx.wardens;
 rifle.remoteMuzzle = (id, out) => (remotes.get(id)?.muzzle(out) ? out : null);
 scene.add(zaps.root);
 zaps.setCamera(orbit.camera);

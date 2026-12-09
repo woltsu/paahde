@@ -18,10 +18,12 @@
 // the legs (bent as it runs) and comes up to guard as it aims; the right arm, a cannon, hangs and swings, or rises to
 // aim straight at what it looks at, the upper arm dropped a little so the forearm (the barrel) takes the line.
 //
-// `Patrol` moves one about for show (the models lab's): Math.random and frame time, not the sim's.
+// `Patrol` moves one about for show (the models lab's): Math.random and frame time, not the sim's. `Wardens` draws the
+// server's (server/wardens.ts).
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WARDEN, WARDEN_HIPS_TURN, WARDEN_RUN, WARDEN_TORSO_TURN, WARDEN_WALK, WP_BACK, WP_FACE } from '../../shared/warden.ts';
+import { blindOffset, WARDEN, WARDEN_HIPS_TURN, WARDEN_RUN, WARDEN_TORSO_TURN, WARDEN_WALK, WP_BACK, WP_FACE } from '../../shared/warden.ts';
+import type { WardenFrame } from './botFrames';
 import { castBoxes, nearer, type Hit, type HitBox } from './hitBoxes';
 
 const PARTS = [
@@ -98,8 +100,6 @@ const PELVIS_BOXES: readonly HitBox[] = [{ min: [-0.22, -0.13, -0.15], max: [0.2
 const CANNON_BOXES: readonly HitBox[] = [{ min: [-0.09, -0.66, -0.08], max: [0.09, 0.04, 0.1], i: -1 }];
 /** The head's pieces flung off: how hard (m/s), falling at G, bouncing off the sand losing BOUNCE of their speed. */
 const G = 9.8, BOUNCE = 0.35;
-/** Headless, it fires blind: at a spot wandering this far (m) round what it would have looked at. */
-const BLIND = 7;
 
 /** A piece of its head, flung off: its pivot (its middle, world), velocity and spin (rad/s about each axis). */
 type Bit = { g: THREE.Group; v: THREE.Vector3; w: THREE.Vector3; still: boolean };
@@ -194,8 +194,11 @@ export class Warden {
 
   /** 0..1: hunting hot (the lamp burns red). */
   alert = 0;
-  /** The cannon fires by itself every FIRE_S on target (the show's); off, only on `fire()`. */
+  /** It fires by itself every FIRE_S on target, and headless wanders its own aim (the show's); off, it fires only on
+   *  `fire()`, its coils charging while `charging`, and aims where it's told (the server's, blind aim and all). */
   auto = true;
+  charging = false;
+  private chargeLevel = 0;
   /** Seconds since it died (0 alive): its knees give, it slumps forward, its lamp goes out. */
   dead = 0;
   /** A foot came down at (x, y, z), the body going `speed` m/s. */
@@ -327,10 +330,10 @@ export class Warden {
     }
     // Headless it still knows roughly where you are, but aims at a spot wandering round you.
     let aim = this.dead > 0 ? null : look;
-    if (aim && this.headless) {
+    if (aim && this.headless && this.auto) {
       const k = now / 1000;
       if (k > this.blindAt) {
-        this.blindTo.set((Math.random() * 2 - 1) * BLIND, (Math.random() - 0.3) * 3, (Math.random() * 2 - 1) * BLIND);
+        blindOffset(Math.random, aim.x - this.x, aim.z - this.z, this.blindTo);
         this.blindAt = k + 0.5 + Math.random() * 1.3;
       }
       this.blind.lerp(this.blindTo, 1 - Math.exp(-3 * dt));
@@ -668,7 +671,8 @@ export class Warden {
     const since = t - this.firedAt;
     const kick = since < RECOIL_BACK ? since / RECOIL_BACK : 1 - smooth(RECOIL_BACK, RECOIL_HOME, since);
     const flash = Math.max(0, 1 - since / 0.15);
-    const charge = onTarget && this.auto ? smooth(FIRE_S - 0.8, FIRE_S, since) : 0;
+    this.chargeLevel = this.charging && this.dead <= 0 ? Math.min(1, this.chargeLevel + dt / 0.9) : 0;
+    const charge = this.auto ? (onTarget ? smooth(FIRE_S - 0.8, FIRE_S, since) : 0) : smooth(0, 1, this.chargeLevel);
     for (const m of this.coils) m.emissiveIntensity = (m.userData.base as number) * (0.4 + 2.5 * charge + 10 * flash) * (this.dead > 0 ? 0.1 : 1);
 
     for (const arm of this.arms) {
@@ -785,3 +789,95 @@ export class Patrol {
     this.z += Math.cos(this.heading) * this.speed * dt;
   }
 }
+
+/** Drawn within this far (m). */
+const SHOW_R = 500;
+
+/**
+ * The wardens as the server has them (server/wardens.ts, 'bots' `w`: src/world/botFrames.ts wardensAt), each drawn by a
+ * `Warden`: its path, what it aims at (headless, the server's blind aim), its coils charging and cannon fired on the
+ * server's word (`fire`), its weak points broken (its head blown apart, its back's vents), dead. The rifle tests shots
+ * against them (`raycast`).
+ */
+export class Wardens {
+  private views = new Map<number, { view: Warden; frame: WardenFrame; dead: boolean }>();
+  private look = new THREE.Vector3();
+  private scene: THREE.Object3D;
+  private ground: Ground;
+  /** A foot came down (x, y, z), the body going `speed` m/s. */
+  onFootfall: (x: number, y: number, z: number, speed: number) => void = () => {};
+  /** Its head blew apart at (x, y, z). */
+  onHeadBlown: (x: number, y: number, z: number) => void = () => {};
+  /** Its back's vents blew at (x, y, z), facing (nx, ny, nz). */
+  onBackBlown: (x: number, y: number, z: number, nx: number, ny: number, nz: number) => void = () => {};
+  /** Headless, its stump spat sparks at (x, y, z). */
+  onStumpSpark: (x: number, y: number, z: number) => void = () => {};
+  /** It died, its middle at (x, y, z). */
+  onDeath: (x: number, y: number, z: number) => void = () => {};
+
+  constructor(scene: THREE.Object3D, ground: Ground) {
+    this.scene = scene;
+    this.ground = ground;
+  }
+
+  /** Every frame: the wardens as drawn now (`frames`), `now` ms (performance.now), seen from `focus`. */
+  update(frames: readonly WardenFrame[], dt: number, now: number, focus: { x: number; z: number }) {
+    if (frames.length && !parts) void loadWarden();
+    if (!parts) return;
+    const seen = new Set<number>();
+    for (const f of frames) {
+      if (Math.hypot(f.x - focus.x, f.z - focus.z) > SHOW_R) continue;
+      seen.add(f.id);
+      let v = this.views.get(f.id);
+      if (!v) {
+        const view = new Warden(this.ground);
+        view.auto = false;
+        view.place(f.x, f.z, f.look ? Math.atan2(f.look.x - f.x, f.look.z - f.z) : f.yaw);
+        // One already broken or dead (we just came by): as it is, no blasts.
+        view.setBroken(f.broken, false);
+        view.onFootfall = (x, y, z, speed) => this.onFootfall(x, y, z, speed);
+        view.onHeadBlown = (x, y, z) => this.onHeadBlown(x, y, z);
+        view.onBackBlown = (x, y, z, nx, ny, nz) => this.onBackBlown(x, y, z, nx, ny, nz);
+        view.onStumpSpark = (x, y, z) => this.onStumpSpark(x, y, z);
+        this.scene.add(view.root);
+        v = { view, frame: f, dead: f.dead > 0 };
+        this.views.set(f.id, v);
+      }
+      v.frame = f;
+      const view = v.view;
+      view.charging = f.gun === 1;
+      view.dead = f.dead;
+      view.setBroken(f.broken);
+      if (f.dead > 0 && !v.dead) {
+        v.dead = true;
+        this.onDeath(view.position.x, view.position.y, view.position.z);
+      }
+      view.update(dt, f.x, f.z, f.look ? this.look.set(f.look.x, f.look.y, f.look.z) : null, now);
+    }
+    for (const [id, v] of this.views) {
+      if (seen.has(id)) continue;
+      v.view.dispose();
+      this.views.delete(id);
+    }
+  }
+
+  /** Warden `id` fires its cannon now: where its muzzle is (into `out`), or null if it isn't drawn. */
+  fire(id: number, now: number, out: THREE.Vector3): THREE.Vector3 | null {
+    const v = this.views.get(id);
+    if (!v) return null;
+    v.view.fire(now);
+    return v.view.muzzle(out);
+  }
+
+  /** The nearest live warden a shot from `o` along unit `d` meets within `max` m (src/rifle.ts). */
+  raycast(o: THREE.Vector3, d: THREE.Vector3, max: number): { warden: number; index: number; dist: number; normal: THREE.Vector3 } | null {
+    let best: { warden: number; index: number; dist: number; normal: THREE.Vector3 } | null = null;
+    for (const [id, v] of this.views) {
+      if (v.frame.dead > 0) continue;
+      const h = v.view.raycast(o, d, best ? best.dist : max);
+      if (h && (!best || h.dist < best.dist)) best = { warden: id, ...h };
+    }
+    return best;
+  }
+}
+

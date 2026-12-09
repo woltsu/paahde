@@ -275,7 +275,7 @@ export const EVENTS = {
   'piercer.charge': { sounds: ['piercer-charge'], gain: 0.005, route: 'direct', arg: 3, by: 'src/gunSound.ts piercerCharge' },
   'blaster.charge': { sounds: ['blaster-charge'], gain: 0.012, route: 'direct', arg: 2, by: 'src/gunSound.ts recharge' },
   // Bursts: something blowing up, lower and louder the bigger it is.
-  'weakPoint.break': { ...BURST, gain: 2, by: 'src/guardians.ts (a guardian\'s), src/bosses.ts (a boss\'s)' },
+  'weakPoint.break': { ...BURST, gain: 2, by: 'src/guardians.ts (a guardian\'s, a warden\'s head and back), src/bosses.ts (a boss\'s)' },
   'crawler.weakPoint.break': { ...BURST, gain: 2 * 0.4, by: 'src/guardians.ts' },
   'drone.crash': { ...BURST, gain: 2 * 0.5, by: 'src/guardians.ts' },
   'missile.blast': { ...BURST, gain: 2 * 0.7, pitch: 0.8, by: 'src/gunSound.ts explosion (missiles, the blaster\'s bolt)' },

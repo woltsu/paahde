@@ -32,6 +32,7 @@ import { TONE_CURVES, toneControl, type ToneCurve } from './post';
 import { summonLocalStorm } from './storm';
 import { clockText, timeControl } from './world/dayNight';
 import type { Net } from './net';
+import type { SummonWhat } from '../shared/protocol.ts';
 import { labAllowed, SNAPSHOT_ID_RE, TEST, TEST_WORLD } from '../shared/world.ts';
 import type { FlyCam } from './flyCam';
 
@@ -41,7 +42,7 @@ export class DebugMenu {
   private panel = document.createElement('div');
 
   /** `currentTod` reads the sky's present time of day (0..1) so the slider starts from it. */
-  constructor(currentTod: () => number, shareTod: (tod: number) => void, resetShared: () => void, summonStorm: (front?: boolean | 'gas' | 'vortex' | 'vortexVisit' | 'solarVisit' | 'towerVisit' | 'campusVisit' | 'towerFix') => void, giveGear: (tier: number) => void, hit: () => void, summonBot: (what: 'guardian' | 'drone' | 'jet' | 'crawlers' | 'harvester' | 'runner' | 'runnerArmed' | 'runnerWreck' | BossKind) => void,
+  constructor(currentTod: () => number, shareTod: (tod: number) => void, resetShared: () => void, summonStorm: (front?: boolean | 'gas' | 'vortex' | 'vortexVisit' | 'solarVisit' | 'towerVisit' | 'campusVisit' | 'towerFix') => void, giveGear: (tier: number) => void, hit: () => void, summonBot: (what: SummonWhat) => void,
     resetYard: (all: boolean) => void = () => {}, noHeat: (off: boolean) => void = () => {}, noWeather: (off: boolean) => void = () => {},
     fly: FlyCam, startFly: () => void, giveItem: (kind: string, n: number, tier: number) => void = () => {}, spawnBike: (working: boolean, quad: boolean) => void = () => {},
     goLevel: (key: string) => void = () => {}, net?: Net, audioBench?: { toggle(open?: boolean): void; onToggle?: (open: boolean) => void }) {
@@ -123,7 +124,9 @@ ${scenarios}<div id="dbgMain">
 <button id="dbgCrawlers" title="A pack of six crawlers 30 m off, coming for you (for everyone)">Crawlers</button>
 <button id="dbgRunner" title="A runner 45 m from you, hunting you (for everyone): it stalks, then charges and bites">Runner</button>
 <button id="dbgRunnerArmed" title="A runner with a rail gun on its back, 45 m from you, hunting you (for everyone): it keeps off and shoots">Runner (rifle)</button>
-<button id="dbgRunnerWreck" title="A runner's wreck 12 m from you, facing you (for everyone, no spoils): go near its head and it bites">Runner (wreck)</button></div>
+<button id="dbgRunnerWreck" title="A runner's wreck 12 m from you, facing you (for everyone, no spoils): go near its head and it bites">Runner (wreck)</button>
+<button id="dbgWarden" title="A warden 40 m from you, hunting you (for everyone): it keeps moving round you and shoots; its face, then its back">Warden</button>
+<button id="dbgWardenHeadless" title="A warden 40 m from you with its face already shot out (for everyone): headless, it fires blind">Warden (headless)</button></div>
 <div class="sub">Bosses</div>
 <div class="grid">${BOSS_KINDS.map((k) => `<button data-boss="${k}" title="The ${k} boss near you for ten minutes (for everyone)">${BOSSES[k].label}</button>`).join('')}</div></details>
 <details data-sec="weather"><summary>Weather</summary>
@@ -231,6 +234,8 @@ ${scenarios}<div id="dbgMain">
     p.querySelector('#dbgRunner')!.addEventListener('click', () => summonBot('runner'));
     p.querySelector('#dbgRunnerArmed')!.addEventListener('click', () => summonBot('runnerArmed'));
     p.querySelector('#dbgRunnerWreck')!.addEventListener('click', () => summonBot('runnerWreck'));
+    p.querySelector('#dbgWarden')!.addEventListener('click', () => summonBot('warden'));
+    p.querySelector('#dbgWardenHeadless')!.addEventListener('click', () => summonBot('wardenHeadless'));
     for (const b of p.querySelectorAll<HTMLElement>('[data-gear]')) b.addEventListener('click', () => giveGear(Number(b.dataset.gear)));
     p.querySelector('#dbgHit')!.addEventListener('click', hit);
     p.querySelector('#dbgBikeBroken')!.addEventListener('click', () => spawnBike(false, false));

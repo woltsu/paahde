@@ -3476,3 +3476,24 @@ runner into src/world/hitBoxes.ts for both. To see the game's own explosions and
 renders `?warden` through a pass with the `glow` and `hot` targets those materials write (src/post.ts): without them
 their shaders had no outputs and failed to compile ("structures must have at least one member").
 
+## Wardens hunt: server side, AI and fight (December 2026)
+
+The warden in the game (server/wardens.ts, docs/warden.md), built the way the runner's was: sent for someone out in the
+open, synced as 'bots' `w`, its bolts the guardians', hits checked against where clients drew it, loot through
+`ENEMIES.warden`. What it does with the free waist: it never stands to shoot. Its legs circle you on a ring 22–42 m out
+(runs, sideways walks, backing off when you close in) while the torso keeps the cannon on you, firing every 2.6 s.
+The server turns its torso the way clients draw it, so a weak point's place (in the torso's frame) can be checked.
+A second boss beaten lets them out (shared/worldState.ts), a step after the runners.
+
+Two things the first game test showed. A summoned one fired within a second of taking you on and a bolt kills, so
+there's now a first-shot grace (`FIRST_SHOT_MS`). And headless it was nearly as deadly as with a head: blind offsets
+of up to 7 m in any direction still put the bolt's 3 m burst on you whenever the offset lay along the line of fire, or
+low. Blind shots now go 4.5–9 m to the side across the line of fire and never low (`blindOffset`), so headless it only
+kills you if you walk into its fire. Tested: every headless shot passes further than a burst reaches.
+
+The economy sim met wardens from the first minute (it ignored the world-state gate for roaming enemies, the runner's
+too) and also counted them in the risk of every trip into the open: early on that made every trip look deadly and
+15% of worlds sat at home for ten hours. Roaming meets now name their stage (`Meet.stage`) and the sim honours it in
+both places; with it the runner too comes only after the first boss in the sim (first runner kill 69 → 198 min,
+deaths per world 0.6 → 0.2).
+

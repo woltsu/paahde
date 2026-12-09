@@ -72,6 +72,7 @@ import { jetImpact, type Jet } from '../shared/jets.ts';
 import { jetCrashList } from '../shared/jetcrash.ts';
 import { HarvesterServer, type Furrow, type HarvesterKill } from './harvesters.ts';
 import type { RunnerKill } from './runners.ts';
+import type { WardenKill } from './wardens.ts';
 import { BossServer, type BossKill, type BossOut } from './bosses.ts';
 import { type BotPlayer, GuardianServer, SEND_R as BOT_SEND_R, TICK_HZ as BOT_HZ, type Kill } from './guardians.ts';
 import { CrashServer } from './crash.ts';
@@ -147,6 +148,7 @@ const guardians = new GuardianServer();
 function applyWorldState() {
   const w = worldState(beaten);
   guardians.runners.out = w.runners;
+  guardians.wardens.out = w.wardens;
 }
 applyWorldState();
 const throws = new ThrowServer(guardians);
@@ -1133,6 +1135,10 @@ function onFire(p: Player, m: Extract<ClientMsg, { t: 'fire' }>) {
     const r = guardians.runners.shoot(by, m.ex, m.ey, m.ez, m.r, m.ri ?? -1, now, gun);
     if (r.kill) dropRunnerSpoils(r.kill);
     (hit = r.hit), (seen = !!r.seen);
+  } else if (m.w !== undefined) {
+    const r = guardians.wardens.shoot(by, m.ex, m.ey, m.ez, m.w, m.wi ?? -1, now, gun);
+    if (r.kill) dropWardenSpoils(r.kill);
+    (hit = r.hit), (seen = !!r.seen);
   } else if (m.n !== undefined) {
     const r = guardians.nests.shoot(m.ex, m.ey, m.ez, m.n, now, gun);
     if (r.kill) dropNestSpoils(r.kill);
@@ -1182,7 +1188,9 @@ function burst(by: BotPlayer, gun: Gun, m: Extract<ClientMsg, { t: 'fire' }>): b
   for (const k of cores.kills) dropHarvesterSpoils(k);
   const runs = guardians.runners.burst(by, ex, ey, ez, r, dmg, now, m.r ?? -1, m.ri ?? -1);
   for (const k of runs.kills) dropRunnerSpoils(k);
-  return walkers.hit || drones > 0 || jetsHurt > 0 || lings.n > 0 || cores.hit || runs.hit;
+  const wards = guardians.wardens.burst(by, ex, ey, ez, r, dmg, now, m.w ?? -1, m.wi ?? -1);
+  for (const k of wards.kills) dropWardenSpoils(k);
+  return walkers.hit || drones > 0 || jetsHurt > 0 || lings.n > 0 || cores.hit || runs.hit || wards.hit;
 }
 
 /** The jammer held on a jet or drone (shared/jammer.ts): with the jammer in hand and the target in the cone from the
@@ -1330,6 +1338,11 @@ function dropSpoils(k: Kill) {
 /** What a runner leaves where it fell (shared/enemies.ts runner). */
 function dropRunnerSpoils(k: RunnerKill) {
   for (const d of ENEMIES.runner.drops(Math.random, { armed: k.kind === 'armed' })) lay(k.x, k.z, d);
+}
+
+/** What a warden leaves where it fell (shared/enemies.ts warden). */
+function dropWardenSpoils(k: WardenKill) {
+  for (const d of ENEMIES.warden.drops(Math.random)) lay(k.x, k.z, d);
 }
 
 /** A runner's bite throws its victim along the way it was going (the nearest one charging them). */

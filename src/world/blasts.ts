@@ -90,6 +90,10 @@ export const BLASTS = {
   missile: blastSpec(6.5, { soot: 0.8, debris: 5 }),
   /** The hive carrier's bombs. */
   bomb: blastSpec(7.5, { soot: 0.75, debris: 6 }),
+  /** A warden's head blowing apart (src/world/warden.ts): small, hot, quick, little smoke. Its back's battery going:
+   *  bigger and dirtier. */
+  wardenHead: blastSpec(0.9, { ring: 0, sand: 0, scorch: 0, debris: 0, sparks: 50, soot: 0.35, shake: 0.25 }),
+  wardenBack: blastSpec(1.6, { ring: 0, sand: 0, scorch: 0, debris: 2, sparks: 70, soot: 0.7, shake: 0.4 }),
   /** A jet nosing into the sand, the harvester going up: huge, oily, burning long. */
   crash: blastSpec(13, { soot: 0.9, heat: 1.2, debris: 10, sand: 2 }),
 } satisfies Record<string, BlastSpec>;

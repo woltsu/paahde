@@ -38,6 +38,7 @@ import type { Drones } from './world/drones';
 import type { Jets } from './world/jets';
 import type { Harvesters } from './world/harvesters';
 import type { Runners } from './world/runner';
+import type { Wardens } from './world/warden';
 import type { Brood } from './world/brood';
 import { bossFx } from './bosses';
 import { MINION } from '../shared/bosses.ts';
@@ -206,6 +207,8 @@ export class Rifle {
   nest: Brood | null = null;
   /** The runners (src/guardians.ts), to shoot at. */
   runners: Runners | null = null;
+  /** The wardens (src/guardians.ts), to shoot at. */
+  wardens: Wardens | null = null;
   /** Plasma bolts in flight (the blaster's: shared/rifle.ts PLASMA_SPEED). Ours fly the bolt's path (plasmaAt) from the
    *  eye `o` along `d` and strike whatever they meet as drawn that frame; drawn from the muzzle (`off`: muzzle - eye,
    *  closing in over BOLT_MERGE s). Others' (`remote`) fly straight to where theirs landed ('zap'), then burst. */
@@ -514,11 +517,17 @@ export class Rifle {
     if (boss) dist = boss.dist;
     const runner = this.runners?.raycast(o, d, dist) ?? null;
     if (runner) dist = runner.dist;
-    const enemy = !!(runner || boss || nest || crawler || drone || jet || hit);
+    const warden = this.wardens?.raycast(o, d, dist) ?? null;
+    if (warden) dist = warden.dist;
+    const enemy = !!(warden || runner || boss || nest || crawler || drone || jet || hit);
     if (!ground && !enemy && !last) return false;
     _e.copy(o).addScaledVector(d, dist);
     const ear = this.view.camera.position;
-    if (runner) {
+    if (warden) {
+      // Its plate throws sparks; its face's glass or its back's vents burst.
+      zaps.burst(_e.x, _e.y, _e.z, warden.normal.x, warden.normal.y, warden.normal.z, warden.index >= 0 ? 14 : 10, warden.index >= 0 ? 1.2 : 1);
+      rifleSound.impact(warden.index >= 0 ? 'glass' : 'metal', _e, ear);
+    } else if (runner) {
       // Its plate throws sparks; a weak point (eyes, vents, the gun's core) bursts like glass.
       zaps.burst(_e.x, _e.y, _e.z, runner.normal.x, runner.normal.y, runner.normal.z, runner.index >= 0 ? 14 : 10, runner.index >= 0 ? 1.2 : 1);
       rifleSound.impact(runner.index >= 0 ? 'glass' : 'metal', _e, ear);
@@ -558,12 +567,12 @@ export class Rifle {
       const on = enemy ? 'enemy' : !ground ? 'air' : onFlat() || shelterSolid(_e.x, _e.y, _e.z) === true ? 'hard' : 'sand';
       this.heavyImpact(heavy, on, d, ear);
     }
-    const key = runner ? `r${runner.runner}` : boss ? `b${boss.boss}`: nest ? `n${nest.index}` : crawler ? `h${crawler.harvester}` : jet ? `j${jet.jet}` : drone ? `d${drone.drone}` : hit ? `g${hit.walker}` : null;
+    const key = warden ? `w${warden.warden}` : runner ? `r${runner.runner}` : boss ? `b${boss.boss}`: nest ? `n${nest.index}` : crawler ? `h${crawler.harvester}` : jet ? `j${jet.jet}` : drone ? `d${drone.drone}` : hit ? `g${hit.walker}` : null;
     if (key) {
       kills.hit(key);
       this.reticle.hit();
     }
-    this.net.fire(from.x, from.y, from.z, _e.x, _e.y, _e.z, runner ? { r: runner.runner, ri: runner.index } : boss ? { b: boss.boss, bi: boss.index } : nest ? { n: nest.index } : crawler ? { h: crawler.harvester, hi: crawler.index } : jet ? { j: jet.jet } : drone ? { d: drone.drone } : hit ? { g: hit.walker, i: hit.index } : undefined);
+    this.net.fire(from.x, from.y, from.z, _e.x, _e.y, _e.z, warden ? { w: warden.warden, wi: warden.index } : runner ? { r: runner.runner, ri: runner.index } : boss ? { b: boss.boss, bi: boss.index } : nest ? { n: nest.index } : crawler ? { h: crawler.harvester, hi: crawler.index } : jet ? { j: jet.jet } : drone ? { d: drone.drone } : hit ? { g: hit.walker, i: hit.index } : undefined);
     return true;
   }
 

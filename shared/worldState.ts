@@ -4,15 +4,18 @@
 //
 // Stages so far (any boss counts, for now):
 // - one boss beaten: runners come out (server/runners.ts sends them); before that there are none.
+// - two bosses beaten: wardens come out too (server/wardens.ts).
 import { beatenCount } from './bosses.ts';
 
 export type WorldState = {
   /** Runners are sent for players out in the open (server/runners.ts). The debug menu's summon works regardless. */
   runners: boolean;
+  /** Wardens are sent for players out in the open (server/wardens.ts). The debug menu's summon works regardless. */
+  wardens: boolean;
 };
 
 /** The world's state with the boss kinds in `beaten` killed. */
 export function worldState(beaten: number): WorldState {
   const n = beatenCount(beaten);
-  return { runners: n >= 1 };
+  return { runners: n >= 1, wardens: n >= 2 };
 }

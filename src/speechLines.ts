@@ -237,6 +237,7 @@ export const LINES: Line[] = [
   aggro('drone'),
   aggro('harvester'),
   aggro('runner'),
+  aggro('warden'),
 
   // Things that wanted us dead, and don't any more.
   killed('guardian', 10 * MIN),
@@ -245,6 +246,7 @@ export const LINES: Line[] = [
   killed('jet', 10 * MIN),
   killed('harvester', 10 * MIN),
   killed('runner', 10 * MIN),
+  killed('warden', 10 * MIN),
   killed('boss', MIN),
 
   // The first night out.

@@ -442,8 +442,11 @@ Everything built is shared, and anyone can take a building down.
   `fire`, `snap`, the death slump, the wreck's `lunge`, `raycast` hit boxes; `Prowl` moves one about for show), glue/sound in `src/guardians.ts`
   `updateRunners`; seen in the models lab (`models-lab.html?runner`, `src/models/runnerLab.ts`); docs/runner.md
 - `shared/warden.ts` — the warden: a humanoid hunting robot after Atlas (~2.4 m, ring-lamp head, a cannon for a right
-  forearm) whose torso turns freely on its waist, so it faces and aims any way while its legs walk another. Drawn only
-  so far (no server side): rig numbers shared with `tools/blender/warden.py` (-> `warden.glb`), speeds, turn rates;
+  forearm) whose torso turns freely on its waist, so it faces and aims any way while its legs walk another. Its AI is
+  `server/wardens.ts` (`WardenServer`, ticked by `server/guardians.ts`: sent once two bosses are beaten, hunts on the move
+  round you firing the guardians' bolts, headless it fires blind; hits checked against where it was drawn); synced as
+  'bots' `w`, drawn by `Wardens` from `wardensAt` (`src/world/botFrames.ts`), glue in `src/guardians.ts` `updateWardens`;
+  tests `tools/warden.test.mjs`. Rig numbers shared with `tools/blender/warden.py` (-> `warden.glb`), speeds, turn rates;
   `src/world/warden.ts` (`Warden`: biped gait with planted feet, pole-vector two-bone IK for legs and arms, the
   unwrapped waist yaw, head, cannon aim and recoil, death; weak points face and back (`WP_*`), `raycast` hit boxes via
   `src/world/hitBoxes.ts` (shared with the runner), the head blown apart into pieces leaving it headless and firing blind;

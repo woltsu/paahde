@@ -12,13 +12,10 @@
 // &headless: all of them headless from the start.
 import * as THREE from 'three/webgpu';
 import { loadWarden, Patrol, Warden, type Ground } from '../world/warden';
-import { blasts, blastSpec } from '../world/blasts';
+import { blasts, BLASTS } from '../world/blasts';
 import { zaps } from '../world/zaps';
 import { WARDEN_HP, WARDEN_RUN, WARDEN_WALK, WP_FACE, wardenDead } from '../../shared/warden.ts';
 
-/** Its head going: small, hot, quick, little smoke. Its back's battery going: bigger and dirtier. */
-const HEAD_BLAST = blastSpec(0.9, { ring: 0, sand: 0, scorch: 0, debris: 0, sparks: 50, soot: 0.35, shake: 0.25 });
-const BACK_BLAST = blastSpec(1.6, { ring: 0, sand: 0, scorch: 0, debris: 2, sparks: 70, soot: 0.7, shake: 0.4 });
 
 type Driver = (dt: number, now: number) => { x: number; z: number; look: boolean };
 
@@ -58,9 +55,9 @@ export async function wardenLab(scene: THREE.Scene, ground: Ground, mode: string
   const wardens = drivers.map(() => {
     const w = new Warden(ground);
     scene.add(w.root);
-    w.onHeadBlown = (x, y, z) => blasts.explode(x, y, z, 0, 1, 0, 'air', HEAD_BLAST);
+    w.onHeadBlown = (x, y, z) => blasts.explode(x, y, z, 0, 1, 0, 'air', BLASTS.wardenHead);
     w.onBackBlown = (x, y, z, nx, ny, nz) => {
-      blasts.explode(x + nx * 0.2, y, z + nz * 0.2, nx, ny, nz, 'air', BACK_BLAST);
+      blasts.explode(x + nx * 0.2, y, z + nz * 0.2, nx, ny, nz, 'air', BLASTS.wardenBack);
       zaps.burst(x, y, z, nx, ny, nz, 40, 1.5);
     };
     w.onStumpSpark = (x, y, z) => {

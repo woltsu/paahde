@@ -7,7 +7,8 @@
 import type { BossKind } from './bosses.ts';
 import type { LootLevel } from './crashsites.ts';
 import type { JetKind } from './jetbreak.ts';
-import { bossDrops, harvesterDrops, jetDrops, killDrops, runnerDrops, spiderlingDrops, type Drop, type Rand } from './lootRoll.ts';
+import type { WorldState } from './worldState.ts';
+import { bossDrops, harvesterDrops, jetDrops, killDrops, runnerDrops, spiderlingDrops, wardenDrops, type Drop, type Rand } from './lootRoll.ts';
 
 /** The best gun you carry, else the scrap mace (shared/mace.ts). */
 export type Weapon = 'none' | 'mace' | 'pistol' | 'rifle' | 'blaster' | 'piercer';
@@ -30,14 +31,15 @@ export type Fight = {
  *    the sites of those levels), only by night if `night`, back `backS` after you've left;
  *  - `roam`: comes to you about `perMin` times a minute while you're out `where`: `open` (past the start's keep-out round the origin),
  *    `guardianGround` (site level 2), `mudflat` (near a mud flat, shared/biomes.ts), `overhead` (anywhere outdoors);
- *    only by night if `night`; `hunt`: worth going there to wait for one;
+ *    only by night if `night`; `hunt`: worth going there to wait for one; `stage`: only once the world lets it out
+ *    (shared/worldState.ts, by the bosses beaten);
  *  - `farm`: at the solar farms (shared/solarfarms.ts) when you get there, all `n` of them one after another, back `backS`
  *    after you've left;
  *  - `call`: only when you call it (the bosses' receivers, shared/bosses.ts). */
 export type Meet =
   | { at: 'site'; levels: LootLevel[]; odds?: number; spread?: number; night?: boolean; backS?: number }
   | { at: 'farm'; backS?: number }
-  | { at: 'roam'; where: 'open' | 'guardianGround' | 'mudflat' | 'overhead'; perMin: number; night?: boolean; hunt?: boolean }
+  | { at: 'roam'; where: 'open' | 'guardianGround' | 'mudflat' | 'overhead'; perMin: number; night?: boolean; hunt?: boolean; stage?: keyof WorldState }
   | { at: 'call' };
 
 /** What a kill happened at: the jet's kind and whether it was jammed down whole (soft); a runner carrying its gun (armed). */
@@ -64,7 +66,7 @@ export type Enemy = {
  *  must find the weak points. */
 export const ARMOR = { thin: 0, plate: 10, heavy: 30 } as const;
 
-export type EnemyKind = 'crawler' | 'guardian' | 'drone' | 'jet' | 'harvester' | 'spiderling' | 'runner' | BossKind;
+export type EnemyKind = 'crawler' | 'guardian' | 'drone' | 'jet' | 'harvester' | 'spiderling' | 'runner' | 'warden' | BossKind;
 
 /** The mace is no better than bare hands but against crawlers, the one thing it can reach; the blaster (shared/rifle.ts
  *  BLASTER: a burst that breaks a weak point in one, a slow recharge, no scope) is the rifle unless said, and so is the
@@ -157,10 +159,23 @@ export const ENEMIES: Record<EnemyKind, Enemy> = {
   // shelter it loses you. Outrunning it isn't on (16 m/s).
   runner: {
     n: [1, 1],
-    meet: [{ at: 'roam', where: 'open', perMin: 1 / 8 }],
+    meet: [{ at: 'roam', where: 'open', perMin: 1 / 8, stage: 'runners' }],
     fight: { seconds: odds(40, 90, 60, 40, 40, 50), win: odds(0, 0.45, 0.8, 0, 0.85, 0.85), death: odds(0.45, 0.3, 0.15, 0.45, 0.12, 0.15), quality: 0.2 },
     drops: (rand, ctx) => runnerDrops(!!ctx?.armed, rand),
     mass: 1500,
+    armor: ARMOR.plate,
+  },
+  // Wardens (shared/warden.ts): once two bosses are beaten (shared/worldState.ts), one comes for someone out in the open
+  // desert every 6–12 min (server/wardens.ts), never more than one at once. A gunner that keeps on the move round you
+  // 22–42 m off, firing the guardians' bolts as it goes (sidestep them). Its face from the front (2 rifle hits) leaves it
+  // headless and firing blind; the vents on its back (3) kill it, so you have to get round it. Its plate is a walker's.
+  // Bare-handed you can only hide: indoors it loses you.
+  warden: {
+    n: [1, 1],
+    meet: [{ at: 'roam', where: 'open', perMin: 1 / 10, stage: 'wardens' }],
+    fight: { seconds: odds(40, 90, 60, 40, 40, 50), win: odds(0, 0.4, 0.75, 0, 0.8, 0.85), death: odds(0.4, 0.35, 0.18, 0.4, 0.15, 0.15), quality: 0.2 },
+    drops: (rand) => wardenDrops(rand),
+    mass: 400,
     armor: ARMOR.plate,
   },
   worm: boss('worm'),

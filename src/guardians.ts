@@ -6,7 +6,7 @@
 // drones (src/world/jets.ts) and their roar, and the harvesters (src/world/harvesters.ts): their rumble (a roar when
 // one charges), the ground trembling near one, the shots that land in their maws, their death.
 import * as THREE from 'three/webgpu';
-import { BOT_DELAY_MS, dronesAt, guardiansAt, runnersAt } from './world/botFrames';
+import { BOT_DELAY_MS, dronesAt, guardiansAt, runnersAt, wardensAt } from './world/botFrames';
 import { Drones } from './world/drones';
 import { Guardians, type Footfall } from './world/guardians';
 import { BLASTS, blasts } from './world/blasts';
@@ -32,6 +32,8 @@ import { zaps } from './world/zaps';
 import type { Net } from './net';
 import { claim } from './kills';
 import { Runners } from './world/runner';
+import { Wardens } from './world/warden';
+import { WARDEN_CHARGE_MS } from '../shared/warden.ts';
 import { GUN_CHARGE_MS as RUNNER_CHARGE_MS } from '../shared/runner.ts';
 import { heightAt } from '../shared/terrain.ts';
 
@@ -59,7 +61,7 @@ function perchAt(n: number[], o: number): Perch | null {
 
 
 /** What can turn on us, and what we can kill (the character's remarks: src/speechLines.ts). */
-export type Aggro = 'guardian' | 'crawler' | 'drone' | 'harvester' | 'runner';
+export type Aggro = 'guardian' | 'crawler' | 'drone' | 'harvester' | 'runner' | 'warden';
 export type Kill = Aggro | 'jet';
 
 export class GuardianFx {
@@ -76,6 +78,10 @@ export class GuardianFx {
   /** Runners hunting us, and ones charging their guns (as of the latest message). */
   private stalked = new Set<number>();
   private gunCharging = new Set<number>();
+  /** The wardens (shared/warden.ts, src/world/warden.ts); ones hunting us, and charging their cannons. */
+  readonly wardens: Wardens;
+  private wardenHunting = new Set<number>();
+  private wardenCharging = new Set<number>();
   /** Nest spiderlings awake within NEST_NEAR m of us. */
   private nested = false;
   private scene: THREE.Object3D;
@@ -140,6 +146,25 @@ export class GuardianFx {
       rifleSound.slam({ x, y, z }, this.ear, false);
       this.thump(x, y - 2, z, 0.8, 10, 3, 1.4);
     };
+    this.wardens = new Wardens(scene, heightAt);
+    // A warden's feet: a lighter thud than a runner's. Its head blown apart: a small hot blast and the break of a weak
+    // point; its stump spitting sparks and smoke; its back's battery going: a dirtier blast and a shower of sparks.
+    this.wardens.onFootfall = (x, y, z, speed) => guardianSound.footfall(x, y, z, 0.05 + 0.012 * Math.min(6, speed), this.ear);
+    this.wardens.onHeadBlown = (x, y, z) => {
+      blasts.explode(x, y, z, 0, 1, 0, 'air', BLASTS.wardenHead);
+      play('weakPoint.break', { x, y, z }, this.ear);
+    };
+    this.wardens.onStumpSpark = (x, y, z) => {
+      if (Math.hypot(x - this.ear.x, z - this.ear.z) > 150) return;
+      zaps.burst(x, y, z, 0, 1, 0, 4 + Math.floor(Math.random() * 8), 0.5);
+      if (Math.random() < 0.35) zaps.puff(x, y + 0.1, z, 0.35, 1.2);
+    };
+    this.wardens.onBackBlown = (x, y, z, nx, ny, nz) => {
+      blasts.explode(x + nx * 0.2, y, z + nz * 0.2, nx, ny, nz, 'air', BLASTS.wardenBack);
+      zaps.burst(x, y, z, nx, ny, nz, 40, 1.5);
+      play('weakPoint.break', { x, y, z }, this.ear);
+    };
+    this.wardens.onDeath = (x, y, z) => this.thump(x, y - 1.2, z, 0.4, 4, 2, 0.8);
     // A shot into a core: a heavy clang; one shot out: a burst of fire and sparks out of its maw.
     this.harvesters.onHit = (x, y, z) => guardianSound.footfall(x, y, z, 0.8, this.ear);
     this.harvesters.onCoreOut = (x, y, z, dx, dz) => {
@@ -324,6 +349,27 @@ export class GuardianFx {
     }
   }
 
+  /** The wardens: drawn; one starting to hunt us, its cannon's whine as it charges (heard as soon as we hear of it, as
+   *  the runners'). */
+  private updateWardens(net: Net, dt: number, t: number, focus: { x: number; z: number }) {
+    const ws = wardensAt(net.bots, t);
+    this.wardens.update(ws, dt, performance.now(), focus);
+    const was = this.wardenHunting.size > 0;
+    this.wardenHunting.clear();
+    for (const w of ws) {
+      if (!w.dead && w.hunt === 2) this.wardenHunting.add(w.id);
+      this.seen(`w${w.id}`, w.dead > 0, 'warden');
+    }
+    if (this.wardenHunting.size && !was) this.onAggro('warden');
+    for (const w of wardensAt(net.bots, net.serverTime())) {
+      if (w.gun === 1 && !this.wardenCharging.has(w.id) && Math.hypot(w.x - focus.x, w.z - focus.z) < 200) {
+        guardianSound.charge(w.x, heightAt(w.x, w.z) + 2, w.z, (WARDEN_CHARGE_MS - BOT_DELAY_MS) / 1000);
+      }
+      if (w.gun === 1) this.wardenCharging.add(w.id);
+      else this.wardenCharging.delete(w.id);
+    }
+  }
+
   /** Every frame, after the camera has been placed: draws them and shakes the camera. */
   update(net: Net, dt: number, camera: THREE.Camera, focus: { x: number; y: number; z: number }) {
     this.net = net;
@@ -339,7 +385,7 @@ export class GuardianFx {
       };
       net.onBolt = (m) => {
         if (m.t === 'shot') {
-          const muzzle = m.r !== undefined ? this.runners.fire(m.r, performance.now(), this.muzzle) : this.guardians.fire(m.g, this.muzzle);
+          const muzzle = m.w !== undefined ? this.wardens.fire(m.w, performance.now(), this.muzzle) : m.r !== undefined ? this.runners.fire(m.r, performance.now(), this.muzzle) : this.guardians.fire(m.g, this.muzzle);
           this.bolts.fire(m, muzzle);
           const at = muzzle ?? this.muzzle.set(m.x, m.y, m.z);
           rifleSound.cannon(at, this.ear);
@@ -420,6 +466,7 @@ export class GuardianFx {
     for (const id of this.hunted) if (!gs.some((g) => g.id === id)) this.hunted.delete(id);
     this.updateNest(net, dt, t, focus);
     this.updateRunners(net, dt, t, focus);
+    this.updateWardens(net, dt, t, focus);
     const spotted = ds.some((d) => d.lock === 2);
     if (spotted && !this.locked) {
       guardianSound.chirp();
@@ -431,7 +478,7 @@ export class GuardianFx {
     this.alive.clear();
     this.locked = spotted;
     const incoming = this.missiles.incoming(focus.x, focus.z, 30, net.serverTime()).length > 0;
-    this.combat = incoming || spotted || this.hunted.size > 0 || this.crawled.size > 0 || this.charged || this.nested || this.stalked.size > 0;
+    this.combat = incoming || spotted || this.hunted.size > 0 || this.crawled.size > 0 || this.charged || this.nested || this.stalked.size > 0 || this.wardenHunting.size > 0;
     if (this.shake > 0.001) {
       const s = this.shake;
       camera.position.x += (Math.random() - 0.5) * s;

@@ -1,9 +1,10 @@
-// Guardians, drones and runners between server updates ('bots', ~10 Hz, shared/guardians.ts): drawn BOT_DELAY_MS in the
+// Guardians, drones, runners and wardens between server updates ('bots', ~10 Hz, shared/guardians.ts): drawn BOT_DELAY_MS in the
 // past and interpolated between the two messages around that time, like remote players (src/net.ts). Past the latest
 // one (a network stall) they carry on as they were going for up to EXTRAP_MS, then stop and wait.
 import type { ServerMsg } from '../../shared/protocol.ts';
 import { BOT_DELAY_MS, CRAWLER, F_STRIDE, GUARDIAN, type Kind } from '../../shared/guardians.ts';
 import { RUNNER_STRIDE } from '../../shared/runner.ts';
+import { WARDEN_STRIDE } from '../../shared/warden.ts';
 
 type BotsMsg = Extract<ServerMsg, { t: 'bots' }>;
 
@@ -124,6 +125,34 @@ export function runnersAt(msgs: readonly BotsMsg[], time: number): RunnerFrame[]
       id: rb[j], armed: rb[j + 1] === 1, x: l(2), z: l(3), yaw: lerpAngle(p[k + 4], rb[j + 4], t), st: rb[j + 5], hunt: rb[j + 6],
       look: rb[j + 7] === 1 ? (both ? { x: l(8), y: l(9), z: l(10) } : { x: rb[j + 8], y: rb[j + 9], z: rb[j + 10] }) : null,
       gun: rb[j + 11], broken: rb[j + 12], dead: rb[j + 13], snap: rb[j + 14], lunge: rb[j + 15],
+    });
+  }
+  return out;
+}
+
+/** A warden as drawn (shared/warden.ts WARDEN_STRIDE): where, its hips' heading, what it's doing (W_*), whether it
+ *  hunts you (2) or someone else (1), what it aims at (look: null none), its gun (-1 idle, 0 aiming, 1 charging), weak
+ *  points broken, seconds dead (0 alive). */
+export type WardenFrame = {
+  id: number; x: number; z: number; yaw: number; st: number; hunt: number;
+  look: { x: number; y: number; z: number } | null; gun: number; broken: number; dead: number;
+};
+
+export function wardensAt(msgs: readonly BotsMsg[], time: number): WardenFrame[] {
+  const ab = around(msgs, time);
+  if (!ab) return [];
+  const [a, b, t] = ab, wb = b.w ?? [], wa = a.w ?? [];
+  const ia = index(wa, WARDEN_STRIDE), out: WardenFrame[] = [];
+  for (let j = 0; j < wb.length; j += WARDEN_STRIDE) {
+    const i = ia.get(wb[j]);
+    const p = i === undefined ? wb : wa, k = i === undefined ? j : i;
+    const l = (n: number) => p[k + n] + (wb[j + n] - p[k + n]) * t;
+    // The aim point only blends while it aims in both.
+    const both = p[k + 6] === 1 && wb[j + 6] === 1;
+    out.push({
+      id: wb[j], x: l(1), z: l(2), yaw: lerpAngle(p[k + 3], wb[j + 3], t), st: wb[j + 4], hunt: wb[j + 5],
+      look: wb[j + 6] === 1 ? (both ? { x: l(7), y: l(8), z: l(9) } : { x: wb[j + 7], y: wb[j + 8], z: wb[j + 9] }) : null,
+      gun: wb[j + 10], broken: wb[j + 11], dead: wb[j + 12],
     });
   }
   return out;

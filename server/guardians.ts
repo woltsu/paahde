@@ -10,6 +10,7 @@
 // solar farms (shared/solarfarms.ts) have no crawlers: their nests of spiderlings cling to the mirrors (server/nests.ts,
 // ticked from here, sent in 'bots' `n`).
 import { RunnerServer } from './runners.ts';
+import { WardenServer } from './wardens.ts';
 import { NestServer } from './nests.ts';
 import { ORIGIN } from '../shared/origin.ts';
 import type { Vortex } from '../shared/vortex.ts';
@@ -171,6 +172,8 @@ export class GuardianServer {
   readonly nests = new NestServer();
   /** The runners (server/runners.ts): their bites are this tick's `mauled`, their shots our bolts. */
   readonly runners = new RunnerServer();
+  /** The wardens (server/wardens.ts): their shots are our bolts. */
+  readonly wardens = new WardenServer();
   /** Debug menu packs: their made-up home (where they were summoned), gone like a site's once everyone has left it. */
   private summoned: CrashSite[] = [];
   private nextSummon = 1;
@@ -406,6 +409,11 @@ export class GuardianServer {
       const b: Bolt = { id: this.nextBolt++, x, y, z, dx, dy, dz, flown: 0, by: -r.id };
       this.bolts.push(b);
       events.push({ x, z, msg: { t: 'shot', id: b.id, g: -1, r: r.id, time: now, x: r2(x), y: r2(y), z: r2(z), dx: r3(dx), dy: r3(dy), dz: r3(dz) } });
+    });
+    this.wardens.tick(dt, now, players, this.storms, (w, x, y, z, dx, dy, dz) => {
+      const b: Bolt = { id: this.nextBolt++, x, y, z, dx, dy, dz, flown: 0, by: -1e6 - w.id };
+      this.bolts.push(b);
+      events.push({ x, z, msg: { t: 'shot', id: b.id, g: -1, w: w.id, time: now, x: r2(x), y: r2(y), z: r2(z), dx: r3(dx), dy: r3(dy), dz: r3(dz) } });
     });
     this.tickBolts(dt, exposed, shot, events);
     this.updatePosts();
@@ -794,6 +802,7 @@ export class GuardianServer {
     if (what === 'drone') return this.drones.summon(p, now);
     if (what === 'runner' || what === 'runnerArmed') return this.runners.summon(what === 'runner' ? 'plain' : 'armed', p, now);
     if (what === 'runnerWreck') return this.runners.summonWreck(p, now);
+    if (what === 'warden' || what === 'wardenHeadless') return this.wardens.summon(p, now, what === 'wardenHeadless');
     if (what === 'crawlers') {
       const home: CrashSite = { ...this.sites[0], id: -this.nextSummon++, x: p.x, z: p.z };
       this.summoned.push(home);
@@ -1075,8 +1084,8 @@ export class GuardianServer {
         o.kind === CRAWLER ? o.lunge : o.chargeAt >= 0 ? 1 : o.aiming ? 0 : -1,
         o.broken, o.deadAt < 0 ? 0 : Math.round((time - o.deadAt) / 100) / 10 + 0.01, cracked(o));
     }
-    const n = this.nests.msg(x, z), r = this.runners.msg(time, id, x, z);
-    return { t: 'bots', time, g, d: this.drones.msg(time, id, x, z), f, ...(n.length ? { n } : {}), ...(r.length ? { r } : {}) };
+    const n = this.nests.msg(x, z), r = this.runners.msg(time, id, x, z), w = this.wardens.msg(time, id, x, z);
+    return { t: 'bots', time, g, d: this.drones.msg(time, id, x, z), f, ...(n.length ? { n } : {}), ...(r.length ? { r } : {}), ...(w.length ? { w } : {}) };
   }
 
   // The drones, for server/world.ts.

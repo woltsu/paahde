@@ -859,6 +859,7 @@ const en = {
       drone: ["Shit, I'm in the light! Get out of it!", "It's got me in its beam. Out of the light, now!"],
       harvester: ["It's coming straight at me! Get out of its way!", "Oh shit, it's charging. Sideways, sideways!"],
       runner: ["Something's circling me. I can't outrun that.", "Oh hell, it's hunting me. Watch it, don't let it get close."],
+      warden: ["That thing's got a gun for an arm. Keep moving!", "It turns to follow me wherever it walks. I need to get behind it."],
     },
     /** Something we shot or jammed going down, by kind (every boss alike). */
     killed: {
@@ -868,6 +869,7 @@ const en = {
       jet: ['Got it! There might be something good in that wreck.', "Down it goes. Whatever's left is mine."],
       harvester: ["It's dead. I think. Let's see what it ate.", "That's it stopped. Time to see what's inside."],
       runner: ["Stay down. Please stay down.", "That's one less thing hunting me out here."],
+      warden: ["Even without a head it wouldn't quit. Now it has.", "Down. That's one less gun out here."],
       boss: ["Is it dead? It's dead. I can't believe that worked.", "That's one monster I won't see again."],
     },
     night: "Finally, it's cooling down.",

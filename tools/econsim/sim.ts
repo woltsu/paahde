@@ -5,7 +5,8 @@
 // tools/econsim/costs.ts. Deterministic for a world and a seed.
 import { BUNKER, HOME, ORIGIN, SPAWN } from './home.ts';
 import { biome } from '../../shared/biomes.ts';
-import { BOSS_KINDS, BOSS_LIVES, RECEIVERS, type BossKind } from '../../shared/bosses.ts';
+import { BOSS_KINDS, BOSS_LIVES, bossBit, RECEIVERS, type BossKind } from '../../shared/bosses.ts';
+import { worldState } from '../../shared/worldState.ts';
 import { ENEMIES, fightOdds, type EnemyKind, type Meet, type Weapon } from '../../shared/enemies.ts';
 import * as crafting from '../../shared/crafting.ts';
 import { RECIPES, type Ingredient, type Recipe } from '../../shared/crafting.ts';
@@ -482,10 +483,15 @@ export class Sim {
     if (this.fighting || this.lives <= 0) return;
     const deaths = this.out.deaths;
     for (const { kind, m } of ROAMING) {
-      if (!this.roamsHere(m.where) || (m.night && !this.night()) || this.fightRand() >= 1 - Math.exp(-m.perMin * min)) continue;
+      if (!this.isOut(m) || !this.roamsHere(m.where) || (m.night && !this.night()) || this.fightRand() >= 1 - Math.exp(-m.perMin * min)) continue;
       this.fight(kind);
       if (this.out.deaths !== deaths) return;
     }
+  }
+
+  /** Is this roaming meet's kind out yet (shared/worldState.ts, by the bosses beaten), as the server sends them? */
+  private isOut(m: Extract<Meet, { at: 'roam' }>): boolean {
+    return !m.stage || worldState([...this.beaten].reduce((a, k) => a | bossBit(k), 0))[m.stage];
   }
 
   /** Is (x, z) (default: here) ground where `where` roams? */
@@ -637,7 +643,7 @@ export class Sim {
     };
     let r = 0;
     for (const [kind, odds] of this.arrival(p)) r += odds * (AT_FARM.has(kind) ? loseAll(kind) : lose(kind));
-    for (const { kind, m } of ROAMING) if (this.roamsHere(m.where, p.x, p.z) && (!m.night || this.night())) r += (1 - Math.exp(-m.perMin * 4)) * lose(kind);
+    for (const { kind, m } of ROAMING) if (this.isOut(m) && this.roamsHere(m.where, p.x, p.z) && (!m.night || this.night())) r += (1 - Math.exp(-m.perMin * 4)) * lose(kind);
     if (p.hunt) r += lose(p.hunt);
     return r * (this.carried('shield') ? 0.5 : 1);
   }

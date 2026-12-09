@@ -25,7 +25,7 @@ import { setWellsOn } from '../shared/wells.ts';
 import { buildingId, cargoId, grows, vehicleId } from '../shared/boxes.ts';
 import { NO_PULL, spawnState, step, type PlayerState } from '../shared/sim.ts';
 import { level } from '../shared/levels.ts';
-import type { BenchJob, ClientMsg, DeathCause, Hands, Obituary, ServerMsg } from '../shared/protocol.ts';
+import type { BenchJob, ClientMsg, DeathCause, Hands, Obituary, ServerMsg, SummonWhat } from '../shared/protocol.ts';
 import { PROTOCOL_VERSION } from '../shared/protocol.ts';
 import { decodeChunk, MAX_PENDING_INPUTS, unpackPlayerPose, type PlayerAppearance, type RemotePlayerSnap } from '../shared/network.ts';
 import { heal, pitchFromQ } from '../shared/dig.ts';
@@ -505,7 +505,7 @@ export class Net {
     this.send({ t: 'jam', kind, id, x, y, z, dx, dy, dz });
   }
 
-  fire(x: number, y: number, z: number, ex: number, ey: number, ez: number, hit?: { g: number; i: number } | { d: number } | { j: number } | { h: number; hi: number } | { b: number; bi: number } | { n: number } | { r: number; ri: number }) {
+  fire(x: number, y: number, z: number, ex: number, ey: number, ez: number, hit?: { g: number; i: number } | { d: number } | { j: number } | { h: number; hi: number } | { b: number; bi: number } | { n: number } | { r: number; ri: number } | { w: number; wi: number }) {
     const r = (n: number) => Math.round(n * 100) / 100;
     this.shotAt.set(this.id, performance.now());
     this.send({ t: 'fire', x: r(x), y: r(y), z: r(z), ex: r(ex), ey: r(ey), ez: r(ez), ...hit });
@@ -680,7 +680,7 @@ export class Net {
   }
 
   /** Debug menu: the nearest guardian, or a drone, brought to us (shared/guardians.ts). */
-  summonBot(what: 'guardian' | 'drone' | 'jet' | 'crawlers' | 'harvester' | 'runner' | 'runnerArmed' | 'runnerWreck' | BossKind) {
+  summonBot(what: SummonWhat) {
     this.send({ t: 'summon', what });
   }
 
