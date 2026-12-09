@@ -869,7 +869,7 @@ const en = {
       jet: ['Got it! There might be something good in that wreck.', "Down it goes. Whatever's left is mine."],
       harvester: ["It's dead. I think. Let's see what it ate.", "That's it stopped. Time to see what's inside."],
       runner: ["Stay down. Please stay down.", "That's one less thing hunting me out here."],
-      warden: ["Even without a head it wouldn't quit. Now it has.", "Down. That's one less gun out here."],
+      warden: ["Even without a head it wouldn't quit. Now it has.", "Down. Back to sleep for good."],
       boss: ["Is it dead? It's dead. I can't believe that worked.", "That's one monster I won't see again."],
     },
     night: "Finally, it's cooling down.",

@@ -23,7 +23,7 @@ import type { ChunkData, PlayerAppearance, PlayerPose } from './network.ts';
 export type SummonWhat = 'guardian' | 'drone' | 'jet' | 'crawlers' | 'harvester' | 'runner' | 'runnerArmed' | 'runnerWreck' | 'warden' | 'wardenHeadless' | BossKind;
 
 /** Wire/schema compatibility, independent of the build SHA. Bump when old clients cannot safely play. */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 export type ClientMsg =
   // First message after connecting. browserId is a random UUID kept in localStorage.
@@ -396,7 +396,8 @@ export type ServerMsg =
   // planted it (y its sole), or is swinging it to with `left` s to go (0 planted). Planted feet block players.
   // n: the solar farms' nests' spiderlings near you (shared/nest.ts NEST_STRIDE: id, x, z, yaw, state, since, perch).
   // r: the runners near you (shared/runner.ts RUNNER_STRIDE). w: the wardens near you (shared/warden.ts WARDEN_STRIDE).
-  | { t: 'bots'; time: number; g: number[]; d: number[]; f?: number[]; n?: number[]; r?: number[]; w?: number[] }
+  // lv: the level they're all in (absent: the desert); in a level other than the desert only its wardens are sent.
+  | { t: 'bots'; time: number; g: number[]; d: number[]; f?: number[]; n?: number[]; r?: number[]; w?: number[]; lv?: number }
   // Guardian `g` (or, with `r`, runner r's rail gun, with `w`, warden w's cannon; g -1) fired laser bolt `id` from (x, y, z) along unit (dx, dy, dz) at server time `time`; it flies at
   // BOLT_SPEED (shared/guardians.ts) until it bursts ('boom': on the ground, a player, or out of range).
   | { t: 'shot'; id: number; g: number; r?: number; w?: number; time: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }

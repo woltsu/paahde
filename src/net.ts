@@ -949,6 +949,8 @@ export class Net {
       return;
     }
     if (msg.t === 'bots') {
+      // From another level than the last ones (we moved): nothing to blend them with.
+      if ((msg.lv ?? 0) !== (this.bots.at(-1)?.lv ?? 0)) this.bots.length = 0;
       this.bots.push(msg);
       if (this.bots.length > 12) this.bots.shift();
       const f = msg.f ?? [], posts: number[] = [];

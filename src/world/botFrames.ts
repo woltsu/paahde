@@ -132,10 +132,10 @@ export function runnersAt(msgs: readonly BotsMsg[], time: number): RunnerFrame[]
 
 /** A warden as drawn (shared/warden.ts WARDEN_STRIDE): where, its hips' heading, what it's doing (W_*), whether it
  *  hunts you (2) or someone else (1), what it aims at (look: null none), its gun (-1 idle, 0 aiming, 1 charging), weak
- *  points broken, seconds dead (0 alive). */
+ *  points broken, seconds dead (0 alive), how far curled up in its storage form (0 standing .. 1). */
 export type WardenFrame = {
   id: number; x: number; z: number; yaw: number; st: number; hunt: number;
-  look: { x: number; y: number; z: number } | null; gun: number; broken: number; dead: number;
+  look: { x: number; y: number; z: number } | null; gun: number; broken: number; dead: number; fold: number;
 };
 
 export function wardensAt(msgs: readonly BotsMsg[], time: number): WardenFrame[] {
@@ -152,7 +152,7 @@ export function wardensAt(msgs: readonly BotsMsg[], time: number): WardenFrame[]
     out.push({
       id: wb[j], x: l(1), z: l(2), yaw: lerpAngle(p[k + 3], wb[j + 3], t), st: wb[j + 4], hunt: wb[j + 5],
       look: wb[j + 6] === 1 ? (both ? { x: l(7), y: l(8), z: l(9) } : { x: wb[j + 7], y: wb[j + 8], z: wb[j + 9] }) : null,
-      gun: wb[j + 10], broken: wb[j + 11], dead: wb[j + 12],
+      gun: wb[j + 10], broken: wb[j + 11], dead: wb[j + 12], fold: l(13),
     });
   }
   return out;

@@ -10,7 +10,7 @@ import { collideOutdoor } from './capsules.ts';
 import { collideShelter, sandHidden, shelterCeiling } from './shelters.ts';
 import { collideSolar, solarCeiling } from './solarfarms.ts';
 import { collideTowers, towerGround, towerLadder, type Ladder } from './towers.ts';
-import { campusCeiling, campusGround, collideCampus } from './campus.ts';
+import { campusCeiling, campusGround, campusWardens, collideCampus } from './campus.ts';
 import { collideCrash } from './crashsites.ts';
 import { collideMachines } from './machineBoxes.ts';
 import { collideJetWrecks } from './jetcrash.ts';
@@ -91,6 +91,9 @@ export type Level = {
   /** A player's gates after a tick here (shared/sim.ts step): what moves on its own once the server has set it going (the
    *  beginning's cleaning cart counts its ticks in them), so it is a function of state and predicted like the rest. */
   tick?: (gates: number) => number;
+  /** Where wardens lie curled up at their posts (shared/warden.ts, server/wardens.ts): spots in its frame, facing the way
+   *  they'd wake to (computed on first use). Absent: none sleep here. */
+  wardens?: () => readonly LevelPoint[];
   /** A spinning station's spin (rad/s, signed: < 0 turns the deck towards -z), whose gravity is the level's -y (shared/ring.ts,
    *  docs/levels/ring.md): step() adds Coriolis in the air. Absent: none. */
   spin?: number;
@@ -134,6 +137,8 @@ export const desertLevel: Level = {
   bounds: null,
   spawns: [],
   doors: () => entranceDoors(),
+  // In the campus's halls (its atrium, walkways, rooms): the desert's only indoors.
+  wardens: campusWardens,
   indoors: false,
   climate: null,
   weather: true,

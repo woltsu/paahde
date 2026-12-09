@@ -331,6 +331,16 @@ every material follows the light whenever it was compiled; `tools/pooled-light.t
 materials are no longer needed but harmless. Any uniform a light node or a shared material changes at run time
 belongs in a shared group (`renderGroup`/`frameGroup`) for the same reason.
 
+## Wardens indoors (December 2026, docs/warden.md)
+
+- **`wardens`** (optional): where wardens lie curled up in a level (spots in its frame, computed on first use): the
+  datacenter's two, and the desert's the campus's halls (shared/campus.ts `campusWardens`). They're the one enemy that
+  goes where `enemies` is false: server/world.ts ticks them with everyone outside a private level (a private level's
+  frame is every copy's, so none there, not even summoned), and in a level of its own sends each player a 'bots' with
+  only its wardens (`lv`). Their bolts fly in their level (`Bolt.level`: its solids stop them, only who is there is hit,
+  no craters), and a shot at a warden is the one target a shot in such a level may claim (`onFire`). Its spoils go to
+  the killer's bag there while `things` is false.
+
 ## Building with boxes: z-fighting, hangers, bakes (October 2026)
 
 **Z-fighting**: two faces in one plane, facing the same way, flicker (the depth buffer can't order them; it shows as

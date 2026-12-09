@@ -1,7 +1,11 @@
-// The warden: a humanoid hunting robot after Boston Dynamics' electric Atlas (a lean, smooth-shelled biped, a round
+// The warden: a humanoid guard robot after Boston Dynamics' electric Atlas (a lean, smooth-shelled biped, a round
 // ring-lamp head on a thin neck), ~2.4 m tall, its right forearm a heavy cannon. Its upper body turns freely on its
 // waist, all the way round and on, so it faces and shoots any way while its legs walk another: it can run from you
 // with its chest turned to you, or spin round on its hips to face you without breaking its stride.
+//
+// Indoors only: it lies curled up in its storage form at its post (a level's `wardens`: the datacenter's hall, the
+// campus's halls) until someone comes near, unfolds, hunts them through the rooms, and once it has lost them walks back
+// and curls up again.
 //
 // Weak points: its face (shot out, the head blows apart and it goes on headless, firing blind) and the vents on its back
 // (dead). Server side and AI server/wardens.ts; model tools/blender/warden.py -> public/models/warden.glb; rig, gait and
@@ -48,6 +52,21 @@ export const WARDEN_POINTS: readonly { x: number; y: number; z: number }[] = [
   { x: 0, y: 0.5, z: -0.27 },
 ];
 export const WARDEN_WAIST_Y = WARDEN.standY + WARDEN.waist[1];
+/** The same in its storage form (folded all the way, WARDEN_FOLD 1), but from its ground (not its waist): curled up, its
+ *  face is low over its knees, looking down, and its back's vents face up and back. Measured on the drawn pose
+ *  (src/world/warden.ts, models-lab.html?warden=sleep). */
+export const WARDEN_POINTS_FOLDED: readonly { x: number; y: number; z: number }[] = [
+  { x: 0, y: 0.87, z: 0.87 },
+  { x: 0, y: 1.13, z: 0.39 },
+];
+/** Weak point i (as above) folded `fold` (0 standing .. 1 curled up), from its ground in the torso's frame, into `out`. */
+export function wardenPoint(i: number, fold: number, out: { x: number; y: number; z: number }) {
+  const a = WARDEN_POINTS[i], b = WARDEN_POINTS_FOLDED[i];
+  out.x = a.x + (b.x - a.x) * fold;
+  out.y = WARDEN_WAIST_Y + a.y + (b.y - WARDEN_WAIST_Y - a.y) * fold;
+  out.z = a.z + (b.z - a.z) * fold;
+  return out;
+}
 /** Its head's height over the ground (it sees from there), and its right shoulder (the cannon's) in the torso's frame. */
 export const WARDEN_EYE_Y = WARDEN_WAIST_Y + WARDEN.neck[1] + 0.17;
 export const WARDEN_GUN_SHOULDER = [-WARDEN.shoulder[0], WARDEN.shoulder[1], WARDEN.shoulder[2]] as const;
@@ -66,14 +85,17 @@ export function blindOffset(random: () => number, dx: number, dz: number, out: {
   return out;
 }
 
-// --- Hunting (server/wardens.ts) ---
+// --- Its post and its hunt (server/wardens.ts) ---
 
 /** Its cannon: charged GUN_CHARGE_MS before each shot (clients whine as it does), a shot every GUN_FIRE_MS at most. It
  *  fires on the move: the torso keeps the cannon on you whichever way its legs go. */
 export const WARDEN_CHARGE_MS = 900, WARDEN_FIRE_MS = 2600;
-/** What it's doing ('bots' `w` st): coming to where it was sent; hunting; leaving; dead. */
-export const W_ROAM = 0, W_HUNT = 1, W_LEAVE = 2, W_DEAD = 3;
+/** What it's doing ('bots' `w` st): curled up asleep at its post; unfolding (woken); hunting; walking back to its post
+ *  to curl up again; dead. */
+export const W_SLEEP = 0, W_HUNT = 1, W_HOME = 2, W_DEAD = 3, W_WAKE = 4;
+/** How long (ms) it takes to unfold and stand once woken (it can't walk or fire meanwhile), and to curl up again. */
+export const WARDEN_WAKE_MS = 1600, WARDEN_FOLD_MS = 2400;
 /** 'bots' `w`, per warden: id, x, z, yaw (its hips' heading), st (W_*), hunt (0 nobody, 1 someone else, 2 you), look
  *  (0/1) and the point it aims at (x, y, z; headless, a blind one), gun (-1 idle, 0 aiming, 1 charging), broken (bit
- *  mask by WP_*), dead (0 alive, else seconds since). */
-export const WARDEN_STRIDE = 13;
+ *  mask by WP_*), dead (0 alive, else seconds since), fold (0 standing .. 1 curled up in its storage form). */
+export const WARDEN_STRIDE = 14;

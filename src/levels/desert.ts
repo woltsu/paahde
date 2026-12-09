@@ -137,7 +137,7 @@ export class DesertStage implements Stage {
     await slice();
     d.wrecks = new Wrecks(root);
     await slice();
-    d.guardianFx = new GuardianFx(root);
+    d.guardianFx = new GuardianFx(root, scene);
     await slice();
     d.bossFx = new BossFx(root, (...a) => d.guardianFx.thump(...a), (s) => d.guardianFx.jolt(s));
     await slice();

@@ -83,6 +83,12 @@ const SETTLE = 0.12, SETTLE_YAW = 0.35;
 const FIRE_S = 2.2, RECOIL_BACK = 0.04, RECOIL_HOME = 0.45;
 /** The ring lamp: calm, and hunting. */
 const LAMP_CALM = new THREE.Color(0xcfe9ff), LAMP_HOT = new THREE.Color(0xff3218);
+/** Its storage form (`fold` 1): the pelvis's centre this high over the ground (squatting on its heels), the pelvis and
+ *  the chest pitched forward (rad: the chest folded down over the knees), the head tucked down (rad), the wrists (in
+ *  the torso's frame, from the waist; ± across) wrapped in by its knees. shared/warden.ts WARDEN_POINTS_FOLDED is where
+ *  its weak points end up. */
+const FOLD_Y = 0.6, FOLD_HIPS = 0.45, FOLD_CHEST = 1.1, FOLD_HEAD = 0.85;
+const FOLD_HAND = [0.2, 0.12, 0.42] as const;
 
 /** Hit boxes (metres, each part's frame; src/world/hitBoxes.ts), weak points by WP_* (shared/warden.ts). The torso
  *  and its back pack's vents (only from behind: the pack stands proud of the armour). */
@@ -201,6 +207,10 @@ export class Warden {
   private chargeLevel = 0;
   /** Seconds since it died (0 alive): its knees give, it slumps forward, its lamp goes out. */
   dead = 0;
+  /** How far curled up in its storage form (0 standing .. 1): squatting on its heels, its chest folded down over its
+   *  knees, arms wrapped in, head tucked, its lamp down to a slow standby glow. Unfolding (waking), its lamp comes on and
+   *  its head comes up first, then it rises; it neither walks nor aims while curled. */
+  fold = 0;
   /** A foot came down at (x, y, z), the body going `speed` m/s. */
   onFootfall: ((x: number, y: number, z: number, speed: number) => void) | null = null;
   /** Its head blew apart at (x, y, z) (its face shot out). */
@@ -271,6 +281,14 @@ export class Warden {
     }
   }
 
+  /** How curled its body is (it rises over the last of unfolding), and its head (tucked till first in waking). */
+  private get curl(): number {
+    return smooth(0, 0.85, this.fold);
+  }
+  private get tuck(): number {
+    return smooth(0.55, 1, this.fold);
+  }
+
   /** The pelvis's centre (world), as last drawn. */
   get position(): THREE.Vector3 {
     return this.pelvis.position;
@@ -292,7 +310,7 @@ export class Warden {
       leg.pitch = 0;
       leg.s = -1;
     });
-    this.y = this.ground(x, z) + WARDEN.standY;
+    this.y = this.ground(x, z) + lerp(WARDEN.standY, FOLD_Y, this.curl);
     this.placed = true;
   }
 
@@ -320,7 +338,7 @@ export class Warden {
     const speed = Math.hypot(this.vx, this.vz);
     this.accel = ease(this.accel, (speed - speed0) / dt, 6, dt);
     this.run = smooth(WARDEN_WALK * 1.4, WARDEN_WALK * 2.4, speed);
-    if (this.dead <= 0) {
+    if (this.dead <= 0 && this.curl < 0.5) {
       // The hips turn to where it's going (not where it looks: that's the torso's business).
       if (speed > 0.4) {
         const turn = WARDEN_HIPS_TURN * lerp(1, 0.6, this.run) * dt;
@@ -510,25 +528,29 @@ export class Warden {
     const sway = 0.035 * Math.cos(mid) * moving * (1 - run);
     const roll = 0.05 * Math.cos(mid) * moving * (1 - 0.5 * run);
     const twist = -0.12 * Math.cos(ph) * moving;
-    const fall = smooth(0, 0.8, this.dead);
-    this.y = ease(this.y, lerp(under + W.standY - crouch, under + 0.42, fall), this.dead > 0 ? 5 : 12, dt);
+    const fall = smooth(0, 0.8, this.dead), curl = this.curl;
+    const stand = lerp(under + W.standY - crouch, under + FOLD_Y, curl);
+    this.y = ease(this.y, lerp(stand, under + 0.42, fall), this.dead > 0 ? 5 : 12, dt);
     const c = Math.cos(this.hipYaw), s = Math.sin(this.hipYaw);
     this.pelvis.position.set(this.x + sway * c, this.y + bob, this.z - sway * s);
-    this.pelvis.rotation.set(0.03 + 0.03 * run + 0.35 * fall, this.hipYaw + twist, roll);
+    this.pelvis.rotation.set(0.03 + 0.03 * run + 0.35 * fall + FOLD_HIPS * curl * (1 - fall), this.hipYaw + twist, roll);
     this.pelvis.updateWorldMatrix(true, false);
     this.pelvis.getWorldQuaternion(_qp);
     _qi.copy(_qp).invert();
 
     this.legsIk();
     const want = this.facing(dt, speed, look, k);
-    this.turnTorso(dt, want, fall);
+    this.turnTorso(dt, want, fall, curl);
     this.torso.updateWorldMatrix(true, false);
     this.head(dt, look, k, fall);
     this.armsIk(dt, look, moving, k);
 
-    // The lamp: pulsing, red as it hunts or aims; out when dead.
+    // The lamp: pulsing, red as it hunts or aims; out when dead. Curled up, a slow standby breath; coming on as it
+    // wakes, with a stutter.
     const hot = Math.max(this.alert, this.raise);
-    const pulse = (0.8 + 0.2 * Math.sin(now / 210 + this.seed)) * (1 - smooth(0, 1.2, this.dead));
+    const on = 1 - smooth(0.6, 0.92, this.fold), waking = on > 0 && on < 1 ? (Math.sin(now / 23 + this.seed) > -0.2 ? 1 : 0.2) : 1;
+    const standby = 0.08 * (0.55 + 0.45 * Math.sin(now / 1300 + this.seed));
+    const pulse = lerp(standby, (0.8 + 0.2 * Math.sin(now / 210 + this.seed)) * waking, on) * (1 - smooth(0, 1.2, this.dead));
     for (const e of this.lamp) {
       e.emissive.copy(LAMP_CALM).lerp(LAMP_HOT, hot);
       e.color.copy(e.emissive);
@@ -552,6 +574,13 @@ export class Warden {
   }
 
   private facingWant(speed: number, look: THREE.Vector3 | null, k: number): number {
+    if (this.curl > 0.5 && !look) {
+      // Curled up: square over its hips, still.
+      this.spin = 0;
+      this.spinAt = k + 4 + Math.random() * 6;
+      this.scanYaw = this.scanPitch = 0;
+      return this.torsoYaw + wrap(this.hipYaw - this.torsoYaw);
+    }
     if (look) {
       this.spin = 0;
       this.spinAt = k + 4 + Math.random() * 6;
@@ -575,7 +604,7 @@ export class Warden {
   }
 
   /** The torso: turned on the waist toward `want` (or spinning), held upright in the world, leaning into its run. */
-  private turnTorso(dt: number, want: number, fall: number) {
+  private turnTorso(dt: number, want: number, fall: number, curl: number) {
     if (this.spin !== 0) {
       // A full turn: up to speed and down again.
       const done = 2 * Math.PI - Math.abs(this.spin);
@@ -591,19 +620,31 @@ export class Warden {
     // Leaning into its run and its speeding up, along its path, whichever way the torso faces.
     const lean = 0.07 * this.run + clamp(this.accel * 0.02, -0.08, 0.08);
     const vy = Math.atan2(this.vx, this.vz), ly = this.torsoYaw;
-    const pitch = lean * Math.cos(vy - ly) + 0.55 * fall;
+    const pitch = lean * Math.cos(vy - ly) + 0.55 * fall + FOLD_CHEST * curl * (1 - fall);
     const roll = lean * Math.sin(vy - ly);
     _q.setFromEuler(_eu.set(pitch, this.torsoYaw, roll, 'YXZ'));
     this.torso.quaternion.copy(_qi).multiply(_q);
+  }
+
+  /** Where `look` is from the neck, turned (rad) from the torso's front. */
+  private lookYaw(look: THREE.Vector3): number {
+    _v.copy(look);
+    this.torso.worldToLocal(_v).sub(_w.set(...WARDEN.neck));
+    return Math.atan2(_v.x, _v.z);
   }
 
   /** The head: on what it looks at, else darting about; leading the torso, within its neck's turn. */
   private head(dt: number, look: THREE.Vector3 | null, k: number, fall: number) {
     if (this.headless) return;
     let hy: number, hp: number;
+    const tuck = this.tuck;
     if (this.dead > 0) {
       hy = this.headYaw;
       hp = 0.6 * fall;
+    } else if (tuck > 0) {
+      // Tucked down on its chest (lifting first as it wakes, to what woke it).
+      hy = look ? clamp(this.lookYaw(look), -1.2, 1.2) * (1 - tuck) : 0;
+      hp = lerp(look ? -0.2 : this.scanPitch, FOLD_HEAD, tuck);
     } else if (look) {
       _v.copy(look);
       this.torso.worldToLocal(_v).sub(_w.set(...WARDEN.neck));
@@ -614,7 +655,7 @@ export class Warden {
       hp = this.scanPitch + 0.1 * Math.sin(k * 0.7 + this.seed);
     }
     hy = clamp(hy, -1.2, 1.2);
-    hp = clamp(hp, -0.6, 0.6);
+    hp = clamp(hp, -0.6, Math.max(0.6, FOLD_HEAD * tuck));
     // Snappy, as a machine's: a quick move and a stop, no drift.
     const rate = this.dead > 0 ? 4 : 16;
     this.headYaw = ease(this.headYaw, hy, rate, dt);
@@ -655,7 +696,8 @@ export class Warden {
   /** The arms, in the torso's frame. */
   private armsIk(dt: number, look: THREE.Vector3 | null, moving: number, k: number) {
     const W = WARDEN, run = this.run;
-    this.raise = ease(this.raise, look ? 1 : 0, look ? 4 : 2.5, dt);
+    const curl = this.curl;
+    this.raise = ease(this.raise, look && curl < 0.3 ? 1 : 0, look && curl < 0.3 ? 4 : 2.5, dt);
     // Swinging against the legs: the left arm forward as the right leg is (swung the other way when it faces back).
     const swing = Math.cos(2 * Math.PI * frac(this.t)) * moving * Math.cos(this.waist);
     let lookLocal: THREE.Vector3 | null = null;
@@ -683,7 +725,9 @@ export class Warden {
       _v.set(sd * 0.03, -0.36, 0.17 + 0.25 * fwd);
       _a.lerp(_v, run).add(_h);
       if (this.dead > 0) _a.set(sd * 0.09, -0.72, 0.08).add(_h);
-      _p.set(sd * 0.4, -0.2, -1);
+      // Curled up: wrapped in round its knees, elbows out.
+      if (curl > 0) _a.lerp(_v.set(sd * FOLD_HAND[0], FOLD_HAND[1], FOLD_HAND[2]), curl);
+      _p.set(sd * lerp(0.4, 1, curl), -0.2, lerp(-1, -0.3, curl));
       if (sd > 0) {
         // Left: up to guard before its chest as it aims.
         _v.set(-0.13, -0.3, 0.3).add(_h);
@@ -832,6 +876,7 @@ export class Wardens {
       if (!v) {
         const view = new Warden(this.ground);
         view.auto = false;
+        view.fold = f.fold;
         view.place(f.x, f.z, f.look ? Math.atan2(f.look.x - f.x, f.look.z - f.z) : f.yaw);
         // One already broken or dead (we just came by): as it is, no blasts.
         view.setBroken(f.broken, false);
@@ -847,6 +892,7 @@ export class Wardens {
       const view = v.view;
       view.charging = f.gun === 1;
       view.dead = f.dead;
+      view.fold = f.fold;
       view.setBroken(f.broken);
       if (f.dead > 0 && !v.dead) {
         v.dead = true;

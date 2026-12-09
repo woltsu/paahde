@@ -10,8 +10,9 @@ export const SEND_R = 1200;
 export const SITE_NEAR_R = 300;
 export const SITE_LEAVE_R = 450;
 
-/** What the bots need to know about a player (feet position; `safe` = just respawned, can't be hurt). */
-export type BotPlayer = { id: number; x: number; y: number; z: number; safe: boolean };
+/** What the bots need to know about a player (feet position; `safe` = just respawned, can't be hurt; `level`: the level
+ *  they're in, shared/levels.ts, absent the desert: only the wardens go anywhere else). */
+export type BotPlayer = { id: number; x: number; y: number; z: number; safe: boolean; level?: number };
 /** Out in the open and not just respawned: can be noticed, chased and hurt. */
 export const open = (p: BotPlayer) => !p.safe && !indoors(p.x, p.y, p.z);
 

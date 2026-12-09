@@ -36,6 +36,7 @@ import { Wardens } from './world/warden';
 import { WARDEN_CHARGE_MS } from '../shared/warden.ts';
 import { GUN_CHARGE_MS as RUNNER_CHARGE_MS } from '../shared/runner.ts';
 import { heightAt } from '../shared/terrain.ts';
+import { groundAt } from './ground.ts';
 
 /** Footfalls shake the camera within this distance (m), up to SHAKE metres at the foot. */
 const SHAKE_R = 90;
@@ -117,10 +118,12 @@ export class GuardianFx {
   /** When we last told the server a foot came down on us (ms). */
   private stompedAt = 0;
 
-  constructor(scene: THREE.Object3D) {
+  /** `scene`: the desert's (its stage's root); `common`: drawn in every level (the wardens keep indoors, in the
+   *  datacenter too, and their bolts with them). */
+  constructor(scene: THREE.Object3D, common: THREE.Object3D = scene) {
     this.guardians = new Guardians(scene);
     this.drones = new Drones(scene);
-    this.bolts = new Bolts(scene);
+    this.bolts = new Bolts(common);
     this.missiles = new Missiles(scene);
     this.jets = new Jets(scene);
     this.harvesters = new Harvesters(scene);
@@ -146,7 +149,7 @@ export class GuardianFx {
       rifleSound.slam({ x, y, z }, this.ear, false);
       this.thump(x, y - 2, z, 0.8, 10, 3, 1.4);
     };
-    this.wardens = new Wardens(scene, heightAt);
+    this.wardens = new Wardens(common, (x, z) => groundAt(x, z));
     // A warden's feet: a lighter thud than a runner's. Its head blown apart: a small hot blast and the break of a weak
     // point; its stump spitting sparks and smoke; its back's battery going: a dirtier blast and a shower of sparks.
     this.wardens.onFootfall = (x, y, z, speed) => guardianSound.footfall(x, y, z, 0.05 + 0.012 * Math.min(6, speed), this.ear);
@@ -352,7 +355,9 @@ export class GuardianFx {
   /** The wardens: drawn; one starting to hunt us, its cannon's whine as it charges (heard as soon as we hear of it, as
    *  the runners'). */
   private updateWardens(net: Net, dt: number, t: number, focus: { x: number; z: number }) {
-    const ws = wardensAt(net.bots, t);
+    // Only those of the level we're in (the last we heard of were somewhere else: none here).
+    const here = (net.bots.at(-1)?.lv ?? 0) === net.me.level;
+    const ws = here ? wardensAt(net.bots, t) : [];
     this.wardens.update(ws, dt, performance.now(), focus);
     const was = this.wardenHunting.size > 0;
     this.wardenHunting.clear();
@@ -361,13 +366,18 @@ export class GuardianFx {
       this.seen(`w${w.id}`, w.dead > 0, 'warden');
     }
     if (this.wardenHunting.size && !was) this.onAggro('warden');
-    for (const w of wardensAt(net.bots, net.serverTime())) {
+    for (const w of here ? wardensAt(net.bots, net.serverTime()) : []) {
       if (w.gun === 1 && !this.wardenCharging.has(w.id) && Math.hypot(w.x - focus.x, w.z - focus.z) < 200) {
-        guardianSound.charge(w.x, heightAt(w.x, w.z) + 2, w.z, (WARDEN_CHARGE_MS - BOT_DELAY_MS) / 1000);
+        guardianSound.charge(w.x, groundAt(w.x, w.z) + 2, w.z, (WARDEN_CHARGE_MS - BOT_DELAY_MS) / 1000);
       }
       if (w.gun === 1) this.wardenCharging.add(w.id);
       else this.wardenCharging.delete(w.id);
     }
+  }
+
+  /** A warden is after us: the fight in a level of its own, where nothing else hunts (src/main.ts music). */
+  get wardenCombat(): boolean {
+    return this.wardenHunting.size > 0;
   }
 
   /** Every frame, after the camera has been placed: draws them and shakes the camera. */

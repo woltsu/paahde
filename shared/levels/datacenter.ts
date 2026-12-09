@@ -223,6 +223,14 @@ let doors: LevelDoor[] | null = null;
 
 const solids = boxGrid(DATACENTER.boxes.filter((b) => b.use !== 'draw').map((b) => b.b));
 
+/** Its wardens' posts (shared/warden.ts): one at the hall's far end past the last row, facing back down it to the door;
+ *  one in the UPS room, facing its door. On the floor, clear of the racks, pillars and cabinets
+ *  (tools/warden.test.mjs). */
+const DC_WARDENS: readonly LevelPoint[] = [
+  { x: -5.5, y: 0, z: 25.2, facing: Math.PI },
+  { x: 15.6, y: 0, z: 6.4, facing: -Math.PI / 2 },
+];
+
 /** The datacenter as a Level (shared/levels.ts): cool, still air, no sun, nothing from the desert reaches in. */
 export const datacenterLevel: Level = {
   id: 1,
@@ -236,6 +244,7 @@ export const datacenterLevel: Level = {
   bounds: DATACENTER.bounds,
   spawns: DATACENTER.spawns,
   doors: () => (doors ??= DATACENTER.exits.map((trigger) => ({ trigger, to: DESERT }))),
+  wardens: () => DC_WARDENS,
   indoors: true,
   climate: { tempC: 22 },
   weather: false,

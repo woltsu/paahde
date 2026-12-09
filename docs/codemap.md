@@ -441,14 +441,17 @@ Everything built is shared, and anyone can take a building down.
   from `runnersAt` (`src/world/botFrames.ts`) by `Runners` in `src/world/runner.ts` (`Runner`: rig, IK, trot/gallop gait,
   `fire`, `snap`, the death slump, the wreck's `lunge`, `raycast` hit boxes; `Prowl` moves one about for show), glue/sound in `src/guardians.ts`
   `updateRunners`; seen in the models lab (`models-lab.html?runner`, `src/models/runnerLab.ts`); docs/runner.md
-- `shared/warden.ts` — the warden: a humanoid hunting robot after Atlas (~2.4 m, ring-lamp head, a cannon for a right
-  forearm) whose torso turns freely on its waist, so it faces and aims any way while its legs walk another. Its AI is
-  `server/wardens.ts` (`WardenServer`, ticked by `server/guardians.ts`: sent once two bosses are beaten, hunts on the move
-  round you firing the guardians' bolts, headless it fires blind; hits checked against where it was drawn); synced as
-  'bots' `w`, drawn by `Wardens` from `wardensAt` (`src/world/botFrames.ts`), glue in `src/guardians.ts` `updateWardens`;
+- `shared/warden.ts` — the warden: a humanoid guard robot after Atlas (~2.4 m, ring-lamp head, a cannon for a right
+  forearm) whose torso turns freely on its waist, so it faces and aims any way while its legs walk another. Indoors only:
+  its AI is `server/wardens.ts` (`WardenServer`, ticked by `server/guardians.ts` with everyone in every level: curled up
+  at the levels' posts (`Level.wardens`: the datacenter's, the campus's `campusWardens`) once two bosses are beaten,
+  woken by someone near, hunts on the move round them in straight legs it can walk, firing the guardians' bolts (flown
+  in its level), headless it fires blind, lost it walks home and curls up; hits checked against where it was drawn,
+  folded or not); synced as 'bots' `w` (in a level, a 'bots' of its own with `lv`), drawn in every level by `Wardens`
+  from `wardensAt` (`src/world/botFrames.ts`), glue in `src/guardians.ts` `updateWardens`;
   tests `tools/warden.test.mjs`. Rig numbers shared with `tools/blender/warden.py` (-> `warden.glb`), speeds, turn rates;
   `src/world/warden.ts` (`Warden`: biped gait with planted feet, pole-vector two-bone IK for legs and arms, the
-  unwrapped waist yaw, head, cannon aim and recoil, death; weak points face and back (`WP_*`), `raycast` hit boxes via
+  unwrapped waist yaw, head, cannon aim and recoil, its curled-up storage form (`fold`), death; weak points face and back (`WP_*`), `raycast` hit boxes via
   `src/world/hitBoxes.ts` (shared with the runner), the head blown apart into pieces leaving it headless and firing blind;
   `Patrol` for show); the models lab's `src/models/wardenLab.ts` (`models-lab.html?warden`, click to shoot); docs/warden.md
 - `shared/jets.ts` — fixed-wing drones: high fast flyovers (straight or big circles), day and night; 3 rifle hits and

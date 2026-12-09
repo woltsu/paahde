@@ -781,7 +781,7 @@ renderer.setAnimationLoop((time) => {
     indoors: L.indoors || indoors(cam.x, cam.y, cam.z),
     sandstorm: storm.level > 0.3,
     epic: L.enemies && (guardianFx.epic || bossFx.combat),
-    combat: L.enemies && guardianFx.combat,
+    combat: L.enemies ? guardianFx.combat : guardianFx.wardenCombat,
     dead: survival.dead,
     // The sun coming up: from 2° under the horizon to 8° over it (about a minute).
     sunrise: sky.day.tod < 0.5 && sky.day.elevation > -0.035 && sky.day.elevation < 0.14,

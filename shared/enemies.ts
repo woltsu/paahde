@@ -165,14 +165,15 @@ export const ENEMIES: Record<EnemyKind, Enemy> = {
     mass: 1500,
     armor: ARMOR.plate,
   },
-  // Wardens (shared/warden.ts): once two bosses are beaten (shared/worldState.ts), one comes for someone out in the open
-  // desert every 6–12 min (server/wardens.ts), never more than one at once. A gunner that keeps on the move round you
-  // 22–42 m off, firing the guardians' bolts as it goes (sidestep them). Its face from the front (2 rifle hits) leaves it
-  // headless and firing blind; the vents on its back (3) kill it, so you have to get round it. Its plate is a walker's.
-  // Bare-handed you can only hide: indoors it loses you.
+  // Wardens (shared/warden.ts): once two bosses are beaten (shared/worldState.ts), they lie curled up at posts indoors
+  // (server/wardens.ts: the datacenter's hall and UPS room, the campus's halls) and wake to whoever comes near. A gunner
+  // that keeps on the move round you 7–15 m off, firing the guardians' bolts as it goes. Its face from the front (2 rifle
+  // hits) leaves it headless and firing blind; the vents on its back (3) kill it, so you have to get round it. Its plate
+  // is a walker's. Bare-handed you can only run: lost, it goes back to sleep. Never met in the economy simulator, which
+  // goes into neither place (todo-issues.md).
   warden: {
     n: [1, 1],
-    meet: [{ at: 'roam', where: 'open', perMin: 1 / 10, stage: 'wardens' }],
+    meet: [],
     fight: { seconds: odds(40, 90, 60, 40, 40, 50), win: odds(0, 0.4, 0.75, 0, 0.8, 0.85), death: odds(0.4, 0.35, 0.18, 0.4, 0.15, 0.15), quality: 0.2 },
     drops: (rand) => wardenDrops(rand),
     mass: 400,

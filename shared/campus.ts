@@ -976,3 +976,69 @@ export function campusShades(ox: number, oy: number, oz: number, dx: number, dy:
   for (const s of c.allSolids) if (hitsBox(oa, ly, ob, da, dy, db, s, maxT)) return true;
   return false;
 }
+
+// --- Wardens (shared/warden.ts, server/wardens.ts) ---
+
+/** How many wardens keep the campus, at least how far apart (m), and how far from the way in they may lie. */
+const WARDENS = 6, WARDEN_APART = 30, WARDEN_DOOR = 25;
+let wardenPosts: { x: number; y: number; z: number; facing: number }[] | null = null;
+
+/** Is world (x, z) inside one of the campus's halls (its atrium, walkways, rooms)? A warden keeps to them. */
+export function inCampusHall(x: number, z: number): boolean {
+  const c = campusNear(x, z, 0);
+  if (!c) return false;
+  const [a, b] = campusLocal(c, x, z);
+  for (const h of c.halls) if (inside(a, b, h)) return true;
+  return false;
+}
+
+/** The campus's wardens' posts (world, the desert level's `wardens`): WARDENS spots spread through its halls, on their
+ *  floor, clear of walls, columns and furniture and of the stairs, away from the way in; each facing along its hall
+ *  towards the hall's middle.
+ *  Seeded from the campus's own seed: the same in every run. */
+export function campusWardens(): readonly { x: number; y: number; z: number; facing: number }[] {
+  if (wardenPosts) return wardenPosts;
+  const c = campus();
+  wardenPosts = [];
+  if (!c) return wardenPosts;
+  const free: { a: number; b: number; facing: number }[] = [];
+  const m = { x: 0, z: 0, vx: 0, vz: 0 };
+  for (const h of c.halls) {
+    for (let a = h.a0 + 2; a <= h.a1 - 2; a += 3) {
+      for (let b = h.b0 + 2; b <= h.b1 - 2; b += 3) {
+        if ((a - c.door.a) ** 2 + (b - c.door.b) ** 2 < WARDEN_DOOR ** 2) continue;
+        if (c.stairs.some((s) => a > s.a0 - 2 && a < s.a1 + 2 && b > s.b0 - 2 && b < s.b1 + 2)) continue;
+        const [dx, dz] = campusToWorld(c, a, b);
+        m.x = c.x + dx;
+        m.z = c.z + dz;
+        m.vx = m.vz = 0;
+        // Pushed anywhere, or under too low a ceiling: not here.
+        collideCampus(m, c.y, c.y, 1.1, 2.4, 0.2);
+        if (Math.abs(m.x - c.x - dx) > 1e-6 || Math.abs(m.z - c.z - dz) > 1e-6) continue;
+        if (campusCeiling(m.x, m.z, c.y, 2.4) < c.y + 0.2 || campusSolid(m.x, c.y + 1.2, m.z)) continue;
+        // Facing into the hall: along it towards its far end (it watches the way down a walkway, across a room).
+        const mid = h.along === 'a' ? (h.a0 + h.a1) / 2 - a : (h.b0 + h.b1) / 2 - b, s = mid >= 0 ? 1 : -1;
+        const along = h.along === 'a' ? [c.ux, c.uz] : [-c.uz, c.ux];
+        free.push({ a, b, facing: Math.atan2(along[0] * s, along[1] * s) });
+      }
+    }
+  }
+  if (!free.length) return wardenPosts;
+  // Spread out: the first by the seed, then each the free spot furthest from those taken.
+  const chosen = [free[Math.floor(c.seed * free.length) % free.length]];
+  while (chosen.length < WARDENS) {
+    let best = null, far = WARDEN_APART;
+    for (const f of free) {
+      let d = Infinity;
+      for (const o of chosen) d = Math.min(d, Math.sqrt((f.a - o.a) ** 2 + (f.b - o.b) ** 2));
+      if (d > far) (far = d), (best = f);
+    }
+    if (!best) break;
+    chosen.push(best);
+  }
+  for (const f of chosen) {
+    const [dx, dz] = campusToWorld(c, f.a, f.b);
+    wardenPosts.push({ x: c.x + dx, y: c.y, z: c.z + dz, facing: f.facing });
+  }
+  return wardenPosts;
+}

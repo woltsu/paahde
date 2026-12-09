@@ -10,7 +10,8 @@
 // solar farms (shared/solarfarms.ts) have no crawlers: their nests of spiderlings cling to the mirrors (server/nests.ts,
 // ticked from here, sent in 'bots' `n`).
 import { RunnerServer } from './runners.ts';
-import { WardenServer } from './wardens.ts';
+import { WardenServer, shotIn, sightIn } from './wardens.ts';
+import { DESERT, type LevelId } from '../shared/levels.ts';
 import { NestServer } from './nests.ts';
 import { ORIGIN } from '../shared/origin.ts';
 import type { Vortex } from '../shared/vortex.ts';
@@ -136,10 +137,11 @@ type Foot = { x: number; y: number; z: number; left: number };
 
 type Missile = { id: number; path: MissilePath; launched: number };
 
-type Bolt = { id: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; flown: number; by: number };
+/** A bolt flying; `level`: the level it flies in (absent: the desert's: a warden's indoors, server/wardens.ts). */
+type Bolt = { id: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; flown: number; by: number; level?: LevelId };
 
 /** A bolt fired or burst (shared/protocol.ts 'shot' / 'boom'), where. */
-export type BoltEvent = { msg: ServerMsg; x: number; z: number };
+export type BoltEvent = { msg: ServerMsg; x: number; z: number; level?: LevelId };
 
 export class GuardianServer {
   guardians: Guardian[] = [];
@@ -377,7 +379,9 @@ export class GuardianServer {
    * Advance by dt seconds at server time `now` (ms), wall-clock time of day `tod`. Returns who was bitten (player id
    * → damage), shot by a bolt or blown up by a missile, and the bolts and missiles fired and burst.
    */
-  tick(dt: number, now: number, tod: number, players: BotPlayer[]): {
+  /** `players`: those in a level things hunt in (the desert); `everyone`: all of them, in any level (BotPlayer.level), for
+   *  the wardens, who keep indoors wherever that is (server/wardens.ts). */
+  tick(dt: number, now: number, tod: number, players: BotPlayer[], everyone: BotPlayer[] = players): {
     bitten: Map<number, number>; mauled: number[]; shot: number[]; blasted: number[]; events: BoltEvent[];
   } {
     const bitten = new Map<number, number>();
@@ -410,12 +414,12 @@ export class GuardianServer {
       this.bolts.push(b);
       events.push({ x, z, msg: { t: 'shot', id: b.id, g: -1, r: r.id, time: now, x: r2(x), y: r2(y), z: r2(z), dx: r3(dx), dy: r3(dy), dz: r3(dz) } });
     });
-    this.wardens.tick(dt, now, players, this.storms, (w, x, y, z, dx, dy, dz) => {
-      const b: Bolt = { id: this.nextBolt++, x, y, z, dx, dy, dz, flown: 0, by: -1e6 - w.id };
+    this.wardens.tick(dt, now, everyone, this.storms, (w, x, y, z, dx, dy, dz) => {
+      const b: Bolt = { id: this.nextBolt++, x, y, z, dx, dy, dz, flown: 0, by: -1e6 - w.id, level: w.level };
       this.bolts.push(b);
-      events.push({ x, z, msg: { t: 'shot', id: b.id, g: -1, w: w.id, time: now, x: r2(x), y: r2(y), z: r2(z), dx: r3(dx), dy: r3(dy), dz: r3(dz) } });
+      events.push({ x, z, level: w.level, msg: { t: 'shot', id: b.id, g: -1, w: w.id, time: now, x: r2(x), y: r2(y), z: r2(z), dx: r3(dx), dy: r3(dy), dz: r3(dz) } });
     });
-    this.tickBolts(dt, exposed, shot, events);
+    this.tickBolts(dt, exposed, shot, events, everyone.filter((p) => (p.level ?? DESERT) !== DESERT && !p.safe));
     this.updatePosts();
     return { bitten, mauled, shot, blasted, events };
   }
@@ -507,29 +511,34 @@ export class GuardianServer {
 
   /** Bolts fly on; one that meets a player, the sand or a wall (a shelter's hut, a solar farm's tower or shed, a radio
    *  tower: shared/terrain.ts shotSolid) bursts there and kills whoever is within BLAST_R. */
-  private tickBolts(dt: number, exposed: BotPlayer[], shot: number[], events: BoltEvent[]) {
+  private tickBolts(dt: number, exposed: BotPlayer[], shot: number[], events: BoltEvent[], inside: BotPlayer[] = []) {
     const step = BOLT_SPEED * dt;
     this.bolts = this.bolts.filter((b) => {
+      // In a level of its own (a warden's indoors): its solids stop it, and only who is in there is hit.
+      const l = b.level ?? DESERT, desert = l === DESERT;
+      const victims = desert ? exposed : inside.filter((p) => p.level === l);
+      const sight = desert ? lineOfSight : (ax: number, ay: number, az: number, bx: number, by: number, bz: number) => sightIn(l, ax, ay, az, bx, by, bz);
       // Along this tick's segment in short steps: the first player it touches, or what stops it (looked for from the
       // segment's start, the last one's end: none of it skipped).
-      const wall = shotGround(b.x, b.y, b.z, b.dx, b.dy, b.dz, step, b.flown > 0 ? 0 : 0.5);
+      const wall = desert ? shotGround(b.x, b.y, b.z, b.dx, b.dy, b.dz, step, b.flown > 0 ? 0 : 0.5)
+        : shotIn(l, b.x + b.dx * (b.flown > 0 ? 0 : 0.5), b.y + b.dy * (b.flown > 0 ? 0 : 0.5), b.z + b.dz * (b.flown > 0 ? 0 : 0.5), b.dx, b.dy, b.dz, step) + (b.flown > 0 ? 0 : 0.5);
       const n = Math.ceil(step / 1.5);
       for (let i = 1; i <= n; i++) {
         const stopped = (step * i) / n >= wall && wall < step;
         // Stopped: it bursts just this side of the wall or the sand, so the blast sees who is behind it.
         const t = stopped ? Math.max(0, wall - 0.05) : (step * i) / n;
         const x = b.x + b.dx * t, y = b.y + b.dy * t, z = b.z + b.dz * t;
-        const hit = exposed.find((p) => Math.hypot(p.x - x, p.z - z) < BOLT_R + 0.35 && y > p.y - BOLT_R && y < p.y + 1.8 + BOLT_R);
-        const ground = stopped && y <= heightAt(x, z) + 0.1;
+        const hit = victims.find((p) => Math.hypot(p.x - x, p.z - z) < BOLT_R + 0.35 && y > p.y - BOLT_R && y < p.y + 1.8 + BOLT_R);
+        const ground = desert && stopped && y <= heightAt(x, z) + 0.1;
         if (hit || stopped || b.flown + t >= BOLT_RANGE) {
           // The blast reaches those in the open to it (seen from half a metre over the burst, clear of the sand it hit):
           // a hut's wall or a dune between keeps it off.
-          for (const p of exposed) {
-            if (p === hit || (Math.hypot(p.x - x, p.y + 0.9 - y, p.z - z) < BLAST_R && lineOfSight(x, y + 0.5, z, p.x, p.y + 0.9, p.z))) {
+          for (const p of victims) {
+            if (p === hit || (Math.hypot(p.x - x, p.y + 0.9 - y, p.z - z) < BLAST_R && sight(x, y + (desert ? 0.5 : 0.1), z, p.x, p.y + 0.9, p.z))) {
               if (!shot.includes(p.id)) shot.push(p.id);
             }
           }
-          events.push({ x, z, msg: { t: 'boom', id: b.id, x: r2(x), y: r2(ground ? heightAt(x, z) : y), z: r2(z), ground } });
+          events.push({ x, z, level: l, msg: { t: 'boom', id: b.id, x: r2(x), y: r2(ground ? heightAt(x, z) : y), z: r2(z), ground } });
           return false;
         }
       }
@@ -1073,6 +1082,12 @@ export class GuardianServer {
     });
   }
 
+  /** The 'bots' message for a player at (x, z) in level l, a level other than the desert: only its wardens (sent with
+   *  none too, so the client stops drawing the last ones it heard of). */
+  levelMsg(time: number, id: number, x: number, z: number, l: LevelId): ServerMsg {
+    return { t: 'bots', time, g: [], d: [], f: [], w: this.wardens.msg(time, id, x, z, l), lv: l };
+  }
+
   /** The 'bots' message for a player at (x, z): guardians and drones within SEND_R, flagged when after them. */
   msg(time: number, id: number, x: number, z: number): ServerMsg {
     const g: number[] = [], f: number[] = [];
@@ -1084,7 +1099,7 @@ export class GuardianServer {
         o.kind === CRAWLER ? o.lunge : o.chargeAt >= 0 ? 1 : o.aiming ? 0 : -1,
         o.broken, o.deadAt < 0 ? 0 : Math.round((time - o.deadAt) / 100) / 10 + 0.01, cracked(o));
     }
-    const n = this.nests.msg(x, z), r = this.runners.msg(time, id, x, z), w = this.wardens.msg(time, id, x, z);
+    const n = this.nests.msg(x, z), r = this.runners.msg(time, id, x, z), w = this.wardens.msg(time, id, x, z, DESERT);
     return { t: 'bots', time, g, d: this.drones.msg(time, id, x, z), f, ...(n.length ? { n } : {}), ...(r.length ? { r } : {}), ...(w.length ? { w } : {}) };
   }
 

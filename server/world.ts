@@ -276,7 +276,9 @@ wss.on('connection', (ws) => {
     // The beginning's cabinet (server/tutorial.ts): its session is the player's own, in a level without the world's things.
     if (p && (msg.t === 'siteJoin' || msg.t === 'siteDone' || msg.t === 'siteTake' || msg.t === 'siteLeave') && tutorial.isSite(msg.id)) return onTutorialSite(p, msg);
     if (msg.t === 'tutorial' && p) return onTutorial(p, msg.what);
-    if (p && !levelOf(p).things && !IN_LEVEL.has(msg.t)) return refuseInLevel(p, msg);
+    // (A warden may be summoned anywhere: they keep indoors, server/wardens.ts.)
+    const wardenSummon = msg.t === 'summon' && (msg.what === 'warden' || msg.what === 'wardenHeadless');
+    if (p && !levelOf(p).things && !IN_LEVEL.has(msg.t) && !wardenSummon) return refuseInLevel(p, msg);
     if (msg.t === 'enter' && p) return onEnter(p);
     if (msg.t === 'debugLevel' && p) return onDebugLevel(p, msg.key);
     if (msg.t === 'snapshotList' && p) return send(p.ws, { t: 'snapshots', list: TEST ? listSnapshots(WORLD_ID) : [] });
@@ -306,6 +308,10 @@ wss.on('connection', (ws) => {
     if (msg.t === 'summon' && msg.what === 'jet' && p) return jets.spawn(p.state.x, p.state.z, 0, performance.now(), true);
     if (msg.t === 'summon' && msg.what === 'harvester' && p) return void harvesters.spawn(p.state.x, p.state.z, performance.now(), true);
     if (msg.t === 'summon' && BOSS_KINDS.includes(msg.what as BossKind) && p) return bosses.summon(msg.what, { id: p.id, x: p.state.x, y: p.state.y, z: p.state.z, safe: false }, performance.now());
+    // A warden anywhere but a private level (its frame is every copy's); the rest only in the desert's.
+    if (msg.t === 'summon' && p && (msg.what === 'warden' || msg.what === 'wardenHeadless') && !levelOf(p).private) {
+      return guardians.summon(msg.what, { id: p.id, x: p.state.x, y: p.state.y, z: p.state.z, safe: false, level: p.state.level }, performance.now());
+    }
     if (msg.t === 'summon' && p) return guardians.summon(msg.what, { id: p.id, x: p.state.x, y: p.state.y, z: p.state.z, safe: false }, performance.now());
     if (msg.t === 'fire' && p) return onFire(p, msg);
     if (msg.t === 'jam' && p) return onJam(p, msg);
@@ -992,7 +998,12 @@ function tickBots(elapsed: number, now: number, tod: number) {
   const wall = Date.now();
   // Only the players in a level they hunt in (shared/levels.ts `enemies`): one indoors is lost at the door.
   const prey = hunted(players.values());
-  const list = prey.map((p) => ({ id: p.id, x: p.state.x, y: p.state.y, z: p.state.z, safe: !p.ready || !!p.down || wall - p.heat.diedAt < BOT_GRACE_MS }));
+  const botOf = (p: Player): BotPlayer => ({ id: p.id, x: p.state.x, y: p.state.y, z: p.state.z, safe: !p.ready || !!p.down || wall - p.heat.diedAt < BOT_GRACE_MS, level: p.state.level });
+  const list = prey.map(botOf);
+  // The wardens keep indoors wherever that is (a level's posts, server/wardens.ts): everyone but those in a level of
+  // their own (Level.private: its frame is shared by every copy of it).
+  const indoors = [...players.values()].filter((p) => !levelOf(p).enemies && !levelOf(p).private);
+  const everyone = [...list, ...indoors.map(botOf)];
   guardians.storms = storms.storms;
   // The vortices near anyone: the drones only fly near players (they drag them in from 700 m).
   const near = new Map<number, Vortex>();
@@ -1001,24 +1012,33 @@ function tickBots(elapsed: number, now: number, tod: number) {
   const furrows: Furrow[] = [];
   const crushed = harvesters.tick(now, list, furrows, storms.storms);
   for (const f of furrows) terrain.crater(f.x, f.z, f.r, f.mm, false);
-  const r = guardians.tick(dt, now, tod, list);
+  const r = guardians.tick(dt, now, tod, list, everyone);
   for (const k of guardians.crashes()) dropSpoils(k);
   // The bolts go out before the deaths they cause, so the client has the bolt to hold the death for (src/net.ts).
   for (const p of prey) {
-    for (const e of r.events) if (Math.hypot(e.x - p.state.x, e.z - p.state.z) < BOT_SEND_R) send(p.ws, e.msg);
+    for (const e of r.events) if ((e.level ?? DESERT) === DESERT && Math.hypot(e.x - p.state.x, e.z - p.state.z) < BOT_SEND_R) send(p.ws, e.msg);
     send(p.ws, guardians.msg(now, p.id, p.state.x, p.state.z));
+  }
+  // Indoors in a level: its wardens and their bolts only.
+  for (const p of indoors) {
+    for (const e of r.events) if (e.level === p.state.level && Math.hypot(e.x - p.state.x, e.z - p.state.z) < BOT_SEND_R) send(p.ws, e.msg);
+    send(p.ws, guardians.levelMsg(now, p.id, p.state.x, p.state.z, p.state.level));
+    if (r.shot.includes(p.id)) {
+      const hit = boltPush(p, r.events.filter((e) => e.level === p.state.level), 'boom', BLAST_R);
+      hurt(p, 'laser', KILL, hit.push, hit.id);
+    }
   }
   for (const p of prey) {
     const c = crushed.find((o) => o.id === p.id);
     if (c) hurt(p, 'harvester', KILL, c.push);
     else if (r.shot.includes(p.id)) {
-      const hit = boltPush(p, r.events, 'boom', BLAST_R);
+      const hit = boltPush(p, r.events.filter((e) => (e.level ?? DESERT) === DESERT), 'boom', BLAST_R);
       hurt(p, 'laser', KILL, hit.push, hit.id);
     } else if (r.blasted.includes(p.id)) hurt(p, 'missile', KILL, boltPush(p, r.events, 'blast', MISSILE_BLAST_R).push);
     else if (r.mauled.includes(p.id)) hurt(p, 'runner', KILL, runnerPush(p));
     else if (r.bitten.has(p.id)) hurt(p, 'crawler', r.bitten.get(p.id)!);
   }
-  for (const e of r.events) if ((e.msg.t === 'boom' && e.msg.ground) || e.msg.t === 'blast') terrain.crater(e.msg.x, e.msg.z, CRATER_R, CRATER_MM);
+  for (const e of r.events) if ((e.level ?? DESERT) === DESERT && ((e.msg.t === 'boom' && e.msg.ground) || e.msg.t === 'blast')) terrain.crater(e.msg.x, e.msg.z, CRATER_R, CRATER_MM);
   const b = bosses.tick(dt, now, list);
   for (const p of prey) {
     const k = b.kills.find((o) => o.id === p.id);
@@ -1111,8 +1131,9 @@ const BOLT_MOVE = 16;
 function onFire(p: Player, m: Extract<ClientMsg, { t: 'fire' }>) {
   const now = performance.now();
   // Where nothing hunts (shared/levels.ts), a shot hits no walker, drone, jet, harvester or boss: they are the desert's.
+  // Only the wardens keep indoors in a level too (server/wardens.ts: one in another level isn't hit).
   const hunted = levelOf(p).enemies;
-  if (!hunted) m = { t: 'fire', x: m.x, y: m.y, z: m.z, ex: m.ex, ey: m.ey, ez: m.ez };
+  if (!hunted) m = { t: 'fire', x: m.x, y: m.y, z: m.z, ex: m.ex, ey: m.ey, ez: m.ez, ...(m.w !== undefined ? { w: m.w, wi: m.wi } : {}) };
   const nums = [m.x, m.y, m.z, m.ex, m.ey, m.ez];
   if (!nums.every((v) => typeof v === 'number' && Number.isFinite(v))) return;
   const held = p.slot < 0 ? undefined : items.slots(p.browserId, 'bag')[p.slot];
@@ -1129,7 +1150,7 @@ function onFire(p: Player, m: Extract<ClientMsg, { t: 'fire' }>) {
   const s = p.state;
   if (Math.hypot(m.x - s.x, m.y - (s.y + EYE_HEIGHT), m.z - s.z) > SHOT_FROM + flight * BOLT_MOVE) return;
   const wall = Date.now();
-  const by = { id: p.id, x: s.x, y: s.y, z: s.z, safe: wall - p.heat.diedAt < BOT_GRACE_MS };
+  const by = { id: p.id, x: s.x, y: s.y, z: s.z, safe: wall - p.heat.diedAt < BOT_GRACE_MS, level: s.level };
   // What the beam struck, by the client's claim (shared/protocol.ts 'fire'), as the server checks it; each takes the
   // gun's damage through its armour (shared/rifle.ts bites).
   let hit = false, seen = false;
@@ -1349,9 +1370,21 @@ function dropRunnerSpoils(k: RunnerKill) {
   for (const d of ENEMIES.runner.drops(Math.random, { armed: k.kind === 'armed' })) lay(k.x, k.z, d);
 }
 
-/** What a warden leaves where it fell (shared/enemies.ts warden). */
+/** What a warden leaves where it fell (shared/enemies.ts warden). In a level where things can't lie (Level.things, not
+ *  yet: docs/levels.md phase 5) they go into its killer's bag, and what doesn't fit lies outside the level's door. */
 function dropWardenSpoils(k: WardenKill) {
-  for (const d of ENEMIES.warden.drops(Math.random)) lay(k.x, k.z, d);
+  const drops = ENEMIES.warden.drops(Math.random);
+  if (level(k.level).things) {
+    for (const d of drops) lay(k.x, k.z, d);
+    return;
+  }
+  const p = [...players.values()].find((o) => o.id === k.by), door = desertArrival(k.level);
+  for (const d of drops) {
+    const data = foundData(d.kind, d.parts, Math.random);
+    if (p && items.giveItem(p.browserId, { kind: d.kind, ...(d.parts ? { parts: d.parts } : {}), ...(data ? { data } : {}) })) continue;
+    if (door) lay(door.x, door.z, d, 3);
+  }
+  if (p) sendBox(p, 'bag');
 }
 
 /** A runner's bite throws its victim along the way it was going (the nearest one charging them). */

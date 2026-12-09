@@ -125,8 +125,8 @@ ${scenarios}<div id="dbgMain">
 <button id="dbgRunner" title="A runner 45 m from you, hunting you (for everyone): it stalks, then charges and bites">Runner</button>
 <button id="dbgRunnerArmed" title="A runner with a rail gun on its back, 45 m from you, hunting you (for everyone): it keeps off and shoots">Runner (rifle)</button>
 <button id="dbgRunnerWreck" title="A runner's wreck 12 m from you, facing you (for everyone, no spoils): go near its head and it bites">Runner (wreck)</button>
-<button id="dbgWarden" title="A warden 40 m from you, hunting you (for everyone): it keeps moving round you and shoots; its face, then its back">Warden</button>
-<button id="dbgWardenHeadless" title="A warden 40 m from you with its face already shot out (for everyone): headless, it fires blind">Warden (headless)</button></div>
+<button id="dbgWarden" title="A warden curled up asleep ~11 m from you where you can see it, in any level (for everyone): come close and it wakes and hunts you; its face, then its back">Warden</button>
+<button id="dbgWardenHeadless" title="A warden 15 m from you, hunting you at once with its face already shot out (for everyone): headless, it fires blind">Warden (headless)</button></div>
 <div class="sub">Bosses</div>
 <div class="grid">${BOSS_KINDS.map((k) => `<button data-boss="${k}" title="The ${k} boss near you for ten minutes (for everyone)">${BOSSES[k].label}</button>`).join('')}</div></details>
 <details data-sec="weather"><summary>Weather</summary>

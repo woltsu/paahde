@@ -1,6 +1,7 @@
-// The wardens (shared/warden.ts, server/wardens.ts): one comes for someone out in the open and hunts them, keeping on
-// the move round them and firing as it goes, its torso turned on its waist to them whichever way its legs go; its
-// face shot out leaves it headless and firing blind; its back's vents kill it; its plate turns the rifle.
+// The wardens (shared/warden.ts, server/wardens.ts): curled up at their posts indoors (the datacenter's, the campus's)
+// until someone comes near; woken, they unfold, hunt them through the rooms (keeping on the move round them, firing
+// with the torso turned on its waist), and once they've lost them walk back and curl up again. Their face shot out
+// leaves them headless and firing blind; their back's vents kill them; their plate turns the rifle.
 // Run with: node --test tools/warden.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -8,31 +9,20 @@ import { ORIGIN } from '../shared/origin.ts';
 import { heightAt } from '../shared/terrain.ts';
 import { BLAST_R, lineOfSight } from '../shared/guardians.ts';
 import { GUNS, PIERCER, RIFLE } from '../shared/rifle.ts';
-import { W_DEAD, W_HUNT, W_LEAVE, WARDEN_HP, WARDEN_STRIDE, WP_BACK, WP_FACE, wardenHeadless } from '../shared/warden.ts';
-import { CLOSE_R, FIRST_SHOT_MS, KEEP_OUT, RING, WardenServer } from '../server/wardens.ts';
+import { LEVELS, STEP_UP } from '../shared/levels.ts';
+import { campus, inCampusHall } from '../shared/campus.ts';
+import { W_DEAD, W_HOME, W_HUNT, W_SLEEP, W_WAKE, WARDEN_HP, WARDEN_STRIDE, WARDEN_WAKE_MS, WP_BACK, WP_FACE, wardenHeadless } from '../shared/warden.ts';
+import { FIRST_SHOT_MS, LOSE_MS, NEAR_R, REFILL_MS, WAKE_R, WardenServer } from '../server/wardens.ts';
+import { GuardianServer } from '../server/guardians.ts';
 import { worldState } from '../shared/worldState.ts';
 import { BOSS_KINDS, bossBit } from '../shared/bosses.ts';
 
-/** A flat open spot out in the desert, with a clear view 60 m round it. */
-function flatSpot() {
-  for (let i = 0; i < 400; i++) {
-    const a = i * 2.39996, d = 600 + i * 7;
-    const x = ORIGIN.x + Math.sin(a) * d, z = ORIGIN.z + Math.cos(a) * d, y = heightAt(x, z);
-    let ok = true;
-    for (let k = 0; k < 16 && ok; k++) {
-      const b = (k / 16) * Math.PI * 2;
-      for (const r of [20, 40, 60]) {
-        const px = x + Math.sin(b) * r, pz = z + Math.cos(b) * r;
-        if (Math.abs(heightAt(px, pz) - y) > 2 || !lineOfSight(px, heightAt(px, pz) + 2.2, pz, x, y + 1.1, z)) ok = false;
-      }
-    }
-    if (ok) return { x, y, z };
-  }
-  throw new Error('no flat spot');
-}
-const spot = flatSpot();
-const player = () => ({ id: 1, x: spot.x, y: spot.y, z: spot.z, safe: false });
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const DC = LEVELS.find((l) => l.key === 'datacenter');
+/** The datacenter's far-end post, and a spot 6.5 m from it along the end aisle it can see. */
+const POST = DC.wardens()[0];
+const NEAR = { x: POST.x + 6.5, z: POST.z - 0.8 };
+const inDc = (x, z, id = 1) => ({ id, x, y: 0, z, safe: false, level: DC.id });
+const onlyPost = () => new WardenServer([{ level: DC.id, x: POST.x, z: POST.z, yaw: POST.facing }]);
 
 /** Ticks at 10 Hz for `s` seconds (`step(now)` each tick first, stopping when it returns true); returns the shots fired
  *  (each: the warden as it fired, its bolt's start and direction, and where the prey was). */
@@ -41,8 +31,8 @@ function run(ws, ps, clock, s, step = () => false) {
   for (let i = 0; i < s * 10; i++) {
     clock.now += 100;
     if (step(clock.now)) break;
-    for (const p of ps) p.y = heightAt(p.x, p.z);
-    ws.tick(0.1, clock.now, ps, [], (w, x, y, z, dx, dy, dz) => shots.push({ v: w.v, yaw: w.yaw, ty: w.ty, x, y, z, dx, dy, dz, px: ps[0].x, py: ps[0].y + 1.3, pz: ps[0].z }));
+    for (const p of ps) if (!p.level) p.y = heightAt(p.x, p.z);
+    ws.tick(0.1, clock.now, ps, [], (w, x, y, z, dx, dy, dz) => shots.push({ at: clock.now, v: w.v, yaw: w.yaw, ty: w.ty, x, y, z, dx, dy, dz, px: ps[0].x, py: ps[0].y + 1.3, pz: ps[0].z }));
   }
   return shots;
 }
@@ -53,56 +43,126 @@ const missBy = (s) => {
   return Math.hypot(ax - s.dx * t, ay - s.dy * t, az - s.dz * t);
 };
 
-test('it hunts someone in the open from a ring round them, firing on the move with its torso turned to them', () => {
-  const ws = new WardenServer(1e12), clock = { now: 1000 }, p = player();
-  ws.summon(p, clock.now);
-  const w = ws.wardens[0];
-  const ds = [];
-  const shots = run(ws, [p], clock, 90, (now) => {
-    if (now > 20_000) ds.push(Math.hypot(w.x - p.x, w.z - p.z));
-    return false;
-  });
-  assert.equal(w.st, W_HUNT, 'still hunting');
-  assert.ok(shots.length >= 15, `it fired (${shots.length} shots in 90 s)`);
-  assert.ok(shots.filter((s) => s.v > 1).length >= shots.length / 3, 'many of them on the move');
-  assert.ok(shots.some((s) => Math.abs(wrap(s.yaw - s.ty)) > 1.2), 'some with its legs going well off where it shoots');
-  assert.ok(shots.every((s) => missBy(s) < 0.5), 'all of them at them');
-  const mean = ds.reduce((a, b) => a + b, 0) / ds.length;
-  assert.ok(mean > RING[0] - 4 && mean < RING[1] + 8, `it keeps off on its ring (mean ${mean.toFixed(1)} m)`);
+/** Is a body of radius r standing at (x, z) on the level's floor clear of its solids (nothing pushes it)? */
+function clearIn(L, x, z, r) {
+  const m = { x, z, vx: 0, vz: 0 }, y = L.flat ? 0 : heightAt(x, z);
+  L.collide(m, y, y, r, 2.2, STEP_UP, x, z);
+  return Math.hypot(m.x - x, m.z - z) < 1e-6;
+}
+
+test('every level\'s posts lie on the floor, clear of its solids; the campus has its wardens in its halls', () => {
+  for (const L of LEVELS) for (const p of L.wardens?.() ?? []) assert.ok(clearIn(L, p.x, p.z, 0.6), `${L.key} post (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) is clear`);
+  assert.ok(DC.wardens().length >= 2, 'the datacenter has its wardens');
+  if (!campus()) return;
+  const posts = LEVELS[0].wardens();
+  assert.ok(posts.length >= 4, `the campus has its wardens (${posts.length})`);
+  for (const p of posts) assert.ok(inCampusHall(p.x, p.z), 'in its halls');
 });
 
-test('its first shot gives you a moment to see it', () => {
-  const ws = new WardenServer(1e12), clock = { now: 1000 }, p = player();
-  ws.summon(p, clock.now);
-  let first = 0;
-  const t0 = clock.now;
-  run(ws, [p], clock, 10, (now) => {
-    if (!first && ws.wardens[0].firedAt) first = now;
-    return false;
-  });
-  assert.ok(first - t0 >= FIRST_SHOT_MS, `not before ${FIRST_SHOT_MS} ms (${first - t0})`);
+test('curled up at its post, it sleeps on while nobody comes near', () => {
+  const ws = onlyPost(), clock = { now: 1000 }, p = inDc(0, -2); // in the vestibule
+  run(ws, [p], clock, 20);
+  assert.equal(ws.wardens.length, 1, 'its post filled');
+  const w = ws.wardens[0];
+  assert.equal(w.st, W_SLEEP);
+  assert.equal(w.fold, 1, 'curled up');
+  assert.ok(Math.hypot(w.x - POST.x, w.z - POST.z) < 1e-6, 'where it lies');
+  assert.equal(ws.msg(clock.now, p.id, p.x, p.z, DC.id).length, WARDEN_STRIDE, 'sent to those in its level');
+  assert.equal(ws.msg(clock.now, p.id, p.x, p.z, 0).length, 0, 'not to the desert at the same x, z');
 });
 
-test('it backs off from someone who comes close', () => {
-  const ws = new WardenServer(1e12), clock = { now: 1000 }, p = player();
-  ws.summon(p, clock.now);
+test('someone coming near wakes it: it unfolds, then hunts them, its first shot a moment later', () => {
+  const ws = onlyPost(), clock = { now: 1000 }, p = inDc(0, -2);
+  run(ws, [p], clock, 1);
   const w = ws.wardens[0];
-  run(ws, [p], clock, 10);
-  // They run up to it.
-  p.x = w.x + 4;
-  p.z = w.z;
-  run(ws, [p], clock, 5);
-  assert.ok(Math.hypot(w.x - p.x, w.z - p.z) > CLOSE_R, 'it got clear of them');
+  Object.assign(p, NEAR);
+  assert.ok(Math.hypot(p.x - w.x, p.z - w.z) < WAKE_R);
+  let woke = 0, stood = 0;
+  const shots = run(ws, [p], clock, 12, (now) => {
+    if (!woke && w.st === W_WAKE) woke = w.stAt;
+    if (!stood && w.st === W_HUNT) stood = w.huntAt;
+    return false;
+  });
+  assert.ok(woke && woke - 1000 < 1500, 'woken at once');
+  assert.ok(stood - woke >= WARDEN_WAKE_MS, 'it takes its time standing up');
+  assert.ok(shots.length >= 2, `it fires (${shots.length})`);
+  assert.ok(shots[0].at - stood >= FIRST_SHOT_MS, `not before ${FIRST_SHOT_MS} ms on its feet (${shots[0].at - stood})`);
+  assert.ok(shots.every((s) => missBy(s) < 0.5), 'at them');
+  assert.ok(w.fold < 0.01, 'stood up');
+});
+
+test('it wakes to someone at its side it can\'t see, and to a shot', () => {
+  const ws = onlyPost(), clock = { now: 1000 }, p = inDc(0, -2);
+  run(ws, [p], clock, 1);
+  const w = ws.wardens[0];
+  p.x = w.x - NEAR_R + 0.5; // behind it, at its back
+  p.z = w.z + 0.5;
+  run(ws, [p], clock, 1);
+  assert.equal(w.st, W_WAKE, 'heard them');
+  // Another, shot curled up: in its face, where it lies folded.
+  const ws2 = onlyPost(), c2 = { now: 1000 }, q = inDc(0, -2);
+  run(ws2, [q], c2, 1);
+  const v = ws2.wardens[0], f = ws2.point(v, WP_FACE, c2.now, { x: 0, y: 0, z: 0 });
+  assert.ok(f.y < 1.2, `its face low over its knees (${f.y.toFixed(2)} m)`);
+  const r = ws2.shoot(q, f.x, f.y, f.z, v.id, WP_FACE, c2.now, GUNS[RIFLE]);
+  assert.ok(r.hit, 'the face as it lies takes the hit');
+  assert.equal(v.st, W_WAKE, 'and it wakes');
+});
+
+test('one waking wakes the others near it that see it', () => {
+  const ws = new WardenServer([{ level: DC.id, x: POST.x, z: POST.z, yaw: POST.facing }, { level: DC.id, x: POST.x - 4, z: POST.z + 0.5, yaw: 0 }]);
+  const clock = { now: 1000 }, p = inDc(0, -2);
+  run(ws, [p], clock, 1);
+  Object.assign(p, { x: POST.x + 6.5, z: POST.z - 0.8 });
+  run(ws, [p], clock, 3);
+  assert.ok(ws.wardens.every((w) => w.st !== W_SLEEP), 'both up');
+});
+
+test('hunting through the datacenter it keeps to the floor between the racks, out of its solids', () => {
+  const ws = onlyPost(), clock = { now: 1000 }, p = inDc(NEAR.x, NEAR.z);
+  run(ws, [p], clock, 1);
+  const w = ws.wardens[0];
+  let inside = 0, moved = 0, lx = w.x, lz = w.z;
+  const shots = run(ws, [p], clock, 60, (now) => {
+    // They dodge about the far end of the hall.
+    p.x = NEAR.x + Math.sin(now / 3000) * 4;
+    if (!clearIn(DC, w.x, w.z, 0.3)) inside++;
+    moved += Math.hypot(w.x - lx, w.z - lz);
+    (lx = w.x), (lz = w.z);
+    return false;
+  });
+  assert.equal(w.st, W_HUNT, `still hunting (${w.st})`);
+  assert.equal(inside, 0, 'never in a rack, a wall or a pillar');
+  assert.ok(moved > 15, `on the move (${moved.toFixed(0)} m)`);
+  assert.ok(shots.length >= 10, `firing (${shots.length})`);
+  const b = DC.bounds;
+  assert.ok(w.x > b[0] && w.x < b[1] && w.z > b[4] && w.z < b[5], 'in the level');
+});
+
+test('lost, it walks back to its post and curls up again', () => {
+  const ws = onlyPost(), clock = { now: 1000 }, p = inDc(NEAR.x, NEAR.z);
+  run(ws, [p], clock, 8);
+  const w = ws.wardens[0];
+  assert.equal(w.st, W_HUNT);
+  // Gone out of the level.
+  p.level = 0;
+  p.x = ORIGIN.x;
+  p.z = ORIGIN.z;
+  let home = false;
+  run(ws, [p], clock, LOSE_MS / 1000 + 40, () => {
+    if (w.st === W_HOME) home = true;
+    return w.st === W_SLEEP && w.fold === 1;
+  });
+  assert.ok(home, 'it walked home');
+  assert.equal(w.st, W_SLEEP, 'asleep again');
+  assert.ok(Math.hypot(w.x - POST.x, w.z - POST.z) < 1, `at its post (${Math.hypot(w.x - POST.x, w.z - POST.z).toFixed(2)} m off)`);
 });
 
 test('its face shot out, it goes on headless, hunting and firing blind; its back kills it', () => {
-  const ws = new WardenServer(1e12), clock = { now: 1000 }, p = player(), rifle = GUNS[RIFLE];
-  ws.summon(p, clock.now);
+  const ws = onlyPost(), clock = { now: 1000 }, p = inDc(NEAR.x, NEAR.z), rifle = GUNS[RIFLE];
+  run(ws, [p], clock, 8);
   const w = ws.wardens[0];
-  run(ws, [p], clock, 12);
   const at = (i) => ws.point(w, i, clock.now, { x: 0, y: 0, z: 0 });
-  // A shot well over its head doesn't count (its face as drawn any time in the last second does: a sidestep it made
-  // might still be on screen).
   const off = at(WP_FACE);
   assert.equal(ws.shoot(p, off.x, off.y + 2, off.z, w.id, WP_FACE, clock.now, rifle).hit, false, 'a miss is a miss');
   for (let k = 0; k < WARDEN_HP[WP_FACE]; k++) {
@@ -111,71 +171,76 @@ test('its face shot out, it goes on headless, hunting and firing blind; its back
     assert.ok(r.hit && !r.kill, 'the face takes the hit, not dead');
   }
   assert.ok(wardenHeadless(w.broken), 'headless');
-  const f = at(WP_FACE);
-  assert.equal(ws.shoot(p, f.x, f.y, f.z, w.id, WP_FACE, clock.now, rifle).hit, false, 'no face to shoot any more');
-  const shots = run(ws, [p], clock, 40);
+  const shots = run(ws, [p], clock, 30);
   assert.equal(w.st, W_HUNT, 'it hunts on, headless');
-  assert.ok(shots.length >= 8, `and fires on (${shots.length} shots)`);
+  assert.ok(shots.length >= 5, `and fires on (${shots.length} shots)`);
   const closest = Math.min(...shots.map(missBy));
-  assert.ok(closest > BLAST_R, `blind: every shot goes wide, further than a burst reaches (closest ${closest.toFixed(1)} m)`);
+  assert.ok(closest > BLAST_R, `blind: every shot goes wide (closest ${closest.toFixed(1)} m)`);
   let kill = null;
   for (let k = 0; k < WARDEN_HP[WP_BACK]; k++) {
     const b = at(WP_BACK);
     kill = ws.shoot(p, b.x, b.y, b.z, w.id, WP_BACK, clock.now, rifle).kill;
   }
   assert.ok(kill, 'its back broken, it dies');
+  assert.equal(kill.level, DC.id, 'in its level');
   assert.equal(w.st, W_DEAD);
 });
 
-test('its plate turns the rifle but not the piercer', () => {
-  const ws = new WardenServer(1e12), clock = { now: 1000 }, p = player();
-  ws.summon(p, clock.now);
-  const w = ws.wardens[0];
+test('its plate turns the rifle but not the piercer; a shot from another level misses', () => {
+  const ws = onlyPost(), clock = { now: 1000 }, p = inDc(NEAR.x, NEAR.z);
   run(ws, [p], clock, 5);
-  const y = heightAt(w.x, w.z) + 1.4;
-  const r = ws.shoot(p, w.x, y, w.z, w.id, -1, clock.now, GUNS[RIFLE]);
+  const w = ws.wardens[0];
+  assert.equal(ws.shoot({ ...p, level: 0 }, w.x, 1.4, w.z, w.id, -1, clock.now, GUNS[PIERCER]).hit, false, 'not from the desert');
+  const r = ws.shoot(p, w.x, 1.4, w.z, w.id, -1, clock.now, GUNS[RIFLE]);
   assert.ok(!r.hit && r.seen, 'the rifle rings off it');
   let kill = null;
-  for (let k = 0; k < 10 && !kill; k++) kill = ws.shoot(p, w.x, y, w.z, w.id, -1, clock.now, GUNS[PIERCER]).kill;
+  for (let k = 0; k < 10 && !kill; k++) kill = ws.shoot(p, w.x, 1.4, w.z, w.id, -1, clock.now, GUNS[PIERCER]).kill;
   assert.ok(kill, 'the piercer goes through, in the end');
   assert.ok(w.broken & (1 << WP_BACK), 'dead, its battery gone (clients blow its back)');
 });
 
-test('it gives up on someone gone indoors', () => {
-  const ws = new WardenServer(1e12), clock = { now: 1000 }, p = player();
-  ws.summon(p, clock.now);
-  const w = ws.wardens[0];
-  run(ws, [p], clock, 5);
-  p.safe = true; // not out in the open (as indoors)
-  run(ws, [p], clock, 2);
-  assert.equal(w.st, W_LEAVE, 'it leaves');
-});
-
-test('none come until the world lets them out (two bosses beaten), then they do', () => {
-  const ws = new WardenServer(0), clock = { now: 1000 }, out = player();
+test('posts fill only once the world lets them out, and again a while after one dies, with nobody near', () => {
+  const ws = onlyPost(), clock = { now: 1000 }, p = inDc(0, -2);
   ws.out = false;
-  run(ws, [out], clock, 60 * 15);
+  run(ws, [p], clock, 5);
   assert.equal(ws.wardens.length, 0, 'none before');
   ws.out = true;
-  run(ws, [out], clock, 60 * 14, () => ws.wardens.length > 0);
-  assert.equal(ws.wardens.length, 1, 'one came once let out');
+  run(ws, [p], clock, 1);
+  assert.equal(ws.wardens.length, 1, 'filled once let out');
+  const w = ws.wardens[0];
+  w.hull = 99;
+  ws.shoot(p, w.x, 1, w.z, w.id, -1, clock.now, GUNS[PIERCER]);
+  assert.equal(w.st, W_DEAD);
+  run(ws, [p], clock, 120);
+  assert.equal(ws.wardens.length, 0, 'its wreck gone');
+  Object.assign(p, NEAR);
+  clock.now += REFILL_MS;
+  run(ws, [p], clock, 1);
+  assert.equal(ws.wardens.length, 0, 'not refilled with someone in there');
+  p.level = 0; // gone out
+  run(ws, [p], clock, 1);
+  assert.equal(ws.wardens.length, 1, 'refilled');
   assert.equal(worldState(0).wardens, false);
   assert.equal(worldState(bossBit(BOSS_KINDS[0])).wardens, false, 'not after one boss');
   assert.equal(worldState(bossBit(BOSS_KINDS[0]) | bossBit(BOSS_KINDS[1])).wardens, true, 'after two');
 });
 
-test('they come for someone out in the open, never at the start, and go when nobody is about', () => {
-  const ws = new WardenServer(0), clock = { now: 1000 };
-  const home = { id: 2, x: ORIGIN.x, y: heightAt(ORIGIN.x, ORIGIN.z), z: ORIGIN.z, safe: false };
-  run(ws, [home], clock, 60 * 15);
-  assert.equal(ws.wardens.length, 0, 'none for someone by the start');
-  const out = player();
-  assert.ok(Math.hypot(out.x - ORIGIN.x, out.z - ORIGIN.z) > KEEP_OUT);
-  run(ws, [out], clock, 60 * 14, () => ws.wardens.length > 0);
-  assert.equal(ws.wardens.length, 1, 'one came for someone out in the open');
-  const w = ws.wardens[0], d = Math.hypot(w.x - out.x, w.z - out.z);
-  assert.ok(d > 150 && d < 280, `from some way off (${d.toFixed(0)} m)`);
-  assert.equal(ws.msg(clock.now, out.id, out.x, out.z).length, WARDEN_STRIDE, 'sent to them');
-  run(ws, [home], clock, 1);
-  assert.equal(ws.wardens.length, 0, 'gone with nobody near');
+test('its bolts fly in its level: they kill who is in there, and their bursts are sent there', () => {
+  const s = new GuardianServer();
+  s.wardens.out = false;
+  const clock = { now: 1000 }, p = inDc(NEAR.x, NEAR.z);
+  s.wardens.spawn(DC.id, POST.x, POST.z, POST.facing, clock.now);
+  let r = null, shotAt = 0;
+  for (let i = 0; i < 300 && !shotAt; i++) {
+    clock.now += 100;
+    r = s.tick(0.1, clock.now, 0.5, [], [p]);
+    if (r.shot.includes(p.id)) shotAt = clock.now;
+  }
+  assert.ok(shotAt, 'shot dead in the datacenter');
+  const boom = r.events.find((e) => e.msg.t === 'boom');
+  assert.equal(boom.level, DC.id, 'its burst is the datacenter\'s');
+  assert.equal(boom.msg.ground, false, 'no crater in the desert');
 });
+
+// (The open desert has none: lineOfSight and heightAt kept for the campus's halls, which are the desert's.)
+void lineOfSight;

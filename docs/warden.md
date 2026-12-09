@@ -1,6 +1,6 @@
 # The warden
 
-A humanoid hunting robot after Boston Dynamics' electric Atlas: a lean biped with smooth sand-bleached shells over dark
+A humanoid guard robot after Boston Dynamics' electric Atlas: a lean biped with smooth sand-bleached shells over dark
 actuators, a narrow waist on a turntable, and a round ring-lamp head on a thin neck. It stands ~2.4 m. Its right forearm
 is a heavy cannon (coil-ringed shroud, barrel, muzzle brake) and its left ends in a three-clawed hand. Glowing vents
 cross the battery pack on its back.
@@ -9,12 +9,17 @@ What makes it the warden is that **its upper body turns freely on its waist**: a
 limit. Its legs walk where it's going; its chest, head and cannon face what it's after. It can run past you with its
 chest turned to you, back away while it shoots, or stand and spin a full turn on its hips.
 
+**Indoors only.** It lies curled up in its **storage form** at a post (the datacenter's hall and UPS room, the campus's
+halls) until someone comes near; it unfolds, hunts them through the rooms, and once it has lost them walks back to its
+post and curls up again (below, "Its post and its hunt").
+
 **Weak points** (`WP_*`, `WARDEN_HP`, shared/warden.ts): its **face** (the ring lamp's glass, 2 rifle hits, from the
 front) and the **battery vents** across its back pack (3 hits, from behind). The rest is armour. Shoot out the face and
 its **head blows apart, but it keeps going headless**: walking, turning and firing, blind. Break the vents and it dies.
 
-In game (`?debug`, F3): Spawn → **Warden** / **Warden (headless)**: one 40 m from you, hunting you (the server's,
-everyone sees it). The models lab drives its own, for looking at the model and the motion:
+In game (`?debug`, F3): Spawn → **Warden**: one curled up asleep 10–12 m from you on clear floor you can see, in whatever level you're in (the
+datacenter too; the server's, everyone sees it): come close and it wakes. **Warden (headless)**: one 15 m off with its
+face already shot out, hunting you at once. The models lab drives its own, for looking at the model and the motion:
 
 - `models-lab.html?warden`: four: walking a small circle and running a wide one, both watching (and aiming at) the
   camera; one walking a middling circle looking where it goes; one standing in the middle looking about.
@@ -22,6 +27,8 @@ everyone sees it). The models lab drives its own, for looking at the model and t
   it goes.
 - `?warden=patrol`: one hunting round the middle (`Patrol`): runs round it, walks off (backing away, sidestepping),
   stops to aim, watching the camera throughout.
+- `?warden=sleep`: one curled up in the middle, waking every ~13 s (its lamp stutters on, its head comes up, it rises
+  turning to the camera and aims a while), then curling up again; `&still`: it stays curled up.
 - **Click** (without dragging) to shoot one with a rifle: sparks off its armour; the face's last hit blows its head
   apart, the back's kills it. `&headless`: all of them headless from the start. (The lab renders through a pass with
   the game's glow targets for this, so the game's own explosions and sparks work there.)
@@ -79,6 +86,13 @@ The gait is entirely client-side, from the path alone: `Warden.update(dt, x, z, 
   The coils charge through the last 0.8 s, the forearm slams up and the elbow back, the muzzle flares.
   `muzzle(out)` gives the muzzle's world position for a bolt.
 - **Lamp:** pale blue-white, pulsing; red as it hunts (`alert`) or aims.
+- **Storage form:** `fold` (0 standing .. 1 curled up; the server's, sent in 'bots'): squatting on its heels (pelvis
+  0.6 m up), pelvis and chest pitched forward so the chest lies folded over its knees (`FOLD_*`, src/world/warden.ts),
+  arms wrapped in by its knees, elbows out, head tucked down; the hips don't turn and it doesn't scan or aim. The lamp
+  is down to a slow standby breath. Unfolding, the lamp stutters on and the head comes up first (the last ~40% of
+  `fold`), then the body rises (`curl`, `fold` 0.85 → 0); the torso is already turning on its waist to what woke it.
+  Its weak points curled up (`WARDEN_POINTS_FOLDED`, measured on the drawn pose): the face low over its knees, the
+  back's vents up and back.
 - **Death:** `dead` (seconds): its feet stay put, its knees give and it sinks into a squat, the torso slumps forward,
   the head droops, the arms hang, the lamp and coils go out.
 - **Footfalls:** `onFootfall(x, y, z, speed)` as each foot lands.
@@ -86,41 +100,65 @@ The gait is entirely client-side, from the path alone: `Warden.update(dt, x, z, 
 Measured in the lab: planted feet reach their ground spot within ~2.5 cm (the ankle sits along the slope's normal) in
 99% of frames at a 6 m/s run; ~1% (landing heel first down a slope) fall up to 10 cm short.
 
-## How it hunts (server/wardens.ts)
+## Its post and its hunt (server/wardens.ts)
 
-- **Meeting one:** none until the world has beaten **two** bosses (`shared/worldState.ts` `wardens`, set on
-  `WardenServer.out` by server/world.ts; the debug summon ignores it). Then every 6–12 min (the first 3–6 min after
-  they're let out) one is sent for someone out in the open desert past 250 m from the start, day or night, at most one
-  at a time. It comes from 200–260 m off (running when far) and, once it sees them (`SIGHT` 120 m, line of sight from
-  its head to their chest), hunts them.
-- **On the move:** it never stands still for long. Its legs take it round them on a ring 22–42 m out (`RING`): a run a
-  quarter to half a lap round, a walk off sideways, in or out a little, now and then a moment stood. Anyone within
-  `CLOSE_R` (10 m) and it runs back out to the ring.
+- **Posts:** each level's `wardens` (shared/levels.ts): the datacenter's two (the hall's far end past the last row,
+  facing back down it; the UPS room, facing its door: `DC_WARDENS`, shared/levels/datacenter.ts), the desert's the
+  campus's six (`campusWardens`, shared/campus.ts: spread through its halls by farthest-point picking from a 3 m grid of
+  clear floor, ≥ 30 m apart, ≥ 25 m from the way in, off the stairs, facing along the hall towards its middle). Every
+  post has one asleep once the world lets them out (two bosses beaten: `shared/worldState.ts` `wardens`, set on
+  `WardenServer.out` by server/world.ts; the debug summon ignores it). One that dies is replaced `REFILL_MS` (20 min)
+  later, once nobody is within 60 m of the post in its level. In memory only: a restart fills them all again.
+- **Waking:** someone within `WAKE_R` (9 m) it can see from where its head lies, or within `NEAR_R` (3.5 m) seen or
+  not, or a hit, wakes it (`W_WAKE`): it unfolds where it lies over `WARDEN_WAKE_MS` (1.6 s), unable to walk or fire,
+  its torso turning to them. The others asleep within `CALL_R` (14 m) that see it wake 0.3–1.2 s later. Then it hunts
+  (`W_HUNT`); its first shot comes no sooner than `FIRST_SHOT_MS` (2 s) after it's up.
+- **On the move:** it keeps round its prey on a ring 7–15 m out (`RING`): runs part of the way round, walks off
+  sideways, in or out a little, now and then stands a moment; anyone within `CLOSE_R` (4 m) and it backs out to the
+  ring. It only takes a leg to a spot it can walk to in a straight line (`walkable`: nothing at its knees or chest,
+  0.45 m either side) and from which it would still see them; with none, it stands its ground. It keeps indoors
+  (`indoorsAt`: anywhere in a level of its own, the campus's halls in the desert): it won't follow you out of doors.
+  It's pushed out of the level's solids as a player is (`Level.collide`, 0.45 m round, 2.2 m tall to duck the UPS
+  room's door).
+- **Out of sight:** it goes to where it last saw them, straight or round one corner (`via`: a spot within 14 m it can
+  walk to from which the rest is straight; no pathfinding beyond that), and stands there looking.
 - **Firing:** its torso turns on its waist to them (as the clients draw it: `WARDEN_TORSO_TURN`), and with its cannon on
   them it fires a guardian's bolt every `WARDEN_FIRE_MS` (2.6 s), charged `WARDEN_CHARGE_MS` (0.9 s) first (clients
-  hear it whine), while it sees them within `FIRE_R` (90 m): walking, running, backing off. Its first shot comes no
-  sooner than `FIRST_SHOT_MS` (2.5 s) after it takes someone on. The bolts are the guardians' (`server/guardians.ts`
-  bolts, 'shot' with `w`): sidestep them; a hit or a burst within 3 m kills ('laser').
-- **Headless** (its face shot out): it can't see, but knows where they are within `HEAR_R` (60 m) and fires on, blind:
+  hear it whine), while it sees them within `FIRE_R` (40 m): walking, running, backing off. The bolts are the
+  guardians' (`server/guardians.ts` bolts, 'shot' with `w`) flown in the warden's level (`Bolt.level`): in a level of
+  its own its solids stop them (`shotIn`) and only who is in there is hit; their 'shot' and 'boom' go to that level
+  only, and leave no crater. A hit or a burst within 3 m kills ('laser').
+- **Headless** (its face shot out): it can't see, but knows where they are within `HEAR_R` (25 m) and fires on, blind:
   at a spot 4.5–9 m to one side of them across its line of fire, never below their chest (`blindOffset`), always
   further off than a bolt's burst reaches. Standing still you live; walk into its fire and you don't.
-- **Giving up:** lost for 10 s, further than 220 m, after 180 s, or once you're indoors, dead or just respawned: it walks
-  off (`W_LEAVE`). Gone with nobody within 700 m. A storm front's static seizes it where it stands, gun down.
-- **Hits are checked** against where it was over the last second (its history, with its torso's heading): a weak point
-  within 1 m (`WARDEN_POINTS`, in the torso's frame), its plate within its column. Its plate is a walker's
-  (`ARMOR.plate`): the rifle and pistol only ring off it (and anger it), the piercer takes 6 hits' worth, the graviton
-  pistol one. The blaster's burst hurts weak points within its radius. Any hit turns it on the shooter.
+- **Back to sleep:** lost for `LOSE_MS` (12 s: out of sight, out of its level, in a shelter, dead or just respawned) it
+  walks back to its post (`W_HOME`, straight or round one corner) and curls up there, facing as it was; one that
+  sees someone on the way hunts them again (it's awake). Stuck (no metre nearer in 6 s) or after 60 s, or summoned
+  (no post), it curls up where it stands. A storm front's static (the campus is the desert's) seizes it where it stands.
+- **Hits are checked** against where it was over the last second (its history, with its torso's heading and its fold):
+  a weak point within 1 m (`wardenPoint`: `WARDEN_POINTS` standing, `WARDEN_POINTS_FOLDED` curled up), its plate within
+  its column; only from a shooter in its level. Its plate is a walker's (`ARMOR.plate`): the rifle and pistol only ring
+  off it (and wake or anger it), the piercer takes 6 hits' worth, the graviton pistol one. The blaster's burst hurts
+  weak points within its radius (in the desert: a level's shots don't burst). Any hit turns it on the shooter.
 - **Death and loot:** its back's vents broken (or its plate pierced through) and it dies; however it died, its battery
   goes (its back blows on clients). Its wreck lies 60 s. It leaves `shared/lootRoll.ts` `wardenDrops`
   (`shared/tables.ts` `WARDEN_SPOILS`: motors, bearings, a battery, a coil, compute, relays), a servo heart now and
-  then, a broken receiver rarely, two wiring.
-- **Tests:** `tools/warden.test.mjs` (hunting on the move with its torso turned, its first shot's grace, backing off,
-  headless and firing wide, its face and back, plate vs piercer, giving up, the world-state gate, sending).
+  then, a broken receiver rarely, two wiring. In a level where things can't lie yet (`Level.things`: the datacenter)
+  they go straight into its killer's bag, and what doesn't fit lies outside the level's door.
+- **Tests:** `tools/warden.test.mjs` (posts clear, sleeping, waking by sight, by ear and by a shot at its folded face,
+  waking its neighbours, hunting between the racks without entering them, walking home and curling up, headless and
+  firing wide, face and back, plate vs piercer and a shot from another level, filling and refilling posts, its bolts
+  killing in the datacenter with the burst sent there).
 
 ## Sync and the view
 
-'bots' `w` (`WARDEN_STRIDE`, shared/warden.ts): id, x, z, yaw (hips), state, hunt (2: you), look and its point
-(headless: the blind one), gun (-1 idle, 0 aiming, 1 charging), broken, dead (s). `wardensAt` (src/world/botFrames.ts)
+'bots' `w` (`WARDEN_STRIDE`, shared/warden.ts): id, x, z, yaw (hips), state (`W_SLEEP`, `W_WAKE`, `W_HUNT`, `W_HOME`,
+`W_DEAD`), hunt (2: you), look and its point (headless: the blind one), gun (-1 idle, 0 aiming, 1 charging), broken,
+dead (s), fold. In a level other than the desert, a 'bots' with only `w` and `lv` (the level) goes to everyone there
+each tick (empty too, so the client stops drawing the last it heard of); the client drops its buffer when `lv` changes
+and draws only those of the level it's in. `Wardens` and the bolts are drawn in the scene itself (`GuardianFx`'s
+`common`), not the desert stage's root, so they show in every level, on `src/ground.ts` `groundAt`. Combat music
+indoors follows `GuardianFx.wardenCombat`. `wardensAt` (src/world/botFrames.ts)
 interpolates it `BOT_DELAY_MS` behind; `Wardens` (src/world/warden.ts) drives a `Warden` per one (`auto` off: its
 coils charge on `charging`, it fires on 'shot' through `fire()`, aims where it's told), breaks its weak points as
 `broken` says (`setBroken`: blasts for new ones, none for one we came upon already broken), slumps when `dead`. The
@@ -152,17 +190,20 @@ muzzle, the head's and back's blasts (`BLASTS.wardenHead`, `wardenBack`), the st
 ## Not done yet
 
 Its own sounds (it borrows: the guardian's footfall and charge whine, the weak point break for its head and back; the
-stump's sparks are silent), steering round wrecks and rocks (it walks through them, as the runner does), death hints
-of its own (its bolts kill as 'laser', the guardians' hints), and level-awareness (desert only, like the runner).
-A full in-game rifle shot at its face wasn't confirmed by hand when this went in (the server's side of a hit is
-tested, the client's raycast and blow-up are seen in the lab).
+stump's sparks are silent; no sound for waking or curling up), real pathfinding (one corner at most: in a maze of rooms
+it may stand where it can't reach you, and walking home it can give up and sleep where it stands), stairs and
+galleries (it keeps to the campus's ground floor), death hints of its own (its bolts kill as 'laser', the guardians'
+hints), and the economy simulator never meeting it (it visits neither the datacenter nor the campus). A full in-game
+rifle shot at its face wasn't confirmed by hand (the server's side of a hit is tested, the client's raycast and
+blow-up are seen in the lab).
 
 ## Where it all is
 
 | | |
 |---|---|
 | shared/warden.ts | rig numbers (`WARDEN`), speeds, turn rates, weak points, the blind aim, states, the 'bots' layout |
-| server/wardens.ts | `WardenServer`: sending them out, the hunt, moving, shots, hits (ticked by server/guardians.ts) |
+| server/wardens.ts | `WardenServer`: posts, sleeping and waking, the hunt, moving, going home, shots, hits (ticked by server/guardians.ts) |
+| shared/levels.ts `wardens`, shared/levels/datacenter.ts `DC_WARDENS`, shared/campus.ts `campusWardens`, `inCampusHall` | the posts, and where it may go in the campus |
 | tools/warden.test.mjs | its behaviour |
 | src/world/warden.ts | `Warden` (rig, gait, IK, waist, head, arms, cannon, lamp, death, hit boxes, the head blowing apart, headless), `Patrol` (the show's driver), `Wardens` (the server's, drawn) |
 | src/guardians.ts | hosts `Wardens` (`GuardianFx.wardens`, `updateWardens`): sound, effects, aggro, kills |

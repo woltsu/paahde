@@ -7,6 +7,9 @@
 //                      where it goes
 //   ?warden=patrol     one hunting round the middle: runs round it, walks off (backing away, sidestepping), stops to
 //                      aim, watching the camera throughout; the camera following it
+//   ?warden=sleep      one curled up in its storage form in the middle, waking every so often: its lamp stutters on,
+//                      its head comes up, it rises turning to the camera and aims a while, then curls up again;
+//                      &still: it stays curled up
 // Click (without dragging) to shoot one with a rifle: sparks off its armour; its face (WARDEN_HP hits) blows its head
 // apart and it goes on headless, firing blind; its back's vents kill it. With the game's own explosions and sparks.
 // &headless: all of them headless from the start.
@@ -14,10 +17,24 @@ import * as THREE from 'three/webgpu';
 import { loadWarden, Patrol, Warden, type Ground } from '../world/warden';
 import { blasts, BLASTS } from '../world/blasts';
 import { zaps } from '../world/zaps';
-import { WARDEN_HP, WARDEN_RUN, WARDEN_WALK, WP_FACE, wardenDead } from '../../shared/warden.ts';
+import { WARDEN_FOLD_MS, WARDEN_HP, WARDEN_RUN, WARDEN_WAKE_MS, WARDEN_WALK, WP_FACE, wardenDead } from '../../shared/warden.ts';
 
 
-type Driver = (dt: number, now: number) => { x: number; z: number; look: boolean };
+type Driver = (dt: number, now: number) => { x: number; z: number; look: boolean; fold?: number };
+
+/** Asleep SLEEP_S, woken (unfolding over WARDEN_WAKE_MS, turning to the camera), up and aiming AWAKE_S, curling up
+ *  again (WARDEN_FOLD_MS); round again. `still`: asleep throughout. */
+const SLEEP_S = 4, AWAKE_S = 5;
+function sleeper(still: boolean): Driver {
+  let t = 0;
+  return (dt) => {
+    t += dt;
+    const wake = WARDEN_WAKE_MS / 1000, fold = WARDEN_FOLD_MS / 1000, cycle = SLEEP_S + wake + AWAKE_S + fold;
+    const k = still ? 0 : t % cycle;
+    const f = k < SLEEP_S ? 1 : k < SLEEP_S + wake ? 1 - (k - SLEEP_S) / wake : k < SLEEP_S + wake + AWAKE_S ? 0 : (k - SLEEP_S - wake - AWAKE_S) / fold;
+    return { x: 0, z: 0, look: !still && k >= SLEEP_S && k < SLEEP_S + wake + AWAKE_S, fold: f };
+  };
+}
 
 /** Goes round a circle of radius r about (cx, cz) at `speed`, anticlockwise seen from above. */
 function circle(cx: number, cz: number, r: number, speed: number, a0: number, look: boolean): Driver {
@@ -36,7 +53,8 @@ export async function wardenLab(scene: THREE.Scene, ground: Ground, mode: string
   const free = new URLSearchParams(location.search).has('free');
   const drivers: Driver[] = [];
   const single = mode !== '';
-  if (mode === 'patrol') {
+  if (mode === 'sleep') drivers.push(sleeper(new URLSearchParams(location.search).has('still')));
+  else if (mode === 'patrol') {
     const p = new Patrol(0, -8);
     drivers.push((dt, now) => {
       p.update(dt, 0, 0, now);
@@ -71,11 +89,11 @@ export async function wardenLab(scene: THREE.Scene, ground: Ground, mode: string
   const hp = wardens.map(() => [...WARDEN_HP]);
   const broken = wardens.map(() => (headless ? 1 << WP_FACE : 0));
   /** Where each was last driven to. */
-  const last = wardens.map(() => ({ x: 0, z: 0, look: false }));
+  const last: ReturnType<Driver>[] = wardens.map(() => ({ x: 0, z: 0, look: false }));
   Object.assign(window, { wardenLab: { wardens } }); // for poking at from the console
   const focus = new THREE.Vector3();
   return {
-    label: mode === 'patrol' ? 'warden hunting round the middle' : single ? `warden ${mode} m/s` : `wardens: walk ${WARDEN_WALK} · run ${WARDEN_RUN} m/s watching you · walking · standing`,
+    label: mode === 'sleep' ? 'warden curled up, waking now and then' : mode === 'patrol' ? 'warden hunting round the middle' : single ? `warden ${mode} m/s` : `wardens: walk ${WARDEN_WALK} · run ${WARDEN_RUN} m/s watching you · walking · standing`,
     /** A rifle shot from `o` along unit `d`: sparks off what it hits; a weak point losing its last hit breaks. */
     shoot(o: THREE.Vector3, d: THREE.Vector3) {
       let best: { i: number; index: number; dist: number; normal: THREE.Vector3 } | null = null;
@@ -106,11 +124,13 @@ export async function wardenLab(scene: THREE.Scene, ground: Ground, mode: string
         if (wardenDead(broken[i])) w.dead += dt;
         // Dead, it stays where it fell.
         const at = w.dead > 0 ? last[i] : (last[i] = d(dt, now));
+        if (at.fold !== undefined) w.fold = at.fold;
         w.update(dt, at.x, at.z, at.look && w.dead <= 0 ? eye : null, now);
       });
       blasts.update(dt);
       zaps.update(dt);
       if (!single) return null;
+      if (mode === 'sleep') return focus.set(0, 0.9, 0);
       return mode === 'patrol' ? focus.set(0, 1.2, 0).lerp(wardens[0].position, 0.5) : focus.copy(wardens[0].position);
     },
   };
