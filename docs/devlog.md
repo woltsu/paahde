@@ -3443,3 +3443,22 @@ stocked farms (`stockedFarms`) are now the 4 nearest rather than those within 6 
 9 km out (the legacy world's is), and a radius left some worlds with none. Existing worlds' layouts move with it: stashes
 lying where an old farm stood stay until taken, and a tower's fitted parts follow its cell id to whatever tower that id
 now names.
+
+## The warden: a humanoid that turns on its waist (December 2026)
+
+A new enemy, drawn only so far (docs/warden.md): a ~2.4 m biped after Boston Dynamics' electric Atlas, its right
+forearm a cannon. The idea it's built round is Atlas's uncanny joints: its torso turns on a turntable at the waist
+without limit, so the legs and the upper body are driven apart. The legs walk the path (hips turning to the velocity,
+feet planted in the world on a two-leg stride clock, walk blending into a run with a flight phase), while the torso
+spins the shortest way round to what it watches and stays upright in the world whatever the pelvis bobs, sways and
+twists. Standing, it now and then turns a full circle on its hips. Rigid parts like the runner's, but the bones are
+aimed by a basis (-Y along the bone, +Z toward a pole) from a pole-vector two-bone IK instead of per-axis angles: one
+helper for legs and arms, no gimbal bookkeeping. The cannon arm aims by dropping the upper arm a little and pointing the
+forearm (the barrel) straight at the target rather than by IK to a hand point, so the barrel always takes the line.
+
+First run in the lab measured planted feet falling up to 24 cm short at a run: the landings reached 0.7 m ahead of the
+hip in the pelvis's frame, half of it the pelvis's forward pitch. A shorter running stance (0.85 m, quicker strides),
+less pitch, a deeper crouch and landing a little short of half a stance fixed most of it (99% of frames within the
+slope-normal offset). The ring lamp at the glTF's emission blew out to white; it's dimmed in code and tinted red as it
+aims. Blender helpers come from `tools/blender/machines/kit.py` rather than another copy of the runner's.
+

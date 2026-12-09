@@ -1,0 +1,618 @@
+// The warden (shared/warden.ts) as drawn: warden.glb's rigid parts hung on a rig, its legs and its upper body driven
+// apart.
+//
+// Legs: the pelvis follows the warden's path, turning to where it goes (WARDEN_HIPS_TURN). One stride clock (`t`,
+// strides) drives the two legs half a stride apart: a walk (each foot down 62% of a stride, both down between steps)
+// becoming a run (down 36%, a moment in the air each step) as it speeds up. A foot stands planted in the world (no
+// sliding) for its share of the stride, rolls up onto its toes, swings, and lands where its rest spot will be half a
+// stance later (Raibert's rule), heel first. Stopped, it steps until both feet stand at their rest spots, square to
+// its hips. Every leg joint is placed by two-bone IK from the hip ball to the ankle, the knee pointing along the foot,
+// the foot flat on the ground under it.
+// The pelvis bobs (low as each foot lands walking, at mid-stance running), sways over the standing foot, drops the
+// swinging hip and twists with the stride; it crouches lower as it runs.
+//
+// Upper body: the torso turns on the waist's turntable without limit (the waist yaw is never wrapped), to what it
+// looks at (`look`), else ahead as it goes, else about: snapping its head round in short robotic jerks and now and
+// then spinning a full turn on its hips. It is held upright in the world whatever the hips do (it leans only into
+// its run), so its chest and gun stay steady over the stride. The head leads the torso. The left arm swings against
+// the legs (bent as it runs) and comes up to guard as it aims; the right arm, a cannon, hangs and swings, or rises to
+// aim straight at what it looks at, the upper arm dropped a little so the forearm (the barrel) takes the line.
+//
+// `Patrol` moves one about for show (the models lab's): Math.random and frame time, not the sim's.
+import * as THREE from 'three/webgpu';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { WARDEN, WARDEN_HIPS_TURN, WARDEN_RUN, WARDEN_TORSO_TURN, WARDEN_WALK } from '../../shared/warden.ts';
+
+const PARTS = [
+  'Warden_Pelvis', 'Warden_Torso', 'Warden_Head', 'Warden_ThighL', 'Warden_ThighR', 'Warden_ShinL', 'Warden_ShinR', 'Warden_FootL', 'Warden_FootR',
+  'Warden_UpperArmL', 'Warden_UpperArmR', 'Warden_ForearmL', 'Warden_CannonR',
+] as const;
+type PartName = (typeof PARTS)[number];
+
+let parts: Record<PartName, THREE.Object3D> | null = null;
+let loading: Promise<void> | null = null;
+
+/** Loads warden.glb once; `Warden`s can be made after. */
+export function loadWarden(): Promise<void> {
+  return (loading ??= new GLTFLoader().loadAsync('./models/warden.glb').then(
+    (gltf) => {
+      const got = {} as Record<PartName, THREE.Object3D>;
+      for (const k of PARTS) {
+        const o = gltf.scene.getObjectByName(k);
+        if (!o) throw new Error(`warden.glb has no ${k}`);
+        o.removeFromParent();
+        o.position.set(0, 0, 0);
+        o.quaternion.identity();
+        got[k] = o;
+      }
+      parts = got;
+    },
+    (e) => console.warn('warden: model failed', e),
+  ));
+}
+
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const frac = (x: number) => x - Math.floor(x);
+const ease = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt));
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+
+/** Legs: L (+X, the body's left) then R; their phases along the stride. */
+const PHASE = [0, 0.5];
+/** Fraction of a stride a foot is down: walking, running. */
+const DUTY_WALK = 0.62, DUTY_RUN = 0.36;
+/** A foot's rest spot, out from the centre line (walking, running: it runs on a narrower track), and ahead of the hip (m). */
+const REST_X = 0.19, REST_X_RUN = 0.12, REST_Z = 0.03;
+/** Toes turned out this much (rad). */
+const TOE_OUT = 0.07;
+/** The ball of the foot, ahead of the ankle (m): it rolls up onto it as it pushes off. */
+const TOE = 0.15;
+/** Stopped, a foot further than this (m) from its rest spot, or turned further than SETTLE_YAW from its hips, steps. */
+const SETTLE = 0.12, SETTLE_YAW = 0.35;
+/** The cannon fires every FIRE_S on target (the show's), slamming the forearm up; RECOIL_BACK s up, home by RECOIL_HOME. */
+const FIRE_S = 2.2, RECOIL_BACK = 0.04, RECOIL_HOME = 0.45;
+/** The ring lamp: calm, and hunting. */
+const LAMP_CALM = new THREE.Color(0xcfe9ff), LAMP_HOT = new THREE.Color(0xff3218);
+
+type Leg = {
+  side: 1 | -1;
+  thigh: THREE.Group; shin: THREE.Group; foot: THREE.Group;
+  /** The sole's point under the ankle (world), the foot's heading, and how far it's rolled toe-down (+) or up (-). */
+  pos: THREE.Vector3; yaw: number; pitch: number;
+  from: THREE.Vector3; fromYaw: number;
+  /** Swing progress 0..1, -1 planted; its duration (s); the stride it was taken in (one swing per stride). */
+  s: number; dur: number; cycle: number;
+};
+type Arm = { side: 1 | -1; upper: THREE.Group; fore: THREE.Group };
+
+export type Ground = (x: number, z: number) => number;
+
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _a = new THREE.Vector3(), _k = new THREE.Vector3(), _p = new THREE.Vector3();
+const _h = new THREE.Vector3(), _e = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3(), _x = new THREE.Vector3();
+const _y = new THREE.Vector3(), _z = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _fw = new THREE.Vector3(0, 0, 1);
+const _hint = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qp = new THREE.Quaternion();
+const _qi = new THREE.Quaternion(), _m = new THREE.Matrix4(), _eu = new THREE.Euler();
+
+/** The rotation (into `out`) putting a bone's -Y along from -> to and its +Z (its front) toward `hint`. */
+function boneTo(from: THREE.Vector3, to: THREE.Vector3, hint: THREE.Vector3, out: THREE.Quaternion) {
+  _y.subVectors(from, to).normalize();
+  _z.copy(hint).addScaledVector(_y, -hint.dot(_y));
+  if (_z.lengthSq() < 1e-6) _z.set(0, 0, 1).addScaledVector(_y, -_y.z);
+  if (_z.lengthSq() < 1e-6) _z.set(1, 0, 0).addScaledVector(_y, -_y.x);
+  _z.normalize();
+  _x.crossVectors(_y, _z);
+  return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+}
+
+/** Two-bone IK: the middle joint (into `joint`) of a chain from `root` reaching `end` (moved into reach if it's out
+ *  of it), bending toward `pole`. */
+function twoBone(root: THREE.Vector3, end: THREE.Vector3, l1: number, l2: number, pole: THREE.Vector3, joint: THREE.Vector3) {
+  _d.subVectors(end, root);
+  const len = _d.length();
+  const d = clamp(len, Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-4);
+  if (len < 1e-6) _d.set(0, -1, 0);
+  else _d.divideScalar(len);
+  end.copy(root).addScaledVector(_d, d);
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  _n.copy(pole).addScaledVector(_d, -pole.dot(_d));
+  if (_n.lengthSq() < 1e-8) _n.set(0, 0, 1).addScaledVector(_d, -_d.z);
+  _n.normalize();
+  return joint.copy(root).addScaledVector(_d, a).addScaledVector(_n, h);
+}
+
+/** An arm bone's front: forward while it hangs, up as it points ahead. */
+function armHint(from: THREE.Vector3, to: THREE.Vector3, out: THREE.Vector3) {
+  _v.subVectors(to, from).normalize();
+  const vert = Math.abs(_v.y);
+  return out.set(0, 1 - vert, vert).normalize();
+}
+
+export class Warden {
+  readonly root = new THREE.Group();
+  private pelvis = new THREE.Group();
+  private torso = new THREE.Group();
+  private neck = new THREE.Group();
+  private legs: Leg[] = [];
+  private arms: Arm[] = [];
+  private lamp: THREE.MeshStandardMaterial[] = [];
+  private coils: THREE.MeshStandardMaterial[] = [];
+  private ground: Ground;
+
+  private x = 0; private z = 0; private vx = 0; private vz = 0; private accel = 0;
+  private y = 0; private placed = false;
+  /** The hips' heading, and the torso's (world, never wrapped: it turns round and round). */
+  private hipYaw = 0; private torsoYaw = 0;
+  private headYaw = 0; private headPitch = 0;
+  /** Stride clock (strides) and how fast it runs (strides/s); how far from a walk into a run (0..1). */
+  private t = 0; private freq = 0; private run = 0;
+  /** Idle looking about: where the head darts to (relative to the hips) and when it next does; a full spin's turn
+   *  still to go (rad, signed), and when the next one comes (s). */
+  private scanYaw = 0; private scanPitch = 0; private scanAt = 0; private spin = 0; private spinAt = 0;
+  /** Cannon: how far raised (0..1), when it last fired (s). */
+  private raise = 0; private firedAt = -1e9;
+  private seed = Math.random() * 100;
+
+  /** 0..1: hunting hot (the lamp burns red). */
+  alert = 0;
+  /** The cannon fires by itself every FIRE_S on target (the show's); off, only on `fire()`. */
+  auto = true;
+  /** Seconds since it died (0 alive): its knees give, it slumps forward, its lamp goes out. */
+  dead = 0;
+  /** A foot came down at (x, y, z), the body going `speed` m/s. */
+  onFootfall: ((x: number, y: number, z: number, speed: number) => void) | null = null;
+
+  constructor(ground: Ground) {
+    this.ground = ground;
+    if (!parts) throw new Error('warden: loadWarden() first');
+    const p = parts;
+    const mount = (o: THREE.Object3D) => {
+      const c = o.clone();
+      c.traverse((m) => {
+        const mesh = m as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = true;
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        if (mat.name === 'WardenEye' || mat.name === 'WardenGunGlow') {
+          // Its own, to tint and pulse.
+          const e = mat.clone();
+          e.userData.base = mat.emissiveIntensity;
+          mesh.material = e;
+          (mat.name === 'WardenEye' ? this.lamp : this.coils).push(e);
+        }
+      });
+      return c;
+    };
+    const W = WARDEN;
+    this.root.add(this.pelvis);
+    this.pelvis.rotation.order = 'YXZ';
+    this.pelvis.add(mount(p.Warden_Pelvis));
+    this.torso.position.set(...W.waist);
+    this.torso.add(mount(p.Warden_Torso));
+    this.pelvis.add(this.torso);
+    this.neck.position.set(...W.neck);
+    this.neck.rotation.order = 'YXZ';
+    this.neck.add(mount(p.Warden_Head));
+    this.torso.add(this.neck);
+    for (const side of [1, -1] as const) {
+      const upper = new THREE.Group(), fore = new THREE.Group();
+      upper.position.set(side * W.shoulder[0], W.shoulder[1], W.shoulder[2]);
+      upper.add(mount(side > 0 ? p.Warden_UpperArmL : p.Warden_UpperArmR));
+      fore.position.set(0, -W.upper, 0);
+      fore.add(mount(side > 0 ? p.Warden_ForearmL : p.Warden_CannonR));
+      upper.add(fore);
+      this.torso.add(upper);
+      this.arms.push({ side, upper, fore });
+
+      const thigh = new THREE.Group(), shin = new THREE.Group(), foot = new THREE.Group();
+      const s = side > 0 ? 'L' : 'R';
+      thigh.position.set(side * W.hipX, W.hipY, 0);
+      thigh.add(mount(p[`Warden_Thigh${s}`]));
+      shin.position.set(0, -W.thigh, 0);
+      shin.add(mount(p[`Warden_Shin${s}`]));
+      foot.position.set(0, -W.shin, 0);
+      foot.add(mount(p[`Warden_Foot${s}`]));
+      thigh.add(shin);
+      shin.add(foot);
+      this.pelvis.add(thigh);
+      this.legs.push({ side, thigh, shin, foot, pos: new THREE.Vector3(), yaw: 0, pitch: 0, from: new THREE.Vector3(), fromYaw: 0, s: -1, dur: 0, cycle: -1 });
+    }
+  }
+
+  /** The pelvis's centre (world), as last drawn. */
+  get position(): THREE.Vector3 {
+    return this.pelvis.position;
+  }
+
+  /** How far its torso is turned from its hips (rad, -π..π). */
+  get waist(): number {
+    return wrap(this.torsoYaw - this.hipYaw);
+  }
+
+  /** Puts it standing at (x, z), hips and chest facing `yaw` (+Z forward), feet at rest. */
+  place(x: number, z: number, yaw: number) {
+    this.x = x; this.z = z;
+    this.vx = this.vz = this.accel = 0;
+    this.hipYaw = this.torsoYaw = yaw;
+    this.legs.forEach((leg, i) => {
+      this.rest(i, 0, leg.pos);
+      leg.yaw = yaw + leg.side * TOE_OUT;
+      leg.pitch = 0;
+      leg.s = -1;
+    });
+    this.y = this.ground(x, z) + WARDEN.standY;
+    this.placed = true;
+  }
+
+  /** Leg i's rest spot (world, on the ground), `lead` s ahead along its velocity, into `out`. */
+  private rest(i: number, lead: number, out: THREE.Vector3) {
+    const leg = this.legs[i];
+    const lx = leg.side * lerp(REST_X, REST_X_RUN, this.run), lz = REST_Z;
+    const c = Math.cos(this.hipYaw), s = Math.sin(this.hipYaw);
+    // Ahead, no further than a leg can take in a stride.
+    const lv = Math.min(1, 0.6 / Math.max(1e-6, Math.hypot(this.vx, this.vz) * lead));
+    out.x = this.x + lx * c + lz * s + this.vx * lead * lv;
+    out.z = this.z - lx * s + lz * c + this.vz * lead * lv;
+    out.y = this.ground(out.x, out.z);
+    return out;
+  }
+
+  /** Per frame: where it now is (moved by its driver), what it looks (and aims) at (null: about), the time (ms). */
+  update(dt: number, x: number, z: number, look: THREE.Vector3 | null, now: number) {
+    if (dt <= 0) return;
+    if (!this.placed || Math.hypot(x - this.x, z - this.z) > 6) this.place(x, z, this.placed ? this.hipYaw : look ? Math.atan2(look.x - x, look.z - z) : 0);
+    const speed0 = Math.hypot(this.vx, this.vz);
+    this.vx = ease(this.vx, (x - this.x) / dt, 20, dt);
+    this.vz = ease(this.vz, (z - this.z) / dt, 20, dt);
+    this.x = x; this.z = z;
+    const speed = Math.hypot(this.vx, this.vz);
+    this.accel = ease(this.accel, (speed - speed0) / dt, 6, dt);
+    this.run = smooth(WARDEN_WALK * 1.4, WARDEN_WALK * 2.4, speed);
+    if (this.dead <= 0) {
+      // The hips turn to where it's going (not where it looks: that's the torso's business).
+      if (speed > 0.4) {
+        const turn = WARDEN_HIPS_TURN * lerp(1, 0.6, this.run) * dt;
+        this.hipYaw += clamp(wrap(Math.atan2(this.vx, this.vz) - this.hipYaw), -turn, turn);
+      }
+      this.step(dt, speed);
+    }
+    this.pose(dt, speed, this.dead > 0 ? null : look, now);
+  }
+
+  private step(dt: number, speed: number) {
+    const duty = lerp(DUTY_WALK, DUTY_RUN, this.run);
+    // A stance covers this much ground (m), and no more: strides quicken with speed.
+    const stance = Math.min(0.85, 0.65 + 0.05 * speed);
+    let freq: number;
+    if (speed > 0.15) freq = Math.max(0.9, (speed * duty) / stance);
+    else {
+      // Stopped: on until both feet are down at their rest spots, square to the hips.
+      const unsettled = this.legs.some((leg, i) => leg.s >= 0 || this.rest(i, 0, _v).distanceTo(leg.pos) > SETTLE
+        || Math.abs(wrap(this.hipYaw + leg.side * TOE_OUT - leg.yaw)) > SETTLE_YAW);
+      freq = unsettled ? 1.3 : 0;
+    }
+    this.freq = freq;
+    this.t += freq * dt;
+    this.legs.forEach((leg, i) => {
+      const at = this.t + PHASE[i];
+      const p = frac(at), cycle = Math.floor(at);
+      if (leg.s < 0 && p >= duty && cycle !== leg.cycle && freq > 0) {
+        leg.s = 0;
+        leg.cycle = cycle;
+        leg.dur = (1 - duty) / freq;
+        leg.from.copy(leg.pos);
+        leg.fromYaw = leg.yaw;
+      }
+      if (leg.s < 0) {
+        // Planted: up onto its toes as the stance ends (and it's going on).
+        leg.pitch = freq > 0 && speed > 0.15 ? smooth(duty - 0.2, duty, p) * lerp(0.35, 0.7, this.run) : ease(leg.pitch, 0, 10, dt);
+        return;
+      }
+      leg.s = Math.min(1, leg.s + dt / leg.dur);
+      const s = leg.s;
+      // Landing where the rest spot will be a little under half a stance on (the hip passes over it a little before
+      // mid-stance, so the foot pushes off further behind than it reached ahead), toes along the hips.
+      const left = (1 - s) * leg.dur;
+      this.rest(i, left + (freq > 0 ? (0.42 * duty) / freq : 0), _v);
+      const e = s * s * (3 - 2 * s);
+      const span = Math.hypot(_v.x - leg.from.x, _v.z - leg.from.z);
+      leg.pos.lerpVectors(leg.from, _v, e);
+      // Up and through: higher the longer the stride and the faster it runs (the heel kicked up behind it).
+      leg.pos.y += Math.sin(Math.PI * Math.pow(s, lerp(0.9, 0.6, this.run))) * Math.min(0.34, lerp(0.06, 0.2, this.run) + 0.08 * span);
+      leg.yaw = leg.fromYaw + wrap(this.hipYaw + leg.side * TOE_OUT - leg.fromYaw) * e;
+      // Toes down leaving the ground, up reaching for it (heel first).
+      const push = (1 - smooth(0, 0.35, s)) * lerp(0.35, 0.7, this.run);
+      const reach = -smooth(0.5, 0.85, s) * (1 - smooth(0.9, 1, s)) * 0.3 * Math.min(1, speed);
+      leg.pitch = push + reach;
+      if (s >= 1) {
+        leg.s = -1;
+        leg.pos.copy(_v);
+        leg.pitch = 0;
+        this.onFootfall?.(_v.x, _v.y, _v.z, speed);
+      }
+    });
+  }
+
+  private pose(dt: number, speed: number, look: THREE.Vector3 | null, now: number) {
+    const W = WARDEN, run = this.run, moving = smooth(0.2, 1.2, speed) * (this.freq > 0 ? 1 : 0);
+    const k = now / 1000;
+    // The ground under it: from the feet's rest spots, a little lower than their mean if they're at odds.
+    const h0 = this.rest(0, 0, _w).y, h1 = this.rest(1, 0, _w).y;
+    const under = (h0 + h1) / 2 - 0.3 * Math.abs(h0 - h1);
+    const duty = lerp(DUTY_WALK, DUTY_RUN, run), p = frac(this.t);
+    const ph = 2 * Math.PI * p, mid = 2 * Math.PI * (p - duty / 2);
+    // The stride: walking, low as each foot lands and high over the standing one; running, low at mid-stance.
+    const bob = moving * lerp(-0.022 * Math.cos(2 * ph), -0.045 * Math.cos(2 * mid), run);
+    const crouch = 0.03 * moving + 0.1 * run;
+    // Over the standing foot (left, +X, first), the swinging hip dropped; the pelvis twisting with the legs.
+    const sway = 0.035 * Math.cos(mid) * moving * (1 - run);
+    const roll = 0.05 * Math.cos(mid) * moving * (1 - 0.5 * run);
+    const twist = -0.12 * Math.cos(ph) * moving;
+    const fall = smooth(0, 0.8, this.dead);
+    this.y = ease(this.y, lerp(under + W.standY - crouch, under + 0.42, fall), this.dead > 0 ? 5 : 12, dt);
+    const c = Math.cos(this.hipYaw), s = Math.sin(this.hipYaw);
+    this.pelvis.position.set(this.x + sway * c, this.y + bob, this.z - sway * s);
+    this.pelvis.rotation.set(0.03 + 0.03 * run + 0.35 * fall, this.hipYaw + twist, roll);
+    this.pelvis.updateWorldMatrix(true, false);
+    this.pelvis.getWorldQuaternion(_qp);
+    _qi.copy(_qp).invert();
+
+    this.legsIk();
+    const want = this.facing(dt, speed, look, k);
+    this.turnTorso(dt, want, fall);
+    this.torso.updateWorldMatrix(true, false);
+    this.head(dt, look, k, fall);
+    this.armsIk(dt, look, moving, k);
+
+    // The lamp: pulsing, red as it hunts or aims; out when dead.
+    const hot = Math.max(this.alert, this.raise);
+    const pulse = (0.8 + 0.2 * Math.sin(now / 210 + this.seed)) * (1 - smooth(0, 1.2, this.dead));
+    for (const e of this.lamp) {
+      e.emissive.copy(LAMP_CALM).lerp(LAMP_HOT, hot);
+      e.color.copy(e.emissive);
+      e.emissiveIntensity = (e.userData.base as number) * 0.15 * pulse * (1 + hot);
+    }
+  }
+
+  /** The way the torso should face (world yaw, near the one it has), and the head's idle darting about. */
+  private facing(dt: number, speed: number, look: THREE.Vector3 | null, k: number): number {
+    if (this.dead > 0) return this.torsoYaw;
+    if (look) {
+      this.spin = 0;
+      this.spinAt = k + 4 + Math.random() * 6;
+      return this.torsoYaw + wrap(Math.atan2(look.x - this.pelvis.position.x, look.z - this.pelvis.position.z) - this.torsoYaw);
+    }
+    // About: the head darts to a new spot now and then (further when it stands), the torso following lazily.
+    if (k > this.scanAt) {
+      const r = Math.random();
+      const wide = 1 - smooth(0.5, 2, speed);
+      this.scanYaw = (r - 0.5) * lerp(0.5, 2.8, wide);
+      this.scanPitch = (Math.random() - 0.3) * 0.4;
+      this.scanAt = k + 0.4 + Math.random() * 1.8;
+    }
+    // Standing, now and then a full turn on its hips, either way.
+    if (speed > 0.5) this.spinAt = Math.max(this.spinAt, k + 3);
+    else if (this.spin === 0 && k > this.spinAt) {
+      this.spin = (Math.random() < 0.5 ? -1 : 1) * 2 * Math.PI;
+      this.spinAt = k + 8 + Math.random() * 10;
+    }
+    return this.torsoYaw + wrap(this.hipYaw + 0.6 * this.scanYaw - this.torsoYaw);
+  }
+
+  /** The torso: turned on the waist toward `want` (or spinning), held upright in the world, leaning into its run. */
+  private turnTorso(dt: number, want: number, fall: number) {
+    if (this.spin !== 0) {
+      // A full turn: up to speed and down again.
+      const done = 2 * Math.PI - Math.abs(this.spin);
+      const rate = WARDEN_TORSO_TURN * Math.min(1, 0.2 + done / 0.8, 0.2 + Math.abs(this.spin) / 0.8);
+      const turn = Math.min(Math.abs(this.spin), rate * dt) * Math.sign(this.spin);
+      this.torsoYaw += turn;
+      this.spin -= turn;
+      if (Math.abs(this.spin) < 1e-4) this.spin = 0;
+    } else {
+      const err = want - this.torsoYaw;
+      this.torsoYaw += Math.sign(err) * Math.min(Math.abs(err), Math.min(Math.abs(err) * 9, WARDEN_TORSO_TURN) * dt);
+    }
+    // Leaning into its run and its speeding up, along its path, whichever way the torso faces.
+    const lean = 0.07 * this.run + clamp(this.accel * 0.02, -0.08, 0.08);
+    const vy = Math.atan2(this.vx, this.vz), ly = this.torsoYaw;
+    const pitch = lean * Math.cos(vy - ly) + 0.55 * fall;
+    const roll = lean * Math.sin(vy - ly);
+    _q.setFromEuler(_eu.set(pitch, this.torsoYaw, roll, 'YXZ'));
+    this.torso.quaternion.copy(_qi).multiply(_q);
+  }
+
+  /** The head: on what it looks at, else darting about; leading the torso, within its neck's turn. */
+  private head(dt: number, look: THREE.Vector3 | null, k: number, fall: number) {
+    let hy: number, hp: number;
+    if (this.dead > 0) {
+      hy = this.headYaw;
+      hp = 0.6 * fall;
+    } else if (look) {
+      _v.copy(look);
+      this.torso.worldToLocal(_v).sub(_w.set(...WARDEN.neck));
+      hy = Math.atan2(_v.x, _v.z);
+      hp = -Math.atan2(_v.y - 0.17, Math.hypot(_v.x, _v.z));
+    } else {
+      hy = wrap(this.hipYaw + this.scanYaw - this.torsoYaw);
+      hp = this.scanPitch + 0.1 * Math.sin(k * 0.7 + this.seed);
+    }
+    hy = clamp(hy, -1.2, 1.2);
+    hp = clamp(hp, -0.6, 0.6);
+    // Snappy, as a machine's: a quick move and a stop, no drift.
+    const rate = this.dead > 0 ? 4 : 16;
+    this.headYaw = ease(this.headYaw, hy, rate, dt);
+    this.headPitch = ease(this.headPitch, hp, rate, dt);
+    this.neck.rotation.set(this.headPitch, this.headYaw, 0);
+  }
+
+  /** Hip, knee and ankle for both legs: the ankle over the foot, the knee along the foot's heading. */
+  private legsIk() {
+    const W = WARDEN;
+    for (const leg of this.legs) {
+      // The foot as it should lie in the world: on the ground's slope where it stands (level as it swings), turned
+      // to its heading, rolled onto its toes or heel.
+      const planted = leg.s < 0 ? 1 : 1 - smooth(0, 0.3, leg.s) * (1 - smooth(0.8, 1, leg.s));
+      const e = 0.2, gx = this.ground(leg.pos.x + e, leg.pos.z) - this.ground(leg.pos.x - e, leg.pos.z);
+      const gz = this.ground(leg.pos.x, leg.pos.z + e) - this.ground(leg.pos.x, leg.pos.z - e);
+      _n.set((-gx / (2 * e)) * planted, 1, (-gz / (2 * e)) * planted).normalize();
+      _qa.setFromUnitVectors(_up, _n).multiply(_qb.setFromAxisAngle(_up, leg.yaw));
+      _qc.copy(_qa).multiply(_q.setFromAxisAngle(_x.set(1, 0, 0), leg.pitch));
+      // The ankle: over the sole, or (on its toes) round the ball of the foot.
+      if (leg.pitch > 0) _a.set(0, 0, TOE).applyQuaternion(_qa).add(leg.pos).add(_v.set(0, W.ankle, -TOE).applyQuaternion(_qc));
+      else _a.set(0, W.ankle, 0).applyQuaternion(_qc).add(leg.pos);
+      this.pelvis.worldToLocal(_a);
+      _h.set(leg.side * W.hipX, W.hipY, 0);
+      // The knee points along the foot, a little out.
+      _p.set(Math.sin(leg.yaw), 0, Math.cos(leg.yaw)).applyQuaternion(_qi);
+      _p.x += leg.side * 0.15;
+      twoBone(_h, _a, W.thigh, W.shin, _p, _k);
+      boneTo(_h, _k, _p, _qb);
+      leg.thigh.quaternion.copy(_qb);
+      boneTo(_k, _a, _p, _q);
+      leg.shin.quaternion.copy(_qb).invert().multiply(_q);
+      // The foot: its world turn, seen from the shin.
+      leg.foot.quaternion.copy(_q).invert().multiply(_qi).multiply(_qc);
+    }
+  }
+
+  /** The arms, in the torso's frame. */
+  private armsIk(dt: number, look: THREE.Vector3 | null, moving: number, k: number) {
+    const W = WARDEN, run = this.run;
+    this.raise = ease(this.raise, look ? 1 : 0, look ? 4 : 2.5, dt);
+    // Swinging against the legs: the left arm forward as the right leg is (swung the other way when it faces back).
+    const swing = Math.cos(2 * Math.PI * frac(this.t)) * moving * Math.cos(this.waist);
+    let lookLocal: THREE.Vector3 | null = null;
+    if (look) lookLocal = this.torso.worldToLocal(_w.copy(look));
+    // On target: the torso round to it (the arm does the rest) and raised.
+    const t = k;
+    let onTarget = false;
+    if (lookLocal) {
+      _v.copy(lookLocal).sub(_d.set(-W.shoulder[0], W.shoulder[1], W.shoulder[2]));
+      onTarget = this.raise > 0.9 && Math.abs(Math.atan2(_v.x, _v.z)) < 0.25;
+    }
+    if (this.auto && onTarget && t - this.firedAt > FIRE_S) this.firedAt = t;
+    const since = t - this.firedAt;
+    const kick = since < RECOIL_BACK ? since / RECOIL_BACK : 1 - smooth(RECOIL_BACK, RECOIL_HOME, since);
+    const flash = Math.max(0, 1 - since / 0.15);
+    const charge = onTarget && this.auto ? smooth(FIRE_S - 0.8, FIRE_S, since) : 0;
+    for (const m of this.coils) m.emissiveIntensity = (m.userData.base as number) * (0.4 + 2.5 * charge + 10 * flash) * (this.dead > 0 ? 0.1 : 1);
+
+    for (const arm of this.arms) {
+      const sd = arm.side, fwd = -sd * swing;
+      _h.set(sd * W.shoulder[0], W.shoulder[1], W.shoulder[2]);
+      // The hand (wrist) wanted: hanging and swinging walking, bent and pumping running, dead slack.
+      _a.set(sd * 0.07, -0.68 + 0.05 * Math.abs(fwd), 0.03 + 0.3 * fwd);
+      _v.set(sd * 0.03, -0.36, 0.17 + 0.25 * fwd);
+      _a.lerp(_v, run).add(_h);
+      if (this.dead > 0) _a.set(sd * 0.09, -0.72, 0.08).add(_h);
+      _p.set(sd * 0.4, -0.2, -1);
+      if (sd > 0) {
+        // Left: up to guard before its chest as it aims.
+        _v.set(-0.13, -0.3, 0.3).add(_h);
+        _a.lerp(_v, this.raise * (this.dead > 0 ? 0 : 1));
+        twoBone(_h, _a, W.upper, W.fore, _p, _e);
+      } else {
+        twoBone(_h, _a, W.upper, W.fore, _p, _e);
+        if (lookLocal && this.dead <= 0) {
+          // Right: the cannon on its target, the upper arm dropped a little so the forearm (the barrel) takes the line.
+          _d.copy(lookLocal).sub(_h).normalize();
+          _v.copy(_d).add(_k.set(-0.08, -0.5, 0)).normalize().multiplyScalar(W.upper).add(_h);
+          _k.copy(lookLocal).sub(_v).normalize();
+          // Recoil: the forearm slams up and the elbow back.
+          _k.addScaledVector(_up, 0.45 * kick).normalize();
+          _v.addScaledVector(_d, -0.05 * kick);
+          // Blend from the hanging arm as it raises.
+          const r = this.raise;
+          _e.sub(_h).normalize().lerp(_v.sub(_h).normalize(), r).normalize().multiplyScalar(W.upper).add(_h);
+          _d.subVectors(_a, _e).normalize().lerp(_k, r).normalize();
+          _a.copy(_e).addScaledVector(_d, W.fore);
+        }
+      }
+      boneTo(_h, _e, armHint(_h, _e, _hint), _qa);
+      arm.upper.quaternion.copy(_qa);
+      boneTo(_e, _a, armHint(_e, _a, _hint), _qb);
+      arm.fore.quaternion.copy(_qa).invert().multiply(_qb);
+    }
+  }
+
+  /** Fires the cannon now (`now` ms, as given to update): the recoil and the flash. */
+  fire(now: number) {
+    this.firedAt = now / 1000;
+  }
+
+  /** The cannon's muzzle (world), into `out`. */
+  muzzle(out: THREE.Vector3): THREE.Vector3 {
+    const fore = this.arms[1].fore;
+    fore.updateWorldMatrix(true, false);
+    return out.set(...WARDEN.muzzle).applyMatrix4(fore.matrixWorld);
+  }
+
+  dispose() {
+    this.root.removeFromParent();
+    for (const e of [...this.lamp, ...this.coils]) e.dispose();
+  }
+}
+
+/**
+ * Moves a warden about a centre (the player it hunts), for show: now a run to a spot on a ring round the centre, now
+ * a walk to a spot nearby, now a stop to aim. It watches (and aims at) the centre the whole time, wherever it's going.
+ * Not the sim's: Math.random, frame time.
+ */
+export class Patrol {
+  speed = 0;
+  /** Stopped to aim. */
+  aiming = false;
+  x: number; z: number; heading: number;
+  private tx = 0; private tz = 0; private want = 0; private until = 0;
+
+  constructor(x: number, z: number) {
+    this.x = x;
+    this.z = z;
+    this.heading = 0;
+  }
+
+  private pick(cx: number, cz: number, now: number) {
+    const r = Math.random(), from = Math.atan2(this.x - cx, this.z - cz);
+    this.aiming = false;
+    if (Math.hypot(this.x - cx, this.z - cz) > 30 || r < 0.4) {
+      // A run round the centre: a quarter to half a lap, either way, in or out a little.
+      const a = from + (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 1.6);
+      const d = 9 + Math.random() * 9;
+      this.set(cx + Math.sin(a) * d, cz + Math.cos(a) * d, WARDEN_RUN * (0.7 + 0.3 * Math.random()));
+    } else if (r < 0.65) {
+      this.aiming = true;
+      this.want = 0;
+      this.until = now + 2000 + Math.random() * 3000;
+    } else {
+      // A walk to a spot not far off: often backing away, or stepping sideways.
+      const a = Math.random() * Math.PI * 2, d = 3 + Math.random() * 5;
+      this.set(this.x + Math.sin(a) * d, this.z + Math.cos(a) * d, WARDEN_WALK * (0.8 + 0.5 * Math.random()));
+    }
+  }
+
+  private set(x: number, z: number, want: number) {
+    this.tx = x;
+    this.tz = z;
+    this.want = want;
+    this.until = Infinity;
+  }
+
+  update(dt: number, cx: number, cz: number, now: number) {
+    const dx = this.tx - this.x, dz = this.tz - this.z, dist = Math.hypot(dx, dz);
+    if (now > this.until || (!this.aiming && (dist < 0.6 || this.want === 0))) this.pick(cx, cz, now);
+    let target = 0;
+    if (!this.aiming) {
+      const err = wrap(Math.atan2(dx, dz) - this.heading);
+      this.heading += clamp(err, -3 * dt, 3 * dt);
+      target = Math.min(this.want * Math.max(0.2, Math.cos(err)), Math.sqrt(2 * 4 * dist));
+    }
+    this.speed += clamp(target - this.speed, -7 * dt, 5 * dt);
+    this.x += Math.sin(this.heading) * this.speed * dt;
+    this.z += Math.cos(this.heading) * this.speed * dt;
+  }
+}
