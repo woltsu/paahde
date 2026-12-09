@@ -12,6 +12,7 @@ import { bakeDataSliced, bakeMaps, type BakeData, type BakeMaps } from './bake.t
 import { makeMaterials } from './materials.ts';
 import { DATACENTER_ENV, DATACENTER_POST, datacenterEnvironment } from './environment.ts';
 import { DatacenterAmbience, datacenterReach } from './ambience.ts';
+import { Lamps } from './lamps.ts';
 
 export class DatacenterStage implements Stage {
   readonly level = datacenterLevel.id;
@@ -20,6 +21,7 @@ export class DatacenterStage implements Stage {
   readonly pool: LightPool;
   readonly ambience = new DatacenterAmbience('datacenter', undefined, datacenterReach);
   private maps: BakeMaps;
+  private readonly lamps = new Lamps(DATACENTER.fixtures);
   private background = new THREE.Color(DATACENTER_ENV.background);
 
   /** Built a little at a time (the bake is the slow part: src/levels/datacenter/bake.ts bakeDataSliced). */
@@ -32,7 +34,8 @@ export class DatacenterStage implements Stage {
     this.root.name = 'datacenter';
     this.root.visible = false;
     this.maps = bakeMaps(L, bake);
-    this.pool = buildBoxLevel(L, this.root, makeMaterials(this.maps), DATACENTER_ENV.ambient).pool;
+    this.pool = buildBoxLevel(L, this.root, makeMaterials(this.maps), DATACENTER_ENV.ambient, false, this.lamps.slotOf).pool;
+    this.lamps.attach(this.pool);
     this.ready = Promise.resolve();
   }
 
@@ -53,6 +56,7 @@ export class DatacenterStage implements Stage {
 
   update(f: StageFrame) {
     const cam = f.camera.position;
+    this.lamps.update(f.dt, this.pool);
     this.pool.update(f.dt, cam, zoneAt(DATACENTER, cam.x, cam.z));
     this.ambience.update(f.dt, cam, zoneAt(DATACENTER, cam.x, cam.z));
   }

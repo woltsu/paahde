@@ -21,7 +21,11 @@ export type BoxUse = 'both' | 'collide' | 'draw';
 /** `gate`: a gated solid (shared/levels/boxes.ts BoxGrid.gate): its mask of PlayerState.gates bits, < 0 for one that shuts.
  *  `fy`: the floor its shading counts up from (a wall's dado and contact shade), when not its zone's (LevelLayout.floors);
  *  NO_FLOOR for one standing on no one floor (the stairs' walls, the shaft's). */
-export type LevelBox<Z extends string = ZoneId> = { b: Box; mat: LevelMat; zone: Z; use: BoxUse; gate?: number; fy?: number };
+export type LevelBox<Z extends string = ZoneId> = { b: Box; mat: LevelMat; zone: Z; use: BoxUse; gate?: number; fy?: number;
+  /** A light's own box (a strip, a downlight's disc, an emergency lamp): the fixture it is, whose state it shows (Fixture.state); -1: a broken one that is no fixture's. */
+  lamp?: number };
+/** A steel pipe (a railing's rail or post) from a to b, radius r (m): drawn only (its collision is a 'collide' box). */
+export type Pipe = { a: Vec3; b: Vec3; r: number };
 /** One rack: bottom-centre position (y: its floor, 0 when absent); face +1 = front towards +z. Variant 0 perforated, 1
  *  glass, 2 network. */
 export type Rack = { x: number; y?: number; z: number; face: 1 | -1; variant: 0 | 1 | 2 };
@@ -37,6 +41,10 @@ export type Fixture<Z extends string = ZoneId> = {
   range: number;
   decay: number;
   castsShadow: boolean;
+  /** Broken (never lit) or flickering (src/levels/datacenter/lamps.ts); steady when absent. */
+  state?: 'dead' | 'flicker';
+  /** Lit by the same strip as fixture `follow`: its state and its flicker are that one's. */
+  follow?: number;
   zone: Z;
 };
 /** A level built of boxes (the datacenter, the beginning: shared/levels/beginning.ts), its zones `Z`. */
@@ -59,6 +67,8 @@ export type LevelLayout<Z extends string = ZoneId> = {
   exits: Box[];
   /** How tall its racks stand (m; DC.rack.h, 2.0, when absent): the instanced racks and their shader follow it. */
   rackH?: number;
+  /** Steel pipes: the stairwell's railings. */
+  pipes?: Pipe[];
   /** The far-light bake's texel (m; src/levels/datacenter/bake.ts TEXEL when absent). */
   bakeTexel?: number;
 };
@@ -81,9 +91,11 @@ export const DC = {
   lobby: { x: 6, z0: 36, z1: 42, h: 3.6, lift: { x0: -3.4, x1: -0.6, h: 2.4 }, door: { x0: 1.6, x1: 3.2, h: 2.4 } },
   /** The stairwell: its interior, the flights' width, how many flights, each one's drop and risers, the roof over the top
    *  landing. */
-  shaft: { x0: 1.2, x1: 15.2, z0: 42.3, z1: 56.3, w: 2.6, flights: 9, drop: 6, risers: 25, roof: 5.3, parapet: 1.0 },
+  shaft: { x0: 1.2, x1: 15.2, z0: 42.3, z1: 56.3, w: 2.6, flights: 9, drop: 6, risers: 25, roof: 5.3, rail: 1.0 },
   /** (Ends where the hall's frame lands on the floor's 0.6 m tile lattice: its seams run along the rack rows.) */
   passage: { x0: 1.2, x1: 3.6, z1: 69.9, h: 3.0 },
+  /** Past the dark start, the share of lights that are broken, and of the rest the share that flicker. */
+  broken: 0.5, flicker: 0.5,
 } as const;
 
 const MAIN = 0xeef3ff, AMBER = 0xff7a1a;
@@ -101,7 +113,7 @@ export const HALL = { x: (DC.passage.x0 + DC.passage.x1) / 2, y: DC_Y.bottom, z:
 
 export function datacenterLayout(seed = 1): LevelLayout {
   const rand = mulberry32(seed);
-  const boxes: LevelBox[] = [], racks: Rack[] = [], fixtures: Fixture[] = [];
+  const boxes: LevelBox[] = [], racks: Rack[] = [], fixtures: Fixture[] = [], pipes: Pipe[] = [];
   const add = (mat: LevelMat, zone: ZoneId, use: BoxUse, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, fy?: number) =>
     boxes.push(fy === undefined ? { b: [x0, x1, y0, y1, z0, z1], mat, zone, use } : { b: [x0, x1, y0, y1, z0, z1], mat, zone, use, fy });
   const point = (role: Fixture['role'], zone: ZoneId, x: number, y: number, zz: number, color: number, intensity: number, range: number) =>
@@ -208,8 +220,8 @@ export function datacenterLayout(seed = 1): LevelLayout {
   point('emergency', 'lobby', (LD.x0 + LD.x1) / 2, yC + LD.h + 0.3, LB.z1 - 0.05, AMBER, 0.8, 4);
 
   // --- The stairwell: a 14 m square shaft, 54 m deep. Nine flights wind down its walls round an open well, each 6 m down
-  // to a corner landing; a parapet a metre high along the well, which is all there is between you and the bottom
-  // (Level.fatalFall). Yellow nosings on the steps; amber lamps at each landing, a cold work light every other one.
+  // to a corner landing; a steel pipe railing a metre high along the well (a top and a mid rail on posts, following the
+  // flight's slope), which is all there is between you and the bottom (Level.fatalFall). Yellow nosings on the steps; amber lamps at each landing, a cold work light every other one.
   const SH = DC.shaft, sw = SH.w, top = yC, bottom = DC_Y.bottom, roof = top + SH.roof;
   const run = SH.x1 - SH.x0 - 2 * sw, treads = SH.risers - 1, T = run / treads, R = SH.drop / SH.risers, P = 0.2;
   add('floor', 'shaft', 'both', SH.x0 - t, SH.x1 + t, bottom - s, bottom, SH.z0 - t, SH.z1 + t);
@@ -254,8 +266,26 @@ export function datacenterLayout(seed = 1): LevelLayout {
         st = [x0, x1, SH.z0, SH.z0 + sw]; pa = [x0, x1, SH.z0 + sw - P, SH.z0 + sw]; no = [x0, x0 + 0.05, SH.z0, SH.z0 + sw - P];
       }
       add('stair', 'shaft', 'both', st[0], st[1], y - 0.45, y, st[2], st[3]);
-      add('pillar', 'shaft', 'both', pa[0], pa[1], y, y + SH.parapet, pa[2], pa[3], NO_FLOOR);
+      add('pillar', 'shaft', 'collide', pa[0], pa[1], y, y + SH.rail, pa[2], pa[3]); // (the railing's: drawn as pipes)
       add('paint', 'shaft', 'draw', no[0], no[1], y, y + 0.003, no[2], no[3]);
+    }
+    // Its railing along the well's edge, 0.1 m in from it: rails parallel to the nosings, carried 0.1 m past each end to
+    // the corner posts where it meets the next flight's; posts every ~1.5 m on the steps.
+    const along = (u: number): [number, number] => side === 0 ? [SH.x0 + sw - 0.1, SH.z0 + sw + u] : side === 1 ? [SH.x0 + sw + u, SH.z1 - sw + 0.1]
+      : side === 2 ? [SH.x1 - sw + 0.1, SH.z1 - sw - u] : [SH.x1 - sw - u, SH.z0 + sw - 0.1];
+    const railY = (u: number) => h - (u * R) / T;
+    for (const k of [0.5, SH.rail - 0.05]) {
+      const [ax, az] = along(-0.1), [bx, bz] = along(run + 0.1);
+      pipes.push({ a: [ax, railY(-0.1) + k, az], b: [bx, railY(run + 0.1) + k, bz], r: 0.024 });
+    }
+    const posts = Math.ceil(run / 1.5);
+    for (let k = 1; k < posts; k++) {
+      const u = (k * run) / posts, [px, pz] = along(u);
+      pipes.push({ a: [px, h - Math.ceil(u / T) * R, pz], b: [px, railY(u) + SH.rail - 0.03, pz], r: 0.022 });
+    }
+    { // the corner post it ends at, on the next landing (as tall as the higher rail end there)
+      const [px, pz] = along(run + 0.1);
+      pipes.push({ a: [px, h - SH.drop, pz], b: [px, railY(run + 0.1) + SH.rail - 0.03, pz], r: 0.026 });
     }
     // Lamps on the wall at the landing this flight leaves: amber at every one, a cold work light every other one (on the
     // corner's outer walls: x at its wall, z at its wall).
@@ -268,7 +298,12 @@ export function datacenterLayout(seed = 1): LevelLayout {
     }
   }
   // The top landing's edge over the well (no flight comes up to it), and a lamp over the bottom.
-  add('pillar', 'shaft', 'both', SH.x0 + sw - P, SH.x0 + sw, top, top + SH.parapet, SH.z0, SH.z0 + sw, NO_FLOOR);
+  add('pillar', 'shaft', 'collide', SH.x0 + sw - P, SH.x0 + sw, top, top + SH.rail, SH.z0, SH.z0 + sw);
+  {
+    const x = SH.x0 + sw - 0.1, z0 = SH.z0 + 0.05, z1 = SH.z0 + sw - 0.1;
+    for (const k of [0.5, SH.rail - 0.05]) pipes.push({ a: [x, top + k, z0], b: [x, top + k, z1], r: 0.024 });
+    for (const z of [z0, (z0 + z1) / 2, z1]) pipes.push({ a: [x, top, z], b: [x, top + SH.rail - 0.03, z], r: z === z1 ? 0.026 : 0.022 });
+  }
   point('emergency', 'shaft', (LD.x0 + LD.x1) / 2, bottom + LD.h + 0.3, SH.z1 - 0.05, AMBER, 1.1, 6);
   spot('shaft', (corner[0][0] + corner[0][1]) / 2, roof - 0.1, (corner[0][2] + corner[0][3]) / 2);
   // A beam across the well under the roof, its hoist cables hanging into the dark: one all the way down, one snapped.
@@ -276,7 +311,7 @@ export function datacenterLayout(seed = 1): LevelLayout {
   add('steel', 'shaft', 'draw', SH.x0, SH.x1, roof - 0.5, roof, wcz - 0.2, wcz + 0.2);
   add('cable', 'shaft', 'draw', wcx - 0.6, wcx - 0.53, bottom + 1.6, roof - 0.5, wcz - 0.04, wcz + 0.03);
   add('cable', 'shaft', 'draw', wcx + 0.5, wcx + 0.56, top - 21, roof - 0.5, wcz - 0.03, wcz + 0.03);
-  // What came down that way, at the bottom: a smashed cabinet, a cable tray, a lump of parapet.
+  // What came down that way, at the bottom: a smashed cabinet, a cable tray, a lump of concrete.
   add('equipment', 'shaft', 'both', wcx - 2.2, wcx - 0.6, bottom, bottom + 0.9, wcz + 0.4, wcz + 1.4);
   add('tray', 'shaft', 'draw', wcx + 0.4, wcx + 3.4, bottom, bottom + 0.06, wcz - 1.6, wcz - 1.15);
   add('pillar', 'shaft', 'both', wcx + 1.2, wcx + 2.1, bottom, bottom + 0.5, wcz + 1.8, wcz + 2.3);
@@ -393,7 +428,46 @@ export function datacenterLayout(seed = 1): LevelLayout {
   hpoint('emergency', 'ups', U.x0 + 0.4, 2.6, (U.door0 + U.door1) / 2, AMBER, 0.8, 4);
   for (const zz of [1.5, 10.5, 19.5]) spot('hall', O.x, O.y + H - 0.3, zz + O.z);
   spot('ups', 15.3 + O.x, O.y + U.h - 0.1, 3.7 + O.z);
-  for (const f of fixtures) if (f.role === 'emergency') add('emergency', f.zone, 'draw', f.pos[0] - 0.15, f.pos[0] + 0.15, f.pos[1] + 0.02, f.pos[1] + 0.1, f.pos[2] - 0.05, f.pos[2] + 0.05);
+  fixtures.forEach((f, i) => {
+    if (f.role !== 'emergency') return;
+    add('emergency', f.zone, 'draw', f.pos[0] - 0.15, f.pos[0] + 0.15, f.pos[1] + 0.02, f.pos[1] + 0.1, f.pos[2] - 0.05, f.pos[2] + 0.05);
+    boxes[boxes.length - 1].lamp = i;
+  });
+  // The power is failing (docs/levels/datacenter.md "Broken lights"): by the door and down the straight stair the lights
+  // are all out (the amber emergency lamps alone burn); past them about half of every kind are broken and half of the rest
+  // flicker. Each light's own box (a strip, a disc, a lamp) shows its state: the nearest fixture within 1.5 m of it.
+  // (Its own dice: the racks' come from `rand`.)
+  const fate = mulberry32(seed * 7919 + 17);
+  for (const f of fixtures) {
+    if (f.zone === 'vestibule' || f.zone === 'stairs') { if (f.role === 'main') f.state = 'dead'; continue; }
+    if (fate() < DC.broken) f.state = 'dead';
+    else if (fate() < DC.flicker) f.state = 'flicker';
+  }
+  // Never a room past the start in the dark: one rolled all dead keeps its first light, failing.
+  for (const z of new Set(fixtures.map((f) => f.zone))) {
+    const here = fixtures.filter((f) => f.zone === z);
+    if (z !== 'vestibule' && z !== 'stairs' && here.every((f) => f.state === 'dead')) here[0].state = 'flicker';
+  }
+  for (const b of boxes) {
+    if (b.lamp !== undefined || (b.mat !== 'strip' && b.mat !== 'downlight')) continue;
+    let best = 1.5;
+    fixtures.forEach((f, i) => {
+      const [x, y, z] = f.pos, q = b.b;
+      const d = Math.hypot(Math.max(q[0] - x, 0, x - q[1]), Math.max(q[2] - y, 0, y - q[3]), Math.max(q[4] - z, 0, z - q[5]));
+      if (d < best) { best = d; b.lamp = i; }
+    });
+    // A strip with no light under it (over the hall's hot aisles): dark by the door, else broken or lit like the rest.
+    if (b.lamp === undefined && (b.zone === 'vestibule' || b.zone === 'stairs' || fate() < DC.broken)) b.lamp = -1;
+  }
+  // A light under a strip that shows another light (the hall's long strips carry two) goes with that one.
+  fixtures.forEach((f, i) => {
+    const [x, y, z] = f.pos;
+    const b = boxes.find((q) => q.lamp !== undefined && q.lamp >= 0 && q.lamp !== i && fixtures[q.lamp].follow === undefined
+      && x >= q.b[0] && x <= q.b[1] && z >= q.b[4] - 0.1 && z <= q.b[5] + 0.1 && Math.abs(y - q.b[2]) < 0.3);
+    if (!b || boxes.some((q) => q.lamp === i)) return;
+    f.follow = b.lamp;
+    f.state = fixtures[b.lamp!].state;
+  });
 
   // Four spawns in the vestibule, facing its inner door (+z: yaw π), clear of the exit's trigger and the server's slack
   // round it (an F pressed twice must not take you straight back out).
@@ -421,6 +495,7 @@ export function datacenterLayout(seed = 1): LevelLayout {
     floors: { vestibule: 0, stairs: 0, corridor: yC, lobby: yC, shaft: bottom, passage: bottom, hall: O.y, ups: O.y },
     boxes, racks, fixtures, spawns,
     exits: [[-1.2, 1.2, -0.5, 2.6, V.z0, V.z0 + 1.1]],
+    pipes,
     bakeTexel: 0.125,
     aisleX: O.x,
   };

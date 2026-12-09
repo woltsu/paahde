@@ -9,7 +9,7 @@
 // round the camera each frame. Every box geometry carries its flat position and normal (`lpos`, `lnor`): the materials
 // read those, so their patterns, bakes and cuts are the level's whatever the mesh is bent to.
 import * as THREE from 'three/webgpu';
-import type { LevelBox, LevelLayout, LevelMat } from '../../shared/levels/datacenter.ts';
+import type { LevelBox, LevelLayout, LevelMat, Pipe } from '../../shared/levels/datacenter.ts';
 import { dirToRing, ringMatrix, toRing } from '../../shared/ring.ts';
 import { LightPool } from './lightPool.ts';
 import type { BakeMaps } from './datacenter/bake.ts';
@@ -37,14 +37,14 @@ export function ringAnchor(z: number, child?: THREE.Object3D): THREE.Group {
 
 /** Build `L` into `root` with these materials (src/levels/datacenter/materials.ts makeMaterials); `ring`: onto the ring. */
 export function buildBoxLevel<Z extends string>(L: LevelLayout<Z>, root: THREE.Group, mats: Record<LevelMat, THREE.Material>,
-  ambient: { sky: number; ground: number; intensity: number }, ring = false): BoxLevel {
+  ambient: { sky: number; ground: number; intensity: number }, ring = false, slotOf?: (lamp: number | undefined) => number): BoxLevel {
   const byMat = new Map<LevelMat, LevelBox<Z>[]>();
   const gated = new Map<number, THREE.Mesh>();
   L.boxes.forEach((b, i) => {
     if (b.use === 'collide' && !b.gate) return;
     if (b.gate) {
       if (b.use === 'collide') return; // (drawn by its stage: the blast door)
-      const m = new THREE.Mesh(boxGeometry([b], L.ceilings, false, L.floors), mats[b.mat]);
+      const m = new THREE.Mesh(boxGeometry([b], L.ceilings, false, L.floors, slotOf), mats[b.mat]);
       m.name = `box-${b.mat}-${i}`;
       m.castShadow = m.receiveShadow = true;
       gated.set(i, m);
@@ -56,12 +56,20 @@ export function buildBoxLevel<Z extends string>(L: LevelLayout<Z>, root: THREE.G
     list.push(b);
   });
   for (const [mat, list] of byMat) {
-    const mesh = new THREE.Mesh(boxGeometry(list, L.ceilings, ring, L.floors), mats[mat]);
+    const mesh = new THREE.Mesh(boxGeometry(list, L.ceilings, ring, L.floors, slotOf), mats[mat]);
     mesh.name = `${L.id}-${mat}`;
     mesh.receiveShadow = mat !== 'strip' && mat !== 'downlight' && mat !== 'emergency';
     mesh.castShadow = CASTS.has(mat);
     mesh.matrixAutoUpdate = false;
     root.add(mesh);
+  }
+  // Steel pipes (the stairwell's railings): one merged mesh.
+  if (L.pipes?.length) {
+    const pipes = new THREE.Mesh(pipeGeometry(L.pipes), mats.steel);
+    pipes.name = `${L.id}-pipes`;
+    pipes.castShadow = pipes.receiveShadow = true;
+    pipes.matrixAutoUpdate = false;
+    root.add(pipes);
   }
   // The racks: one 12-triangle box per rack, origin at the bottom centre, front = +z, turned for rows facing -z.
   const rh = L.rackH ?? 2.0;
@@ -93,15 +101,16 @@ const BEND_STEP = 2;
  *  height (`ceilH`, the walls' contact shade under it) and floor height (`floorY`, what walls, pillars and equipment shade
  *  up from: its own `fy`, else its zone's in `floors`, else 0); the same flat position and normal again as `lpos`, `lnor`
  *  (what the materials read). `bend`: positions and normals mapped onto the ring (shared/ring.ts), faces cut along z first. */
-export function boxGeometry(list: readonly { b: readonly number[]; zone: string; fy?: number }[], ceilings: Record<string, number>, bend = false,
-  floors?: Record<string, number>): THREE.BufferGeometry {
-  const pos: number[] = [], nor: number[] = [], lpos: number[] = [], lnor: number[] = [], ceil: number[] = [], flo: number[] = [], idx: number[] = [];
+export function boxGeometry(list: readonly { b: readonly number[]; zone: string; fy?: number; lamp?: number }[], ceilings: Record<string, number>, bend = false,
+  floors?: Record<string, number>, slotOf: (lamp: number | undefined) => number = () => 0): THREE.BufferGeometry {
+  const pos: number[] = [], nor: number[] = [], lpos: number[] = [], lnor: number[] = [], ceil: number[] = [], flo: number[] = [], lam: number[] = [], idx: number[] = [];
   const p3 = [0, 0, 0], n3 = [0, 0, 0];
-  const vertex = (x: number, y: number, z: number, n: number[], ch: number, fy: number) => {
+  const vertex = (x: number, y: number, z: number, n: number[], ch: number, fy: number, sl: number) => {
     lpos.push(x, y, z);
     lnor.push(n[0], n[1], n[2]);
     ceil.push(ch);
     flo.push(fy);
+    lam.push(sl);
     if (!bend) {
       pos.push(x, y, z);
       nor.push(n[0], n[1], n[2]);
@@ -121,8 +130,8 @@ export function boxGeometry(list: readonly { b: readonly number[]; zone: string;
     [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]],
     [[0, 0, -1], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]],
   ];
-  for (const { b, zone, fy: own } of list) {
-    const xs = [b[0], b[1]], ys = [b[2], b[3]], zs = [b[4], b[5]], ch = ceilings[zone], fy = own ?? floors?.[zone] ?? 0;
+  for (const { b, zone, fy: own, lamp } of list) {
+    const xs = [b[0], b[1]], ys = [b[2], b[3]], zs = [b[4], b[5]], ch = ceilings[zone], fy = own ?? floors?.[zone] ?? 0, sl = slotOf(lamp);
     const strips = bend ? Math.max(1, Math.ceil((b[5] - b[4]) / BEND_STEP)) : 1;
     for (const [n, corners] of FACES) {
       const c = corners.map((k) => [xs[k[0]], ys[k[1]], zs[k[2]]]);
@@ -140,7 +149,7 @@ export function boxGeometry(list: readonly { b: readonly number[]; zone: string;
           q = [];
           q[e0[0]] = a0; q[e0[1]] = a1; q[e1[0]] = b0; q[e1[1]] = b1;
         }
-        for (const v of q) vertex(v[0], v[1], v[2], n, ch, fy);
+        for (const v of q) vertex(v[0], v[1], v[2], n, ch, fy, sl);
         idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
       }
     }
@@ -152,6 +161,7 @@ export function boxGeometry(list: readonly { b: readonly number[]; zone: string;
   g.setAttribute('lnor', new THREE.Float32BufferAttribute(lnor, 3));
   g.setAttribute('ceilH', new THREE.Float32BufferAttribute(ceil, 1));
   g.setAttribute('floorY', new THREE.Float32BufferAttribute(flo, 1));
+  g.setAttribute('lamp', new THREE.Float32BufferAttribute(lam, 1));
   g.setIndex(idx);
   g.computeBoundingSphere();
   g.computeBoundingBox();
@@ -159,3 +169,45 @@ export function boxGeometry(list: readonly { b: readonly number[]; zone: string;
 }
 
 export type { BakeMaps };
+
+/** Pipes (shared/levels/datacenter.ts Pipe: railings' rails and posts) merged into one geometry of capped 8-sided
+ *  cylinders, with the attributes the level's materials read (boxGeometry): its position and normal as `lpos`, `lnor`, no
+ *  ceiling or floor of its own, no light. */
+export function pipeGeometry(pipes: readonly Pipe[]): THREE.BufferGeometry {
+  const pos: number[] = [], nor: number[] = [], idx: number[] = [];
+  const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), n3 = new THREE.Matrix3();
+  for (const p of pipes) {
+    a.fromArray(p.a);
+    b.fromArray(p.b);
+    dir.subVectors(b, a);
+    const len = dir.length();
+    if (len < 1e-4) continue;
+    const c = new THREE.CylinderGeometry(p.r, p.r, len, 8, 1, false);
+    q.setFromUnitVectors(up, dir.normalize());
+    m.compose(a.clone().add(b).multiplyScalar(0.5), q, one);
+    c.applyMatrix4(m);
+    n3.getNormalMatrix(m);
+    const base = pos.length / 3, P = c.getAttribute('position'), N = c.getAttribute('normal');
+    for (let i = 0; i < P.count; i++) {
+      pos.push(P.getX(i), P.getY(i), P.getZ(i));
+      nor.push(N.getX(i), N.getY(i), N.getZ(i));
+    }
+    const I = c.getIndex()!;
+    for (let i = 0; i < I.count; i++) idx.push(base + I.getX(i));
+    c.dispose();
+  }
+  const g = new THREE.BufferGeometry();
+  const n = pos.length / 3;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('lpos', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('lnor', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('ceilH', new THREE.Float32BufferAttribute(new Float32Array(n), 1));
+  g.setAttribute('floorY', new THREE.Float32BufferAttribute(new Float32Array(n), 1));
+  g.setAttribute('lamp', new THREE.Float32BufferAttribute(new Float32Array(n), 1));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  g.computeBoundingBox();
+  return g;
+}

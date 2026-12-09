@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import {
   abs, attribute, cameraPosition, color, distance, float, floor, fract, fwidth, hash, instanceIndex, length, max, min, mix,
   mx_fractal_noise_float, mx_noise_float, normalGeometry, positionGeometry, positionWorld, select, smoothstep,
-  step, texture, time, uniform, vec2, vec3,
+  step, texture, time, uniform, uniformArray, vec2, vec3,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import type { LevelMat } from '../../../shared/levels/datacenter.ts';
@@ -16,11 +16,17 @@ type F = Node<'float'>;
 type V2 = Node<'vec2'>;
 type V3 = Node<'vec3'>;
 
-/** Tunables (the bench, a power cut later): the far light's strength, the LEDs and the strips. */
+/** The lights' brightness slots (lamps.ts): a light's own box (strip, disc, lamp) reads the slot its geometry's `lamp`
+ *  attribute names. Slot 0 is always lit (every box that isn't a light's), slot 1 always dark (a broken light), the rest
+ *  flickering lights', set each frame. */
+export const LAMP_STEADY = 0, LAMP_DEAD = 1, LAMP_SLOTS = 96;
+
+/** Tunables (the bench, a power cut later): the far light's strength, the LEDs and the strips; the lights' slots. */
 export const dcLook = {
   bakeScale: uniform(0.55),
   ledPower: uniform(1),
   strip: uniform(3.5),
+  lamps: uniformArray(Array.from({ length: LAMP_SLOTS }, (_, i) => (i === LAMP_DEAD ? 0 : 1)), 'float'),
 };
 
 /** A face's 2D coordinates from its axis-aligned normal: no triplanar needed. */
@@ -120,13 +126,20 @@ export function makeMaterials(maps: BakeMaps, stripsOff?: { z0: number; cut: F }
   }
 
   // --- Pillars: cast concrete, the floor's noise. The same for the walls of the stairs and the shaft, which stand on no
-  // one floor: no contact shade or far light there, but long damp streaks down them.
+  // one floor: no contact shade or far light there, but board-formed: 2.4 × 1.2 m formwork panels (faint seams, each a
+  // shade of its own), tie holes on a 0.6 m grid, and grime in blotches.
   const pillarM = std(0x8f918f, 0.8);
   {
     const p = faceUV(LP, LN);
     const { albedo: cast } = concrete(p, 0x868886, 0x9a9c99);
-    const streak = smoothstep(0.1, 0.6, mx_noise_float(vec3(p.x.mul(3), p.y.mul(0.12), 7)).mul(floored.oneMinus()));
-    const albedo = cast.mul(streak.mul(0.35).oneMinus());
+    const panel = vec2(floor(p.x.div(2.4)), floor(p.y.div(1.2)));
+    const tint = hash(panel.x.mul(17.3).add(panel.y.mul(5.1)).add(400)).sub(0.5).mul(0.08);
+    const seams = max(lines(p.x, 2.4, 0.005), lines(p.y, 1.2, 0.005));
+    const c = fract(p.div(0.6)).sub(0.5).mul(0.6), d = length(c), aa = fw(d);
+    const tie = float(1).sub(smoothstep(float(0.012).sub(aa), float(0.012).add(aa), d)).mul(float(1).sub(smoothstep(0.004, 0.012, fwidth(p.x))));
+    const grime = smoothstep(0.05, 0.55, mx_fractal_noise_float(vec3(p.x.mul(0.55), p.y.mul(0.32), 9), 3, 2, 0.5));
+    const formed = float(1).add(tint).mul(seams.mul(0.3).oneMinus()).mul(tie.mul(0.6).oneMinus()).mul(grime.mul(0.3).oneMinus());
+    const albedo = cast.mul(mix(formed, float(1), floored));
     const ao = smoothstep(0, 0.5, LY).mul(0.4).add(0.6);
     pillarM.colorNode = albedo.mul(ao);
     pillarM.emissiveNode = albedo.mul(bakeAt(LP.xz).b).mul(farLight).mul(0.5).mul(floored);
@@ -186,6 +199,8 @@ export function makeMaterials(maps: BakeMaps, stripsOff?: { z0: number; cut: F }
   hazardM.colorNode = mix(color(0x1a1a1a), color(0xe8c020), step(0.5, fract(LP.x.add(LP.z).div(0.2))));
 
   // --- Light: strips (emissive underside, one in eight tired and flickering), downlight discs, emergency lamps.
+  // This box's light: lit, dark or flickering (lamps.ts).
+  const lamp = dcLook.lamps.element(attribute('lamp', 'float').toInt()) as unknown as F;
   const stripM = std(0x3a3d41, 0.6, 0.3);
   const lit = stripsOff ? float(1).sub(step(stripsOff.z0, LP.z).mul(step(LP.z, stripsOff.cut))) : float(1);
   {
@@ -194,12 +209,12 @@ export function makeMaterials(maps: BakeMaps, stripsOff?: { z0: number; cut: F }
     const flicker = mix(float(1), float(0.2), step(0.97, hash(floor(time.mul(7)).add(seed.mul(100)))));
     const bright = mix(float(1), float(0.6).mul(flicker), tired);
     const under = step(LN.y, -0.5);
-    stripM.emissiveNode = color(0xeef3ff).mul(under).mul(bright).mul(lit).mul(dcLook.strip);
+    stripM.emissiveNode = color(0xeef3ff).mul(under).mul(bright).mul(lit).mul(lamp).mul(dcLook.strip);
   }
   const downM = std(0x3a3d41, 0.6, 0.3);
-  downM.emissiveNode = color(0xeef3ff).mul(step(LN.y, -0.5)).mul(lit).mul(4);
+  downM.emissiveNode = color(0xeef3ff).mul(step(LN.y, -0.5)).mul(lit).mul(lamp).mul(4);
   const emergM = std(0x553322, 0.6);
-  emergM.emissiveNode = color(0xff7a1a).mul(3);
+  emergM.emissiveNode = color(0xff7a1a).mul(lamp).mul(3);
 
   // --- Racks (instanced: the rack's own frame, front = +z): powder coat, a perforated, glass or blank door, 1U bezels and
   // status LEDs behind it, a perforated back with a few link lights. hash(instanceIndex) picks the door and how full.

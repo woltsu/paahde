@@ -101,7 +101,7 @@ function* bakeSteps(L: Layout<string>): Generator<void, BakeData> {
   const far = new Float32Array(nx * nz);
   const STEP = 0.35;
   for (const f of L.fixtures) {
-    if (f.kind !== 'point' || f.role !== 'main') continue;
+    if (f.kind !== 'point' || f.role !== 'main' || f.state === 'dead') continue;
     yield;
     const [fx, fy, fz] = f.pos, R = f.range;
     const ia = Math.max(0, Math.floor((fx - R - x0) / TEXEL)), ib = Math.min(nx - 1, Math.ceil((fx + R - x0) / TEXEL));
@@ -118,7 +118,8 @@ function* bakeSteps(L: Layout<string>): Generator<void, BakeData> {
         if (d >= R) continue;
         // three's range window, cos at the floor, distance decay.
         const win = Math.max(0, 1 - (d / R) ** 4) ** 2;
-        let lit = (f.intensity * (fh / d) * win) / Math.max(d, 0.5) ** f.decay;
+        // (A flickering light is out a good part of the time.)
+        let lit = ((f.state === 'flicker' ? 0.6 : 1) * f.intensity * (fh / d) * win) / Math.max(d, 0.5) ** f.decay;
         // March from the floor towards the fixture: blocked where something stands above the sightline.
         for (let t = STEP; t < h; t += STEP) {
           const sx = x - (dx / h) * t, sz = z - (dz / h) * t;

@@ -38,15 +38,26 @@ texel, below). In order, from the vestibule (`DC.stair`, `DC.corridor`, `DC.lobb
 | `stairs` | x ±1.8, z [-0.3, 21.47] | 0 → -12 | A landing (z to 2, hazard band at the edge), then **59 steps** (0.33 tread, 0.2 rise) straight down 12 m in a cast-concrete cut 3.6 m wide, ~19.5 m long. The vault steps down with it every 7 steps, 4.5 m over the first step of each bay; strips and a light in every other bay only. |
 | `corridor` | x ±1.8, z [21.47, 35.7] | -12, 3.2 m | Painted block again; pipes, a cable tray along the ceiling, two of its three strips lit. |
 | `lobby` | x ±6, z [36, 42] | -12, 3.6 m | The lift's doors (x [-3.4, -0.6]) dead in its north wall, pried a hand's width apart on black, an amber lamp over them; the stairwell's door beside them (x [1.6, 3.2]). |
-| `shaft` | x [1.2, 15.2], z [42.3, 56.3] | -66 → roof at -6.7 | The emergency stairwell: **9 flights** of 24 treads (0.367 × 0.24) down its walls, 2.6 m wide, each 6 m down to a corner landing (SW, NW, NE, SE, round and round), a 1 m concrete parapet along an 8.8 m open well. Yellow nosings; an amber lamp at every landing, a cold work light at every other one, one downlight at the top. A beam across the well under the roof, a hoist cable hanging to the bottom and one snapped; a smashed cabinet, a tray and a lump of parapet on the floor at the bottom. |
+| `shaft` | x [1.2, 15.2], z [42.3, 56.3] | -66 → roof at -6.7 | The emergency stairwell: **9 flights** of 24 treads (0.367 × 0.24) down its walls, 2.6 m wide, each 6 m down to a corner landing (SW, NW, NE, SE, round and round), a 1 m steel pipe railing along an 8.8 m open well (a top and a mid rail parallel to the nosings, posts every ~1.5 m and at the corners: `LevelLayout.pipes`, drawn by `boxLevel.ts` `pipeGeometry`; its collision a `'collide'` box per step). Yellow nosings; an amber lamp at every landing, a cold work light at every other one, one downlight at the top. A beam across the well under the roof, a hoist cable hanging to the bottom and one snapped; a smashed cabinet, a tray and a lump of parapet on the floor at the bottom. |
 | `passage` | x [1.2, 3.6], z [56.6, 69.9] | -66, 3.0 m | Low, pipes overhead, the hall's door at its end. |
 
 Steps and landings are `'stair'` (cast concrete, read no bake); the cut's and the shaft's walls are `'pillar'` with
-`fy: NO_FLOOR` (no contact shade or far light, long damp streaks instead). A box's `fy` (else its zone's `floors`) is the
+`fy: NO_FLOOR` (no contact shade or far light; board-formed instead: 2.4 × 1.2 m formwork panels, tie holes on a 0.6 m
+grid, grime blotches). A box's `fy` (else its zone's `floors`) is the
 floor its shading counts up from (`floorY` in the geometry). The bake takes each texel's floor as the top of the highest
 `'floor'` box over it. The racks' sound is faint at the top and swells as you go down (`datacenterReach` in `ambience.ts`).
 
-**The fall.** Over the parapet is the well: `Level.fatalFall` 30 m/s kills on landing (`server/world.ts` simulate,
+**Broken lights.** The power is failing. Every main light in the vestibule and down the straight stair is out (only the
+amber emergency lamps burn); past them a seeded `DC.broken` (half) of all lights, amber ones and the hall's too, are
+broken, and `DC.flicker` (half) of the rest flicker; a room that rolls all dark keeps one, failing (`Fixture.state`). A
+light's own box (strip, disc, lamp: `LevelBox.lamp`, the nearest fixture within 1.5 m; a strip with none rolls on its
+own) shows its state, and a light under a strip that shows another goes with that one (`Fixture.follow`: the hall's long
+strips). `src/levels/datacenter/lamps.ts` drives it: a dead light never gets a pool slot and its box stays dark; a
+flickering one (long steady stretches, a rare blink, fits of stutter) sets one brightness a frame into its pool weight
+and a slot of the `dcLook.lamps` uniform array its boxes read through their `lamp` attribute, so the light and its strip
+go together with no shader rebuild. The bake leaves dead lights out and counts flickering ones at 0.6.
+
+**The fall.** Over the railing is the well: `Level.fatalFall` 30 m/s kills on landing (`server/world.ts` simulate,
 `DeathCause` `'fall'`). That is about an 18 m drop: a lap of the shaft (24 m) kills, and the worst jump down the straight
 stair (12 m plus a double jump's 2.9 m, 27 m/s) doesn't. The desert has no `fatalFall`. Tests: `tools/levels.test.mjs`
 (a flood fill over floors at any height, never dropping more than the sim's 0.4 m snap; `step()` walking the whole way
