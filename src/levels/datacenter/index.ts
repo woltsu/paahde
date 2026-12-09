@@ -10,7 +10,7 @@ import { buildBoxLevel } from '../boxLevel.ts';
 import type { Stage, StageFrame } from '../stage.ts';
 import { bakeDataSliced, bakeMaps, type BakeData, type BakeMaps } from './bake.ts';
 import { makeMaterials } from './materials.ts';
-import { DATACENTER_ENV, DATACENTER_POST, datacenterEnvironment, envFill } from './environment.ts';
+import { DATACENTER_ENV, DATACENTER_POST, litEnvironment } from './environment.ts';
 import { DatacenterAmbience, datacenterReach } from './ambience.ts';
 import { Lamps } from './lamps.ts';
 
@@ -22,9 +22,8 @@ export class DatacenterStage implements Stage {
   readonly ambience = new DatacenterAmbience('datacenter', undefined, datacenterReach);
   private maps: BakeMaps;
   private readonly lamps = new Lamps(DATACENTER.fixtures);
-  /** The level's constant fill, scaled with envFill by the light around (lamps.ts fillAt). */
-  private hemi!: THREE.HemisphereLight;
-  private fill = 1;
+  /** The level's whole constant fill, by the light at each point (environment.ts litEnvironment). */
+  private readonly environment = litEnvironment(this.lamps.fill, DATACENTER_ENV.ambient);
   private background = new THREE.Color(DATACENTER_ENV.background);
 
   /** Built a little at a time (the bake is the slow part: src/levels/datacenter/bake.ts bakeDataSliced). */
@@ -39,7 +38,8 @@ export class DatacenterStage implements Stage {
     this.maps = bakeMaps(L, bake);
     this.pool = buildBoxLevel(L, this.root, makeMaterials(this.maps), DATACENTER_ENV.ambient, false, this.lamps.slotOf).pool;
     this.lamps.attach(this.pool);
-    this.hemi = this.root.children.find((c): c is THREE.HemisphereLight => c instanceof THREE.HemisphereLight)!;
+    // (its hemisphere light is in the environment: by the light at each point, not everywhere at once)
+    for (const c of this.root.children) if (c instanceof THREE.HemisphereLight) c.intensity = 0;
     this.ready = Promise.resolve();
   }
 
@@ -47,7 +47,7 @@ export class DatacenterStage implements Stage {
     this.root.visible = true;
     scene.background = this.background;
     scene.fogNode = null;
-    scene.environmentNode = datacenterEnvironment;
+    scene.environmentNode = this.environment;
     post.setProfile(DATACENTER_POST);
     setLevelShade(DATACENTER_ENV.handShade);
     this.ambience.start();
@@ -56,16 +56,11 @@ export class DatacenterStage implements Stage {
   leave(_scene: THREE.Scene) {
     this.root.visible = false;
     this.ambience.stop();
-    envFill.value = 1; // (the beginning shares the environment)
   }
 
   update(f: StageFrame) {
     const cam = f.camera.position;
     this.lamps.update(f.dt, this.pool);
-    // The ambient follows the light around: a quick ease, so a flickering light takes the room with it.
-    this.fill += (this.lamps.fillAt(cam, this.pool) - this.fill) * Math.min(1, f.dt * 12);
-    envFill.value = this.fill;
-    this.hemi.intensity = DATACENTER_ENV.ambient.intensity * this.fill;
     this.pool.update(f.dt, cam, zoneAt(DATACENTER, cam.x, cam.z));
     this.ambience.update(f.dt, cam, zoneAt(DATACENTER, cam.x, cam.z));
   }

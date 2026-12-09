@@ -2,6 +2,9 @@
 // (shared/levels/datacenter.ts Fixture.state). A dead one never gets a pool light and its box stays dark; a flickering
 // one's pool light and its box (strip, disc, lamp) follow one brightness, set here each frame: the boxes read it through
 // their `lamp` attribute, a slot of the uniform array dcLook.lamps (materials.ts), the pool through its weights.
+import * as THREE from 'three/webgpu';
+import { Fn, Loop, distance, float, max, min, positionWorld, uniformArray } from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import type { Fixture } from '../../../shared/levels/datacenter.ts';
 import type { LightPool } from '../lightPool.ts';
 import { dcLook, LAMP_DEAD, LAMP_SLOTS, LAMP_STEADY } from './materials.ts';
@@ -34,6 +37,12 @@ export class Lamps {
   private readonly flickering: [number, number][] = [];
   private t = 0;
   private readonly fixtures: readonly Fixture[];
+  /** The working (not dead) fixtures, and their brightness now (× intensity), for `fill`. */
+  private readonly live: number[];
+  private readonly strength: ReturnType<typeof uniformArray>;
+  /** The ambient fill (0..1) at the point shaded: the working lights near it, each by its brightness now and distance²
+   *  over its range; FILL_MIN with none (environment.ts litEnvironment). No walls in the way: they're short-ranged. */
+  readonly fill: Node<'float'>;
 
   constructor(fixtures: readonly Fixture[]) {
     this.fixtures = fixtures;
@@ -48,6 +57,18 @@ export class Lamps {
       } else this.slot[i] = LAMP_STEADY;
     });
     fixtures.forEach((_, i) => { if (lead(i) !== i) this.slot[i] = this.slot[lead(i)]; });
+    this.live = fixtures.map((_, i) => i).filter((i) => this.slot[i] !== LAMP_DEAD);
+    const at = uniformArray(this.live.map((i) => new THREE.Vector4(...fixtures[i].pos, fixtures[i].range)), 'vec4');
+    const strength = (this.strength = uniformArray(this.live.map((i) => fixtures[i].intensity), 'float'));
+    this.fill = Fn(() => {
+      const sum = float(0).toVar();
+      Loop(this.live.length, ({ i }) => {
+        const p = at.element(i) as unknown as Node<'vec4'>;
+        const k = max(float(0), float(1).sub(distance(positionWorld, p.xyz).div(p.w)));
+        sum.addAssign((strength.element(i) as unknown as Node<'float'>).mul(k).mul(k));
+      });
+      return min(float(1), sum.div(FILL_FULL).add(FILL_MIN));
+    })() as Node<'float'>;
   }
 
   /** The slot a layout box's `lamp` reads (boxGeometry's `lamp` attribute): steady for any box that isn't a light's. */
@@ -58,18 +79,6 @@ export class Lamps {
     this.fixtures.forEach((_, i) => { if (this.slot[i] === LAMP_DEAD) pool.weight[i] = 0; });
   }
 
-  /** The ambient fill (0..1) at p: the working lights near it, each by its brightness now and how close it is. */
-  fillAt(p: { x: number; y: number; z: number }, pool: LightPool): number {
-    let sum = 0;
-    this.fixtures.forEach((f, i) => {
-      const w = pool.weight[i];
-      if (w <= 0 || this.slot[i] === LAMP_DEAD) return;
-      const d = Math.hypot(f.pos[0] - p.x, f.pos[1] - p.y, f.pos[2] - p.z), k = Math.max(0, 1 - d / f.range);
-      sum += f.intensity * w * k * k;
-    });
-    return Math.min(1, FILL_MIN + sum / FILL_FULL);
-  }
-
   update(dt: number, pool: LightPool) {
     this.t += dt;
     const v = dcLook.lamps.array as number[];
@@ -78,5 +87,7 @@ export class Lamps {
       const s = this.slot[i];
       if (s >= 2) pool.weight[i] = Math.max(0.02, v[s]); // (never 0: it keeps its slot)
     });
+    const S = this.strength.array as number[];
+    this.live.forEach((i, k) => (S[k] = this.fixtures[i].intensity * pool.weight[i] * pool.scale));
   }
 }
