@@ -177,10 +177,23 @@ export function datacenterLayout(seed = 1): LevelLayout {
   // (Its ceiling is thick enough to close the end of the stair's last vault bay over it.)
   add('ceiling', 'corridor', 'both', -W - t, W + t, cH, SD.vault - (bays - 1) * SD.per * SD.rise + s, zEnd, CO.z1);
   for (const x of [-W - t, W]) add('wall', 'corridor', 'both', x, x + t, yC - s, cH + s, zEnd, CO.z1);
+  // Two pipes along the east wall on trapeze hangers (a bar fixed to the wall, a rod up to the ceiling at its free end); the
+  // cable tray on rods either side of it, its cables in it.
+  const hang = (zone: ZoneId, x0: number, x1: number, wallX: number, y: number, ceil: number, za: number, zb: number) => {
+    for (let zz = za + 0.3; zz < zb - 0.2; zz += 1.5) {
+      add('steel', zone, 'draw', Math.min(x0, wallX), Math.max(x1, wallX), y - 0.04, y, zz - 0.025, zz + 0.025);
+      const rx = Math.abs(wallX - x1) < Math.abs(wallX - x0) ? x0 : x1 - 0.02; // (at its free end)
+      add('steel', zone, 'draw', rx, rx + 0.02, y, ceil, zz - 0.01, zz + 0.01);
+    }
+  };
   add('steel', 'corridor', 'draw', 1.1, 1.24, cH - 0.42, cH - 0.28, zEnd + 0.1, CO.z1 - 0.1); // pipes
-  add('steel', 'corridor', 'draw', 1.4, 1.5, cH - 0.36, cH - 0.26, zEnd + 0.1, CO.z1 - 0.1);
+  add('steel', 'corridor', 'draw', 1.4, 1.5, cH - 0.42, cH - 0.32, zEnd + 0.1, CO.z1 - 0.1);
+  hang('corridor', 1.06, 1.8, W, cH - 0.42, cH, zEnd + 0.1, CO.z1 - 0.1);
   add('tray', 'corridor', 'draw', -1.6, -1.1, cH - 0.5, cH - 0.44, zEnd + 0.1, CO.z1 - 0.1);
   add('cable', 'corridor', 'draw', -1.5, -1.2, cH - 0.44, cH - 0.38, zEnd + 0.3, CO.z1 - 0.3);
+  for (let zz = zEnd + 0.4; zz < CO.z1 - 0.3; zz += 1.5) {
+    for (const x of [-1.62, -1.1]) add('steel', 'corridor', 'draw', x, x + 0.02, cH - 0.5, cH, zz - 0.01, zz + 0.01);
+  }
   for (const [za, zb, lit] of [[22.6, 25.0, true], [27.4, 29.8, false], [32.2, 34.6, true]] as const) {
     add('strip', 'corridor', 'draw', -0.06, 0.06, cH - 0.06, cH, za, zb);
     if (lit) point('main', 'corridor', 0, cH - 0.4, (za + zb) / 2, MAIN, 2.5, 8);
@@ -322,7 +335,8 @@ export function datacenterLayout(seed = 1): LevelLayout {
   add('wall', 'passage', 'both', PA.x0 - t, PA.x0, bottom - s, pH + s, SH.z1 + t, PA.z1);
   add('wall', 'passage', 'both', PA.x1, PA.x1 + t, bottom - s, pH + s, SH.z1 + t, PA.z1);
   add('steel', 'passage', 'draw', PA.x1 - 0.3, PA.x1 - 0.16, pH - 0.4, pH - 0.26, SH.z1 + t + 0.1, PA.z1 - 0.1);
-  add('cable', 'passage', 'draw', PA.x0 + 0.1, PA.x0 + 0.3, pH - 0.12, pH - 0.04, SH.z1 + t + 0.1, PA.z1 - 0.1);
+  hang('passage', PA.x1 - 0.34, PA.x1, PA.x1, pH - 0.4, pH, SH.z1 + t + 0.1, PA.z1 - 0.1);
+  add('cable', 'passage', 'draw', PA.x0 + 0.1, PA.x0 + 0.3, pH - 0.08, pH, SH.z1 + t + 0.1, PA.z1 - 0.1); // (clipped to the ceiling)
   add('strip', 'passage', 'draw', 2.34, 2.46, pH - 0.06, pH, 59.5, 62.5);
   point('main', 'passage', 2.4, pH - 0.4, 61, MAIN, 2, 7);
   add('hazard', 'passage', 'draw', PA.x0, PA.x1, bottom, bottom + 0.003, PA.z1 - 0.6, PA.z1);
