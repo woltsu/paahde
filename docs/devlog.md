@@ -3462,3 +3462,17 @@ less pitch, a deeper crouch and landing a little short of half a stance fixed mo
 slope-normal offset). The ring lamp at the glTF's emission blew out to white; it's dimmed in code and tinted red as it
 aims. Blender helpers come from `tools/blender/machines/kit.py` rather than another copy of the runner's.
 
+## The warden loses its head (December 2026)
+
+Two weak points: its face (the ring lamp) and the battery vents on its back. Shooting out the face blows the head
+apart and it carries on headless; the back kills it. The head is modelled a second time in pieces (six wedges of the
+disc and two small parts) built in the head's own frame, so swapping the head for them and a torn neck stump is
+seamless, and each piece only needs its bounding-box centre found at runtime to tumble about. Headless, the view keeps
+everything but the head: it still walks, turns its torso and fires, but at a spot wandering a few metres round its
+target, with the torso jerking as the stump sparks. Blind, not dead.
+
+The ray-vs-boxes code (a weak point wins if the shot reaches it within 0.25 m past the armour round it) moved out of the
+runner into src/world/hitBoxes.ts for both. To see the game's own explosions and sparks in the models lab, the lab now
+renders `?warden` through a pass with the `glow` and `hot` targets those materials write (src/post.ts): without them
+their shaders had no outputs and failed to compile ("structures must have at least one member").
+

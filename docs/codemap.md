@@ -445,8 +445,9 @@ Everything built is shared, and anyone can take a building down.
   forearm) whose torso turns freely on its waist, so it faces and aims any way while its legs walk another. Drawn only
   so far (no server side): rig numbers shared with `tools/blender/warden.py` (-> `warden.glb`), speeds, turn rates;
   `src/world/warden.ts` (`Warden`: biped gait with planted feet, pole-vector two-bone IK for legs and arms, the
-  unwrapped waist yaw, head, cannon aim and recoil, death; `Patrol` for show); the models lab's `src/models/wardenLab.ts`
-  (`models-lab.html?warden`); docs/warden.md
+  unwrapped waist yaw, head, cannon aim and recoil, death; weak points face and back (`WP_*`), `raycast` hit boxes via
+  `src/world/hitBoxes.ts` (shared with the runner), the head blown apart into pieces leaving it headless and firing blind;
+  `Patrol` for show); the models lab's `src/models/wardenLab.ts` (`models-lab.html?warden`, click to shoot); docs/warden.md
 - `shared/jets.ts` — fixed-wing drones: high fast flyovers (straight or big circles), day and night; 3 rifle hits and
   it glides down; scheduled by `server/jets.ts`, drawn by `src/world/jets.ts`, roar in `src/guardianSound.ts`
   (`jets`). Two kinds (`JetKind`, shared/jetbreak.ts): the fixed-wing drone (MQ-9-like, 18 m span, no engine: its

@@ -24,6 +24,7 @@ import {
   R_CHARGE, RP_CORE, RP_EYES, RP_VENT_L, RP_VENT_R, RUNNER, RUNNER_GALLOP, RUNNER_SPRINT, RUNNER_TROT, RUNNER_WAKE_MS, RUNNER_WALK, type RunnerKind, WRECK_MAW,
 } from '../../shared/runner.ts';
 import type { RunnerFrame } from './botFrames';
+import { castBoxes, nearer, type HitBox } from './hitBoxes';
 
 /** Its wreck's jaws drawn back this long (s) before they snap. */
 const WAKE_S = RUNNER_WAKE_MS / 1000;
@@ -115,8 +116,7 @@ const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THRE
 
 export type Ground = (x: number, z: number) => number;
 
-/** A hit box in a part's frame (model units): min, max, and the weak point it is (RP_*, shared/runner.ts), -1 armour. */
-type HitBox = { min: readonly [number, number, number]; max: readonly [number, number, number]; i: number };
+/** Hit boxes (model units; src/world/hitBoxes.ts), weak points by RP_* (shared/runner.ts). */
 /** The hull, and the glowing vents on its flanks (tools/blender/runner.py skirts). */
 const BODY_BOXES: readonly HitBox[] = [
   { min: [-0.33, -0.23, -1.05], max: [0.33, 0.25, 1.05], i: -1 },
@@ -133,30 +133,6 @@ const GUN_BOXES: readonly HitBox[] = [
   { min: [-0.27, 0.05, -0.86], max: [0.27, 0.33, 1.25], i: -1 },
   { min: [-0.09, 0.12, -0.9], max: [0.09, 0.26, -0.78], i: RP_CORE },
 ];
-/** A weak point counts if the shot gets to it no more than this (world m) past the armour round it. */
-const WEAK_FIRST = 0.25;
-const _inv = new THREE.Matrix4(), _ro = new THREE.Vector3(), _rd = new THREE.Vector3(), _hn = new THREE.Vector3();
-
-/** Where the ray o + t·d (local frame; t in world metres) enters box b, before `max`: t, its face's normal into `n`;
- *  -1 if it doesn't (from inside: 0). */
-function slab(b: HitBox, o: THREE.Vector3, d: THREE.Vector3, max: number, n: THREE.Vector3): number {
-  let t0 = 0, t1 = max, axis = -1, sign = 0;
-  for (let k = 0; k < 3; k++) {
-    const ok = k === 0 ? o.x : k === 1 ? o.y : o.z, dk = k === 0 ? d.x : k === 1 ? d.y : d.z;
-    if (Math.abs(dk) < 1e-12) {
-      if (ok < b.min[k] || ok > b.max[k]) return -1;
-      continue;
-    }
-    let a = (b.min[k] - ok) / dk, c = (b.max[k] - ok) / dk, s = -1;
-    if (a > c) ([a, c] = [c, a]), (s = 1);
-    if (a > t0) (t0 = a), (axis = k), (sign = s);
-    t1 = Math.min(t1, c);
-    if (t0 > t1) return -1;
-  }
-  n.set(axis === 0 ? sign : 0, axis === 1 ? sign : 0, axis === 2 ? sign : 0);
-  return t0;
-}
-
 export class Runner {
   readonly root = new THREE.Group();
   private body = new THREE.Group();
@@ -550,29 +526,9 @@ export class Runner {
    * WEAK_FIRST m behind) the armour round it takes the hit. Not the legs.
    */
   raycast(o: THREE.Vector3, d: THREE.Vector3, max: number, broken: number): { index: number; dist: number; normal: THREE.Vector3 } | null {
-    let best: { index: number; dist: number; normal: THREE.Vector3 } | null = null;
-    const test = (obj: THREE.Object3D, boxes: readonly HitBox[]) => {
-      obj.updateWorldMatrix(true, false);
-      _inv.copy(obj.matrixWorld).invert();
-      _ro.copy(o).applyMatrix4(_inv);
-      _rd.copy(o).add(d).applyMatrix4(_inv).sub(_ro);
-      let weak = -1, weakAt = Infinity, armour = Infinity;
-      const wn = new THREE.Vector3(), an = new THREE.Vector3();
-      for (const b of boxes) {
-        if (b.i >= 0 && broken & (1 << b.i)) continue;
-        const t = slab(b, _ro, _rd, best ? best.dist : max, _hn);
-        if (t < 0) continue;
-        if (b.i >= 0 && t < weakAt) (weakAt = t), (weak = b.i), wn.copy(_hn);
-        if (b.i < 0 && t < armour) (armour = t), an.copy(_hn);
-      }
-      const t = weak >= 0 && weakAt < armour + WEAK_FIRST ? weakAt : armour;
-      if (t === Infinity || (best && t >= best.dist)) return;
-      const n = (t === weakAt && weak >= 0 ? wn : an).transformDirection(obj.matrixWorld);
-      best = { index: t === weakAt && weak >= 0 ? weak : -1, dist: t, normal: n };
-    };
-    test(this.body, BODY_BOXES);
-    test(this.neck, HEAD_BOXES);
-    if (this.arm) test(this.arm.slide, GUN_BOXES);
+    let best = castBoxes(this.body, BODY_BOXES, o, d, max, broken);
+    best = nearer(best, castBoxes(this.neck, HEAD_BOXES, o, d, best ? best.dist : max, broken));
+    if (this.arm) best = nearer(best, castBoxes(this.arm.slide, GUN_BOXES, o, d, best ? best.dist : max, broken));
     return best;
   }
 

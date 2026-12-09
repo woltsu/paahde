@@ -15,6 +15,8 @@ constants below. Bones hang down their part's -Y with their front at +Z (the gam
   Warden_Torso     origin = waist pivot; turns freely about Y (and tilts a little). Shoulders at (+-SH_X, SH_Y, SH_Z),
                    the neck at NECK. The glowing vents on its back pack are WardenGlow.
   Warden_Head      origin = neck pivot; yaws, then pitches. A round disc facing +Z with a ring lamp (WardenEye).
+  Warden_HeadBit0..7  the head in pieces, each in the head's frame where it was (shot out, it comes apart).
+  Warden_NeckStump origin = neck pivot: what's left when the head's gone (torn shards, cables, a glow: WardenGlow).
   Warden_ThighL/R  origin = hip joint (a ball: yaw, roll, pitch), down -Y to the knee at (0, -THIGH, 0), front +Z.
   Warden_ShinL/R   origin = knee (axis X; the shin swings back, the knee points forward), down -Y to the ankle at
                    (0, -SHIN, 0).
@@ -173,7 +175,7 @@ def build_head():
     # a thin neck stalk up into a round disc facing forward
     mb.cyl((0, -0.03, 0), (0, 0.07, 0), 0.042, None, 10, 'WardenDark')
     mb.cyl((0, 0.03, 0), (0, 0.06, 0), 0.05, None, 10, 'WardenSteel')
-    cy = 0.17
+    cy = HEAD_CY
     mb.cyl((0, cy, -0.06), (0, cy, 0.04), 0.15, None, 24, 'WardenShell', capmat='WardenGrey')
     mb.cyl((0, cy, 0.04), (0, cy, 0.055), 0.15, 0.138, 24, 'WardenGrey', cap1=False)
     # the face: dark glass inside a ring lamp
@@ -184,6 +186,68 @@ def build_head():
     mb.box((0, cy + 0.15, -0.01), (0.12, 0.03, 0.07), 'WardenGrey', taper=(0.8, 0.8))
     mb.cyl((0, cy + 0.02, -0.06), (0, cy + 0.02, -0.1), 0.05, 0.04, 10, 'WardenDark')
     return finish(mb, 'Warden_Head')
+
+
+HEAD_CY = 0.17           # the head disc's centre over the neck pivot
+HEAD_BITS = (0.0, 0.95, 2.05, 3.1, 4.2, 5.25)  # where the disc breaks (angles round its axis, rad): six uneven wedges
+
+
+def build_head_bits():
+    """The head as it comes apart when its face is shot out (src/world/warden.ts): six wedges of the disc (shell, rim,
+    face glass and a piece of the ring lamp each, the cut faces dark and torn), the sensor brow and the lidar bump.
+    Built in the head's frame (origin the neck pivot), so each sits where it was; the game spins them about their own
+    middles."""
+    cy = HEAD_CY
+    bits = []
+    cuts = list(HEAD_BITS) + [HEAD_BITS[0] + 2 * PI]
+    for i in range(len(HEAD_BITS)):
+        a0, a1 = cuts[i], cuts[i + 1]
+        mb = MB()
+        M = T(0, cy, 0)
+        # shell, rim bevel: an arc of the disc's side
+        mb.lathe([(0.15, -0.06), (0.15, 0.04), (0.138, 0.055)], 8, 'WardenShell', M=M, a0=a0, a1=a1,
+                 matfn=lambda j, k: 'WardenGrey' if j == 1 else 'WardenShell')
+        # the face (glass), the lamp's arc, the back: flat wedges
+        n = 8
+        arc = lambda r, z: [(r * math.cos(a0 + (a1 - a0) * k / n), cy + r * math.sin(a0 + (a1 - a0) * k / n), z)
+                            for k in range(n + 1)]
+        mb.loft([arc(0.138, 0.055), arc(0.112, 0.059)], 'WardenEye', closed=False)
+        mb.loft([arc(0.112, 0.058), arc(0.03, 0.058)], 'WardenGlass', closed=False)
+        mb.loft([arc(0.15, -0.06), arc(0.03, -0.06)], 'WardenGrey', closed=False)
+        # the torn edges: the cut faces, jagged toward the middle
+        for a in (a0, a1):
+            c, sn = math.cos(a), math.sin(a)
+            mb.F([mb.V((0.03 * c, cy + 0.03 * sn, -0.06)), mb.V((0.15 * c, cy + 0.15 * sn, -0.06)),
+                  mb.V((0.15 * c, cy + 0.15 * sn, 0.04)), mb.V((0.138 * c, cy + 0.138 * sn, 0.055)),
+                  mb.V((0.03 * c, cy + 0.03 * sn, 0.058))], 'WardenDark')
+        mb.F([mb.V(p) for p in arc(0.03, -0.06)] + [mb.V(p) for p in reversed(arc(0.03, 0.058))], 'WardenDark')
+        mb.fix(list(mb.bm.faces))
+        bits.append(finish(mb, f'Warden_HeadBit{i}'))
+    mb = MB()
+    mb.box((0, cy + 0.15, -0.01), (0.12, 0.03, 0.07), 'WardenGrey', taper=(0.8, 0.8))
+    bits.append(finish(mb, f'Warden_HeadBit{len(HEAD_BITS)}'))
+    mb = MB()
+    mb.cyl((0, cy + 0.02, -0.06), (0, cy + 0.02, -0.1), 0.05, 0.04, 10, 'WardenDark')
+    bits.append(finish(mb, f'Warden_HeadBit{len(HEAD_BITS) + 1}'))
+    return bits
+
+
+def build_neck_stump():
+    """What's left on the neck when the head's gone: the stalk torn off short, jagged, cables hanging out, a glow in it."""
+    mb = MB()
+    mb.cyl((0, -0.03, 0), (0, 0.06, 0), 0.042, None, 10, 'WardenDark')
+    mb.cyl((0, 0.03, 0), (0, 0.06, 0), 0.05, None, 10, 'WardenSteel')
+    # torn metal: shards bent up and out round the rim
+    for k, (h, lean) in enumerate(((0.07, 0.3), (0.045, 0.6), (0.09, 0.2), (0.05, 0.5), (0.075, 0.35), (0.04, 0.7))):
+        a = 2 * PI * k / 6 + 0.3
+        c, sn = math.cos(a), math.sin(a)
+        mb.cyl((0.038 * c, 0.055, 0.038 * sn), (0.038 * c + lean * h * c, 0.055 + h, 0.038 * sn + lean * h * sn),
+               0.016, 0, 4, 'WardenSteel')
+    mb.cyl((0, 0.055, 0), (0, 0.068, 0), 0.026, None, 8, 'WardenGlow')
+    # cables hanging out
+    mb.sweep([(0.01, 0.06, 0.0), (0.04, 0.1, 0.02), (0.07, 0.08, 0.05), (0.09, 0.03, 0.06)], 0.009, 'WardenDark', 4)
+    mb.sweep([(-0.01, 0.06, -0.01), (-0.03, 0.12, -0.03), (-0.06, 0.13, -0.02)], 0.008, 'WardenHazard', 4)
+    return finish(mb, 'Warden_NeckStump')
 
 
 def build_thigh():
@@ -426,7 +490,9 @@ def main():
         make_material(name, *spec)
 
     parts = {'Warden_Pelvis': build_pelvis(), 'Warden_Torso': build_torso(), 'Warden_Head': build_head(),
-             'Warden_ForearmL': build_forearm(), 'Warden_CannonR': build_cannon()}
+             'Warden_ForearmL': build_forearm(), 'Warden_CannonR': build_cannon(), 'Warden_NeckStump': build_neck_stump()}
+    for b in build_head_bits():
+        parts[b.name] = b
     parts['Warden_ForearmL'].name = parts['Warden_ForearmL'].data.name = 'Warden_ForearmL'
     for build in (build_thigh, build_shin, build_foot, build_upper_arm):
         left = build()
@@ -442,7 +508,8 @@ def main():
         bb = [C.inverted() @ Vector(c) for c in o.bound_box]
         lo = [min(v[i] for v in bb) for i in range(3)]
         hi = [max(v[i] for v in bb) for i in range(3)]
-        total += tri_count(o)
+        if not o.name.startswith(('Warden_HeadBit', 'Warden_NeckStump')):
+            total += tri_count(o)
         print(f'{o.name}: tris={tri_count(o)} bbox x {lo[0]:.2f}..{hi[0]:.2f} y {lo[1]:.2f}..{hi[1]:.2f} '
               f'z {lo[2]:.2f}..{hi[2]:.2f}')
     print(f'assembled warden tris: {total}')

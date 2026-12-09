@@ -14,6 +14,7 @@
 // ?warden: the warden enemy so (src/models/wardenLab.ts).
 // lab.stl() (console, or tools/models/stl.mjs) exports the first character as posed to an STL.
 import * as THREE from 'three/webgpu';
+import { mrt, output, pass, vec4 } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ScavengerModel, type ScavengerClip } from './scavenger';
 import { CROUCH_SPEED } from '../../shared/sim.ts';
@@ -218,7 +219,27 @@ await renderer.init();
 const timer = new THREE.Timer();
 const label = document.getElementById('label')!;
 label.textContent = clips.join(' · ');
-const runners = runnerMode !== null ? await runnerLab(scene, dune, runnerMode) : wardenMode !== null ? await wardenLab(scene, dune, wardenMode) : null;
+const runners = runnerMode !== null ? await runnerLab(scene, dune, runnerMode) : wardenMode !== null ? await wardenLab(scene, dune, wardenMode, camera) : null;
+// The game's explosions and sparks (src/world/blasts.ts, zaps.ts) write their glow to the targets the game's scene pass
+// has (src/post.ts): render through a pass with them too (the colour only: no bloom or grade) where they're used.
+let pipeline: THREE.RenderPipeline | null = null;
+if (wardenMode !== null) {
+  const scenePass = pass(scene, camera);
+  scenePass.setMRT(mrt({ output, glow: vec4(0), hot: vec4(0) }));
+  pipeline = new THREE.RenderPipeline(renderer, scenePass.getTextureNode('output'));
+}
+// A click (no drag) shoots, where the lab can be shot at (?warden).
+const shoot = (runners as { shoot?: (o: THREE.Vector3, d: THREE.Vector3) => void } | null)?.shoot ?? null;
+if (shoot) {
+  let down: { x: number; y: number } | null = null;
+  const ray = new THREE.Raycaster();
+  renderer.domElement.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
+    ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+    shoot(ray.ray.origin, ray.ray.direction);
+  });
+}
 if (runners) label.textContent = runners.label;
 
 renderer.setAnimationLoop((time) => {
@@ -279,5 +300,6 @@ renderer.setAnimationLoop((time) => {
     target.z + Math.cos(yaw) * Math.cos(pitch) * dist,
   );
   camera.lookAt(target);
-  renderer.render(scene, camera);
+  if (pipeline) pipeline.render();
+  else renderer.render(scene, camera);
 });

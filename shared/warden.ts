@@ -3,7 +3,8 @@
 // waist, all the way round and on, so it faces and shoots any way while its legs walk another: it can run from you
 // with its chest turned to you, or spin round on its hips to face you without breaking its stride.
 //
-// Drawn only for now (no server side yet): model tools/blender/warden.py -> public/models/warden.glb; rig, gait and
+// Weak points: its face (shot out, the head blows apart and it goes on headless, firing blind) and the vents on its back
+// (dead). Drawn only for now (no server side yet): model tools/blender/warden.py -> public/models/warden.glb; rig, gait and
 // look src/world/warden.ts; the models lab's src/models/wardenLab.ts (models-lab.html?warden). docs/warden.md.
 
 /** Rig lengths and joint places (metres at game size; +Z forward, Y up); they must match tools/blender/warden.py. */
@@ -30,3 +31,13 @@ export const WARDEN_WALK = 1.8, WARDEN_RUN = 6;
 /** How fast its torso turns on its waist (rad/s): it spins to you quicker than a player can turn round. Its legs
  *  turn to where they're going slower (they have to step round). */
 export const WARDEN_TORSO_TURN = 5, WARDEN_HIPS_TURN = 4;
+
+/** Its weak points (index in a hit's `index`, bit in `broken`): the face (the ring lamp's glass, from the front) and the
+ *  battery vents across its back pack. Shoot out the face and its head blows apart, but it goes on headless: walking,
+ *  turning and firing blind. Break the vents and it dies. Rifle hits each takes (the rest of it is armour: a walker's
+ *  plate, as the runner's hull). */
+export const WP_FACE = 0, WP_BACK = 1;
+export const WARDEN_HP: readonly number[] = [2, 3];
+/** Headless (its face shot out), and dead (its back), by the `broken` bit mask. */
+export const wardenHeadless = (broken: number) => (broken & (1 << WP_FACE)) !== 0;
+export const wardenDead = (broken: number) => (broken & (1 << WP_BACK)) !== 0;

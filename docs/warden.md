@@ -9,7 +9,12 @@ What makes it the warden is that **its upper body turns freely on its waist**: a
 limit. Its legs walk where it's going; its chest, head and cannon face what it's after. It can run past you with its
 chest turned to you, back away while it shoots, or stand and spin a full turn on its hips.
 
-**Drawn only for now:** no server side, AI, hits or sounds yet. See it in the models lab:
+**Weak points** (`WP_*`, `WARDEN_HP`, shared/warden.ts): its **face** (the ring lamp's glass, 2 rifle hits, from the
+front) and the **battery vents** across its back pack (3 hits, from behind). The rest is armour. Shoot out the face and
+its **head blows apart, but it keeps going headless**: walking, turning and firing, blind. Break the vents and it dies.
+
+**Drawn only for now:** no server side, AI or sounds yet; its hits are tested against the drawn pose in the models lab
+only. See it there:
 
 - `models-lab.html?warden`: four: walking a small circle and running a wide one, both watching (and aiming at) the
   camera; one walking a middling circle looking where it goes; one standing in the middle looking about.
@@ -17,6 +22,9 @@ chest turned to you, back away while it shoots, or stand and spin a full turn on
   it goes.
 - `?warden=patrol`: one hunting round the middle (`Patrol`): runs round it, walks off (backing away, sidestepping),
   stops to aim, watching the camera throughout.
+- **Click** (without dragging) to shoot one with a rifle: sparks off its armour; the face's last hit blows its head
+  apart, the back's kills it. `&headless`: all of them headless from the start. (The lab renders through a pass with
+  the game's glow targets for this, so the game's own explosions and sparks work there.)
 
 ## Rig and dimensions
 
@@ -35,7 +43,7 @@ skinning), one node each in `public/models/warden.glb`; bones hang down their pa
 Hierarchy (src/world/warden.ts): pelvis (placed in the world) → thighs → shins → feet; pelvis → torso (at the waist)
 → neck → head, and → upper arms → forearm / cannon.
 
-~4.5k triangles, 13 parts, all casting shadows.
+~4.5k triangles, 13 parts, all casting shadows (and the stump and the head's 8 pieces, ~1k more, used once it loses its head).
 
 ## Movement
 
@@ -75,13 +83,35 @@ The gait is entirely client-side, from the path alone: `Warden.update(dt, x, z, 
   the head droops, the arms hang, the lamp and coils go out.
 - **Footfalls:** `onFootfall(x, y, z, speed)` as each foot lands.
 
+## Weak points, losing its head
+
+- **Hits:** `Warden.raycast(o, d, max)` tests a shot against boxes on the drawn pose (src/world/hitBoxes.ts, shared with
+  the runner): the torso, pelvis, head and cannon are armour; the face's box sits on the front of the head, the vents'
+  stands proud of the back pack's. A weak point takes the hit if the shot reaches it no more than 0.25 m past the
+  armour round it, so the face is only hit from the front and the vents from behind. Not the legs or the left arm.
+- **Breaking:** the owner keeps the hits and calls `setBroken(mask)` (bits by `WP_*`). Newly broken ones go then;
+  `setBroken(mask, false)` for one already broken (no effects).
+- **Its head blowing apart:** the head is swapped for `Warden_NeckStump` (the stalk torn short: bent shards, cables
+  hanging out, a glow inside) and comes apart into its eight pieces (`Warden_HeadBit0..7`: six wedges of the disc,
+  each with its shell, glass and a dark red arc of the lamp, and the brow and lidar bump). Each starts where it was,
+  is flung out from the head's middle and up at 3–7 m/s (plus the warden's own speed), spinning, and falls, bouncing
+  off the sand till it lies still (it stays). `onHeadBlown(x, y, z)` for the blast (the lab: a small hot fireball,
+  `blasts.explode`).
+- **Headless:** it walks on as before. The stump spits sparks every 0.15–0.95 s (`onStumpSpark`; the lab adds a puff of
+  smoke now and then) and the torso jerks with some of them (its servos misfiring). It still turns to what it hunts
+  and aims and fires, but at a spot wandering up to `BLIND` (7 m) round it: it shoots blind. Its head no longer
+  turns.
+- **Its back's vents breaking:** they go dark and `onBackBlown(x, y, z, nx, ny, nz)` (the lab: a dirtier blast out of
+  its back and a shower of sparks). Its owner then sets `dead` (it dies: `wardenDead`).
+
 Measured in the lab: planted feet reach their ground spot within ~2.5 cm (the ankle sits along the slope's normal) in
 99% of frames at a 6 m/s run; ~1% (landing heel first down a slope) fall up to 10 cm short.
 
 ## Not done yet
 
-Server side and AI (sending one out, hunting, shooting), weak points and hit boxes (`raycast`), sounds, the 'bots'
-sync, the debug menu's summon, a wreck, steering round things. The cannon's bolts would naturally be the guardians'
+Server side and AI (sending one out, hunting, shooting, hits and the broken mask synced: the game's rifle doesn't
+see it yet), sounds (the head's blast, the stump's crackle), the 'bots' sync, the debug menu's summon, a wreck,
+steering round things. The cannon's bolts would naturally be the guardians'
 (as the armed runner's).
 
 ## Where it all is
@@ -89,6 +119,7 @@ sync, the debug menu's summon, a wreck, steering round things. The cannon's bolt
 | | |
 |---|---|
 | shared/warden.ts | rig numbers (`WARDEN`), speeds, turn rates |
-| src/world/warden.ts | `Warden` (rig, gait, IK, waist, head, arms, cannon, lamp, death), `Patrol` (the show's driver) |
+| src/world/warden.ts | `Warden` (rig, gait, IK, waist, head, arms, cannon, lamp, death, hit boxes, the head blowing apart, headless), `Patrol` (the show's driver) |
+| src/world/hitBoxes.ts | shots against boxes on a drawn pose, weak points first (the runner's too) |
 | src/models/wardenLab.ts | the models lab's wardens |
 | tools/blender/warden.py | the model → public/models/warden.glb (pivots documented at its top; `--preview <dir>` renders PNGs) |

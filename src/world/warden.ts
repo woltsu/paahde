@@ -21,12 +21,16 @@
 // `Patrol` moves one about for show (the models lab's): Math.random and frame time, not the sim's.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WARDEN, WARDEN_HIPS_TURN, WARDEN_RUN, WARDEN_TORSO_TURN, WARDEN_WALK } from '../../shared/warden.ts';
+import { WARDEN, WARDEN_HIPS_TURN, WARDEN_RUN, WARDEN_TORSO_TURN, WARDEN_WALK, WP_BACK, WP_FACE } from '../../shared/warden.ts';
+import { castBoxes, nearer, type Hit, type HitBox } from './hitBoxes';
 
 const PARTS = [
   'Warden_Pelvis', 'Warden_Torso', 'Warden_Head', 'Warden_ThighL', 'Warden_ThighR', 'Warden_ShinL', 'Warden_ShinR', 'Warden_FootL', 'Warden_FootR',
-  'Warden_UpperArmL', 'Warden_UpperArmR', 'Warden_ForearmL', 'Warden_CannonR',
+  'Warden_UpperArmL', 'Warden_UpperArmR', 'Warden_ForearmL', 'Warden_CannonR', 'Warden_NeckStump',
+  'Warden_HeadBit0', 'Warden_HeadBit1', 'Warden_HeadBit2', 'Warden_HeadBit3', 'Warden_HeadBit4', 'Warden_HeadBit5', 'Warden_HeadBit6', 'Warden_HeadBit7',
 ] as const;
+/** The head in pieces (tools/blender/warden.py), each where it was in the head's frame. */
+const HEAD_BITS = PARTS.filter((k) => k.startsWith('Warden_HeadBit'));
 type PartName = (typeof PARTS)[number];
 
 let parts: Record<PartName, THREE.Object3D> | null = null;
@@ -77,6 +81,28 @@ const SETTLE = 0.12, SETTLE_YAW = 0.35;
 const FIRE_S = 2.2, RECOIL_BACK = 0.04, RECOIL_HOME = 0.45;
 /** The ring lamp: calm, and hunting. */
 const LAMP_CALM = new THREE.Color(0xcfe9ff), LAMP_HOT = new THREE.Color(0xff3218);
+
+/** Hit boxes (metres, each part's frame; src/world/hitBoxes.ts), weak points by WP_* (shared/warden.ts). The torso
+ *  and its back pack's vents (only from behind: the pack stands proud of the armour). */
+const TORSO_BOXES: readonly HitBox[] = [
+  { min: [-0.29, 0, -0.25], max: [0.29, 0.78, 0.2], i: -1 },
+  { min: [-0.15, 0.38, -0.28], max: [0.15, 0.62, -0.24], i: WP_BACK },
+];
+/** The head (neck frame) and its face: the lamp's glass, from the front. Gone with the face. */
+const HEAD_BOXES: readonly HitBox[] = [
+  { min: [-0.15, 0.02, -0.1], max: [0.15, 0.33, 0.04], i: -1 },
+  { min: [-0.12, 0.05, 0.03], max: [0.12, 0.29, 0.07], i: WP_FACE },
+];
+const PELVIS_BOXES: readonly HitBox[] = [{ min: [-0.22, -0.13, -0.15], max: [0.22, 0.13, 0.15], i: -1 }];
+/** The cannon (the right forearm's frame, down its -Y). */
+const CANNON_BOXES: readonly HitBox[] = [{ min: [-0.09, -0.66, -0.08], max: [0.09, 0.04, 0.1], i: -1 }];
+/** The head's pieces flung off: how hard (m/s), falling at G, bouncing off the sand losing BOUNCE of their speed. */
+const G = 9.8, BOUNCE = 0.35;
+/** Headless, it fires blind: at a spot wandering this far (m) round what it would have looked at. */
+const BLIND = 7;
+
+/** A piece of its head, flung off: its pivot (its middle, world), velocity and spin (rad/s about each axis). */
+type Bit = { g: THREE.Group; v: THREE.Vector3; w: THREE.Vector3; still: boolean };
 
 type Leg = {
   side: 1 | -1;
@@ -141,6 +167,15 @@ export class Warden {
   private arms: Arm[] = [];
   private lamp: THREE.MeshStandardMaterial[] = [];
   private coils: THREE.MeshStandardMaterial[] = [];
+  private vents: THREE.MeshStandardMaterial[] = [];
+  /** The head, and what's left on the neck once it's gone; the head's pieces flung off. */
+  private headMesh: THREE.Object3D; private stump: THREE.Object3D;
+  private bits: Bit[] = [];
+  /** Weak points broken (bits by WP_*, shared/warden.ts), as last set. */
+  private broken = 0;
+  /** Headless: when the stump next spits sparks (s), and the blind aim's wander. */
+  private sparkAt = 0; private twitch = 0; private blind = new THREE.Vector3(); private blindTo = new THREE.Vector3(); private blindAt = 0;
+  private aim = new THREE.Vector3();
   private ground: Ground;
 
   private x = 0; private z = 0; private vx = 0; private vz = 0; private accel = 0;
@@ -165,6 +200,12 @@ export class Warden {
   dead = 0;
   /** A foot came down at (x, y, z), the body going `speed` m/s. */
   onFootfall: ((x: number, y: number, z: number, speed: number) => void) | null = null;
+  /** Its head blew apart at (x, y, z) (its face shot out). */
+  onHeadBlown: ((x: number, y: number, z: number) => void) | null = null;
+  /** Its back's vents broke at (x, y, z), facing (nx, ny, nz). */
+  onBackBlown: ((x: number, y: number, z: number, nx: number, ny: number, nz: number) => void) | null = null;
+  /** Headless, its neck's stump spits sparks (and smoke) at (x, y, z) now and then. */
+  onStumpSpark: ((x: number, y: number, z: number) => void) | null = null;
 
   constructor(ground: Ground) {
     this.ground = ground;
@@ -177,12 +218,13 @@ export class Warden {
         if (!mesh.isMesh) return;
         mesh.castShadow = true;
         const mat = mesh.material as THREE.MeshStandardMaterial;
-        if (mat.name === 'WardenEye' || mat.name === 'WardenGunGlow') {
+        const own = mat.name === 'WardenEye' ? this.lamp : mat.name === 'WardenGunGlow' ? this.coils : mat.name === 'WardenGlow' && o === p.Warden_Torso ? this.vents : null;
+        if (own) {
           // Its own, to tint and pulse.
           const e = mat.clone();
           e.userData.base = mat.emissiveIntensity;
           mesh.material = e;
-          (mat.name === 'WardenEye' ? this.lamp : this.coils).push(e);
+          own.push(e);
         }
       });
       return c;
@@ -196,7 +238,10 @@ export class Warden {
     this.pelvis.add(this.torso);
     this.neck.position.set(...W.neck);
     this.neck.rotation.order = 'YXZ';
-    this.neck.add(mount(p.Warden_Head));
+    this.headMesh = mount(p.Warden_Head);
+    this.stump = mount(p.Warden_NeckStump);
+    this.stump.visible = false;
+    this.neck.add(this.headMesh, this.stump);
     this.torso.add(this.neck);
     for (const side of [1, -1] as const) {
       const upper = new THREE.Group(), fore = new THREE.Group();
@@ -280,7 +325,117 @@ export class Warden {
       }
       this.step(dt, speed);
     }
-    this.pose(dt, speed, this.dead > 0 ? null : look, now);
+    // Headless it still knows roughly where you are, but aims at a spot wandering round you.
+    let aim = this.dead > 0 ? null : look;
+    if (aim && this.headless) {
+      const k = now / 1000;
+      if (k > this.blindAt) {
+        this.blindTo.set((Math.random() * 2 - 1) * BLIND, (Math.random() - 0.3) * 3, (Math.random() * 2 - 1) * BLIND);
+        this.blindAt = k + 0.5 + Math.random() * 1.3;
+      }
+      this.blind.lerp(this.blindTo, 1 - Math.exp(-3 * dt));
+      aim = this.aim.copy(aim).add(this.blind);
+    }
+    this.pose(dt, speed, aim, now);
+    this.fling(dt);
+  }
+
+  /** Its face is shot out: no head. */
+  get headless(): boolean {
+    return (this.broken & (1 << WP_FACE)) !== 0;
+  }
+
+  /**
+   * Its weak points broken (bit mask by WP_*, shared/warden.ts). Newly broken ones go now: the face blows the head
+   * apart (`onHeadBlown`; its pieces flung off to tumble and bounce on the sand, the neck left a sparking stump), the
+   * back's vents go dark (`onBackBlown`). `fx` false: just as they'd be after (one already broken when we came by).
+   */
+  setBroken(mask: number, fx = true) {
+    const fresh = mask & ~this.broken;
+    this.broken = mask;
+    if (fresh & (1 << WP_FACE)) {
+      this.headMesh.visible = false;
+      this.stump.visible = true;
+      if (fx) this.blowHead();
+    }
+    if (fresh & (1 << WP_BACK)) {
+      for (const e of this.vents) e.emissiveIntensity = 0;
+      if (fx) {
+        this.torso.updateWorldMatrix(true, false);
+        _v.set(0, 0.5, -0.27).applyMatrix4(this.torso.matrixWorld);
+        _n.set(0, 0, -1).transformDirection(this.torso.matrixWorld);
+        this.onBackBlown?.(_v.x, _v.y, _v.z, _n.x, _n.y, _n.z);
+      }
+    }
+  }
+
+  /** The head comes apart: each piece from where it was, flung out from the head's middle and up, spinning. */
+  private blowHead() {
+    if (!parts) return;
+    this.neck.updateWorldMatrix(true, false);
+    this.neck.getWorldQuaternion(_q);
+    const mid = this.neck.localToWorld(_h.set(0, 0.17, 0));
+    // The lamp's pieces go dark red, broken.
+    const dead = (this.lamp[0] ?? new THREE.MeshStandardMaterial()).clone();
+    dead.emissive.copy(LAMP_HOT);
+    dead.color.copy(LAMP_HOT);
+    dead.emissiveIntensity = 0.3;
+    this.lamp.push(dead);
+    for (const k of HEAD_BITS) {
+      const m = parts[k].clone();
+      m.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = true;
+        if ((mesh.material as THREE.Material).name === 'WardenEye') mesh.material = dead;
+      });
+      const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
+      const g = new THREE.Group();
+      m.position.copy(c).negate();
+      g.add(m);
+      g.position.copy(this.neck.localToWorld(c.clone()));
+      g.quaternion.copy(_q);
+      _d.subVectors(g.position, mid).normalize().add(_e.set(0, 0.9, 0)).normalize();
+      const v = _d.multiplyScalar(3 + Math.random() * 4).add(_e.set(this.vx, 0, this.vz)).clone();
+      const w = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(25);
+      this.root.add(g);
+      this.bits.push({ g, v, w, still: false });
+    }
+    this.onHeadBlown?.(mid.x, mid.y, mid.z);
+  }
+
+  /** The head's pieces in flight: falling, tumbling, bouncing off the sand till they lie still. */
+  private fling(dt: number) {
+    for (const b of this.bits) {
+      if (b.still) continue;
+      const g = b.g;
+      b.v.y -= G * dt;
+      g.position.addScaledVector(b.v, dt);
+      _q.setFromEuler(_eu.set(b.w.x * dt, b.w.y * dt, b.w.z * dt, 'XYZ'));
+      g.quaternion.premultiply(_q);
+      const floor = this.ground(g.position.x, g.position.z) + 0.04;
+      if (g.position.y < floor) {
+        g.position.y = floor;
+        if (b.v.y < 0) b.v.y *= -BOUNCE;
+        b.v.x *= 0.55;
+        b.v.z *= 0.55;
+        b.w.multiplyScalar(0.5);
+        if (b.v.length() < 0.5) b.still = true;
+      }
+    }
+  }
+
+  /**
+   * What a shot from `o` along unit `d` meets of it within `max` m, as drawn: a weak point not yet broken (WP_*,
+   * shared/warden.ts) or its armour (-1): the torso, pelvis, head (while it has one) and cannon. Not the legs or the
+   * left arm.
+   */
+  raycast(o: THREE.Vector3, d: THREE.Vector3, max: number): Hit | null {
+    const br = this.broken;
+    let best = castBoxes(this.torso, TORSO_BOXES, o, d, max, br);
+    best = nearer(best, castBoxes(this.pelvis, PELVIS_BOXES, o, d, best ? best.dist : max, br));
+    if (!this.headless) best = nearer(best, castBoxes(this.neck, HEAD_BOXES, o, d, best ? best.dist : max, br));
+    return nearer(best, castBoxes(this.arms[1].fore, CANNON_BOXES, o, d, best ? best.dist : max, br));
   }
 
   private step(dt: number, speed: number) {
@@ -381,6 +536,19 @@ export class Warden {
   /** The way the torso should face (world yaw, near the one it has), and the head's idle darting about. */
   private facing(dt: number, speed: number, look: THREE.Vector3 | null, k: number): number {
     if (this.dead > 0) return this.torsoYaw;
+    // Headless: the stump spits sparks now and then, and the torso jerks with each (its servos misfiring).
+    this.twitch = ease(this.twitch, 0, 5, dt);
+    if (this.headless && k > this.sparkAt) {
+      this.sparkAt = k + 0.15 + Math.random() * 0.8;
+      if (Math.random() < 0.4) this.twitch = (Math.random() - 0.5) * 1.2;
+      this.neck.updateWorldMatrix(true, false);
+      const at = this.neck.localToWorld(_v.set(0, 0.07, 0));
+      this.onStumpSpark?.(at.x, at.y, at.z);
+    }
+    return this.twitch + this.facingWant(speed, look, k);
+  }
+
+  private facingWant(speed: number, look: THREE.Vector3 | null, k: number): number {
     if (look) {
       this.spin = 0;
       this.spinAt = k + 4 + Math.random() * 6;
@@ -428,6 +596,7 @@ export class Warden {
 
   /** The head: on what it looks at, else darting about; leading the torso, within its neck's turn. */
   private head(dt: number, look: THREE.Vector3 | null, k: number, fall: number) {
+    if (this.headless) return;
     let hy: number, hp: number;
     if (this.dead > 0) {
       hy = this.headYaw;
@@ -554,7 +723,7 @@ export class Warden {
 
   dispose() {
     this.root.removeFromParent();
-    for (const e of [...this.lamp, ...this.coils]) e.dispose();
+    for (const e of [...this.lamp, ...this.coils, ...this.vents]) e.dispose();
   }
 }
 
