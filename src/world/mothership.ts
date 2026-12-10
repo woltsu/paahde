@@ -41,8 +41,14 @@ type F = Node<'float'>;
 const DRAW_AT = 1000;
 /** Sunlight on it, unfiltered by air (the desert's noon sun is ~3.9); kept low so it doesn't outshine the sky. */
 const SPACE_SUN = 2.0;
-/** Light that gets through the air to us at its best (the rest is the veil: the sky's glow lies in front of it). */
-const VEIL = 0.5;
+/** Light that gets through the air to us at its best (the rest is the veil: the sky's glow lies in front of it). Low:
+ *  it hangs low over the horizon, through a lot of air. */
+const VEIL = 0.32;
+/** Light off the desert on its belly at most. A trace: space lighting is hard, and what the sun doesn't reach is as
+ *  dark as the sky behind it (only the sky's glow, in front of it, shows there). */
+const PLANETSHINE = 0.03;
+/** Its own shadow map's size: the ring on the hub, the panels and dish on the column, the spokes across the ring. */
+const SHADOW_MAP = 2048;
 /** Its picture's resolution, as a share of the screen's, to the naked eye (a touch soft, as through 40,000 km of air);
  *  through a scope it rises with the zoom to full resolution, so the detail is there to see. */
 const RES = 0.6;
@@ -477,6 +483,7 @@ function buildStation(): { station: THREE.Group; ring: THREE.Group; craft: THREE
       if (!p[k].length) continue;
       const mesh = new THREE.Mesh(mergeGeometries(p[k].map((g) => (g.index ? g.toNonIndexed() : g))), mats[k]);
       mesh.frustumCulled = false;
+      mesh.castShadow = mesh.receiveShadow = true;
       into.add(mesh);
     }
   };
@@ -541,7 +548,10 @@ export class Mothership {
     this.station = station;
     this.ring = ring;
     this.craft = craft;
-    this.scene.add(station, this.sun, this.sun.target, this.shine, this.shine.target, new THREE.AmbientLight(0x8890a0, 0.04));
+    // No ambient: lit or black, as in space.
+    this.scene.add(station, this.sun, this.sun.target, this.shine, this.shine.target);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
   }
 
   /** Where it is now (time of day) and its picture for this frame, as `camera` sees the sky. */
@@ -572,9 +582,18 @@ export class Mothership {
     this.sun.target.position.copy(this.station.position);
     this.sun.color.setRGB(1, 1 - s.red * 0.6, 1 - s.red * 0.85);
     this.sun.intensity = SPACE_SUN * s.sunlit;
+    // Its shadow camera just holds the station (about 1 across in its own units), from the sun's side.
+    const sc = this.sun.shadow.camera;
+    sc.left = sc.bottom = -scale * 0.7;
+    sc.right = sc.top = scale * 0.7;
+    sc.near = DRAW_AT * 2 - scale;
+    sc.far = DRAW_AT * 2 + scale;
+    sc.updateProjectionMatrix();
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = scale * 0.0015;
     this.shine.position.set(s.belly.x, s.belly.y, s.belly.z).multiplyScalar(DRAW_AT).add(this.station.position);
     this.shine.target.position.copy(this.station.position);
-    this.shine.intensity = 0.25 * s.planetshine;
+    this.shine.intensity = PLANETSHINE * s.planetshine;
 
     // Air between: it fades into the haze down at the horizon, and dust storms hide it.
     shipClear.value = THREE.MathUtils.smoothstep(s.dir.y, -0.01, 0.1) * (1 - 0.75 * sandStorm.value);

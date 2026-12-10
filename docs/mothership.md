@@ -22,6 +22,10 @@ A mega-structure in orbit, always in the desert's sky. For now it's only seen. *
   you're looking at. Through the morning it swings east and climbs, shrinking and slowing, to ~67° up and ~15° across
   at noon, then comes back down the west through the evening. The same loop every day. (The moon, drawn big, is 4°.)
 - The ring is always a slanting ellipse (0.4–0.5 as tall as it's wide), mast up, its underside to us.
+- Hard space light: sunlit faces, and nothing else. No fill, a bare trace of planetshine, and it casts shadows on
+  itself (ring on hub, panels, spokes), so what the sun doesn't reach is as dark as the sky behind it (only the air's
+  glow, in front of it, shows there). At midnight the sun is behind you and it's "full", every face you see lit; in
+  the evening and morning it's half-lit, its far side gone into the sky.
 - By night it's sunlit (it passes just clear of the planet's shadow at midnight), a dim shape blotting out stars. By
   day it shows pale through the sky like a daytime moon, its shadowed side lost in the blue. Low down it reddens and
   fades into the haze; sandstorms hide it.
@@ -52,12 +56,12 @@ orbit that repeats daily, the ring a slanting ellipse all day).
 - The model is built in code (prisms, tori, rods, lattices, sphere caps; ~128k triangles in 36 draw calls, merged per
   material; seeded, so the same every time), in units of its size. Node materials: multi-scale plating faded by
   `fwidth` (no sparkle), deck windows, two-scale gold solar cells, red paint; the craft are moved each frame.
-- Its own little scene (the model, a directional light from `sunDirection` at space strength, a dim orange one from
-  below for planetshine), rendered each frame **only when it's in view** into an HDR target at 0.6 of the screen's resolution to the naked
+- Its own little scene (the model, a directional light from `sunDirection` at space strength casting shadows from a
+  2048² map fitted to the station, a faint orange one from below for planetshine, no ambient), rendered each frame **only when it's in view** into an HDR target at 0.6 of the screen's resolution to the naked
   eye, rising with the zoom (a scope narrows the field of view) to full resolution with a camera
   turned like the player's but at the origin (no parallax at 40,000 km).
 - The sky dome (`src/world/sky.ts`) composites it physically: `skyAir + (stars + sun + moon + night sky) × (1 − cover)
-  + station × clearness × veil` (veil 0.5: the rest of its light is lost in the air). The air's glow (`skyAir` in `src/world/env.ts`, `skyRadiance` without the stars) is in front of
+  + station × clearness × veil` (veil 0.32: the rest of its light is lost in the air; it hangs low, through a lot of it). The air's glow (`skyAir` in `src/world/env.ts`, `skyRadiance` without the stars) is in front of
   it, everything in space behind it. The depth buffer stays at 1 there, as for any sky (post.ts tells sky by it), and
   the ground covers it.
 - The ring spins at 1 g for its radius (~142 game minutes a turn, ~3 min real); the hub doesn't.

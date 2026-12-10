@@ -52,6 +52,9 @@ const SHOTS: Shot[] = [
   aim('Mud flats, morning', [-1002, 693, 6], [-1200, 900, 0], 9),
   aim('Dunes at night', [-300, 60, 3], [-46, 218, 20], 0),
   aim('Wide from above, golden hour', [-600, -200, 120], [-200, 300, 0], 17.5, 50),
+  // The mothership (src/world/mothership.ts): low in the south at midnight, higher in the evening.
+  { name: 'Mothership, midnight', x: -46, z: 218, up: 2, yaw: -90, pitch: 14, fov: 60, hour: 0 },
+  { name: 'Mothership, 21:00', x: -46, z: 218, up: 2, yaw: -57, pitch: 24, fov: 60, hour: 21 },
 ];
 
 type Rgb = [number, number, number];
