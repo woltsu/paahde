@@ -1,24 +1,24 @@
 // The scrap mace (shared/mace.ts): with it out from the hotbar, left mouse / E swings it. The hands wind up first
-// (src/viewmodel.ts MaceSwing, from `playerHands.swingAt`) and the blow lands MACE_STRIKE_MS after the press, where you
+// (src/held/viewmodel.ts MaceSwing, from `playerHands.swingAt`) and the blow lands MACE_STRIKE_MS after the press, where you
 // look then: tested against the walkers as drawn (src/world/guardians.ts raycast, rays fanned across the width of the
 // stroke and down to a crawler at your feet) and the sand, within MACE_REACH of the eye. A crawler struck loses the lens
 // nearest the blow at once (shattered here, the server agreeing or not); a guardian's leg only clangs. A solar farm
 // nest's spiderling (src/world/brood.ts ray) is killed by one blow. The server
 // checks it (server/world.ts onSwing) and shows the blow to everyone near ('swing'): a clank on metal, a thump on sand.
 import * as THREE from 'three/webgpu';
-import type { FirstPersonCamera } from './camera';
-import { tools, useHeld } from './input/input';
-import { playerHands } from './water';
-import type { Net } from './net/net';
-import { rifleSound } from './rifleSound';
-import { rumble } from './input/gamepad';
-import { tyreDust } from './tyreDust';
-import { zaps } from './world/zaps';
-import type { Guardians } from './world/guardians';
-import type { Brood } from './world/brood';
-import { groundAt } from './ground.ts';
-import { MACE, MACE_MS, MACE_REACH, MACE_STRIKE_MS } from '../shared/mace.ts';
-import type { ServerMsg } from '../shared/protocol.ts';
+import type { FirstPersonCamera } from '../camera';
+import { tools, useHeld } from '../input/input';
+import { playerHands } from '../water';
+import type { Net } from '../net/net';
+import { rifleSound } from '../rifleSound';
+import { rumble } from '../input/gamepad';
+import { tyreDust } from '../tyreDust';
+import { zaps } from '../world/zaps';
+import type { Guardians } from '../world/guardians';
+import type { Brood } from '../world/brood';
+import { groundAt } from '../ground.ts';
+import { MACE, MACE_MS, MACE_REACH, MACE_STRIKE_MS } from '../../shared/mace.ts';
+import type { ServerMsg } from '../../shared/protocol.ts';
 
 /** The rays a blow is tested along (yaw, pitch off the view, rad; + yaw is left): the middle first, then out across
  *  the stroke's width and down towards your feet. */

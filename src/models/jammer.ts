@@ -1,13 +1,13 @@
 // The jammer (shared/jammer.ts) as a model, from boxes and cylinders: a raked grip under a squat olive body, a little
 // yagi antenna (boom and four elements) pointing forward, a whip aerial at the back and a lamp on top that the tool
-// blinks (src/jammer.ts). Built in the laser pistol's frame (tools/models/pistol.py): origin at the grip where the
-// hand closes, forward +Z, up +Y, so the hands hold it with the pistol's clips (src/viewmodel.ts).
+// blinks (src/held/jammer.ts). Built in the laser pistol's frame (tools/models/pistol.py): origin at the grip where the
+// hand closes, forward +Z, up +Y, so the hands hold it with the pistol's clips (src/held/viewmodel.ts).
 import * as THREE from 'three/webgpu';
 
 const BODY = new THREE.MeshStandardNodeMaterial({ color: 0x5a5440, roughness: 0.75, metalness: 0.25 });
 const DARK = new THREE.MeshStandardNodeMaterial({ color: 0x24201c, roughness: 0.6, metalness: 0.4 });
 const STEEL = new THREE.MeshStandardNodeMaterial({ color: 0x9a9c94, roughness: 0.4, metalness: 0.8 });
-/** The lamp's lit colour (HDR, before bloom); src/jammer.ts scales it. */
+/** The lamp's lit colour (HDR, before bloom); src/held/jammer.ts scales it. */
 export const LAMP_ON = new THREE.Color(1.0, 0.55, 0.12).multiplyScalar(4);
 
 /** One jammer; `lamp` is this copy's own lamp material (its colour set every frame by whoever holds it). */

@@ -297,7 +297,7 @@ export class Terrain {
     mesh.updateMatrix();
     const bytes = geo.index!.array.byteLength + Object.values(geo.attributes).reduce((n, a) => n + a.array.byteLength, 0);
     const c: Chunk = { key: key(level, ix, iz), level, x0: ix * size, z0: iz * size, size, mesh, lastUsed: this.frame, ready: false, revision: 0, bytes };
-    mesh.userData.soft = true; // sand: the grinder (src/grinder.ts) does not bite on it
+    mesh.userData.soft = true; // sand: the grinder (src/held/grinder.ts) does not bite on it
     this.scene.add(mesh);
     this.cache.set(c.key, c);
     this.stats.cacheBytes = this.cacheBytes += bytes;

@@ -11,7 +11,7 @@
 // broken gear on it and drag parts onto its part slots to repair it, or a better part onto a filled slot to
 // upgrade it (the old one comes back); its recipes (shared/crafting.ts) are listed there too. A building in reach (the
 // windmill, the battery station: shared/gear.ts buildingBox) shows its part slots the same way, to fit its parts
-// where it stands (it goes up with them empty: src/placing.ts). F on a broken motorcycle (shared/vehicles.ts) opens it
+// where it stands (it goes up with them empty: src/held/placing.ts). F on a broken motorcycle (shared/vehicles.ts) opens it
 // alone next to the bag, its part slots to fill, and Repair stands it up once they're full; F on a working one's back
 // opens its cargo with its part slots beside it, to swap in better parts. Loot lying in reach (shared/loot.ts lootReach) shows as one more panel, On the ground: click,
 // shift-click or drag a piece into the bag to pick it up, or drag something onto the panel to drop it. Moves go through
@@ -238,7 +238,7 @@ const rarityColor = (kind: string) => {
   return t ? hex(RARITY[t].color) : null;
 };
 
-/** An item's rarity colour: a part's tier, or repaired gear's (shared/gear.ts tierOf: what it looks like, src/tierLook.ts). */
+/** An item's rarity colour: a part's tier, or repaired gear's (shared/gear.ts tierOf: what it looks like, src/held/tierLook.ts). */
 const itemColor = (it: Item) => (isGear(it.kind) && repaired(it) ? hex(RARITY[TIERS[tierOf(it)]].color) : rarityColor(it.kind));
 
 /** An item's gear effects (shared/effects.ts) as chips coloured by tone, held-only ones marked "in hand"; '' if none. */

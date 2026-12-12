@@ -845,8 +845,8 @@ R_AIM = Matrix.Translation(-RF.eye_local(EYE_RELIEF))
 
 def rifle_ready(at, roll, dist=45.0):
     """Rifle at the hip with its bore on the crosshair: the line through the muzzle passes `dist` model units
-    (×0.55 in game, ~25 m) ahead on the view axis, so a shot's beam (src/rifle.ts: from the drawn muzzle to
-    where the crosshair hits) leaves along the barrel. Allows for the game's REST_PITCH (src/viewmodel.ts), which
+    (×0.55 in game, ~25 m) ahead on the view axis, so a shot's beam (src/held/rifle.ts: from the drawn muzzle to
+    where the crosshair hits) leaves along the barrel. Allows for the game's REST_PITCH (src/held/viewmodel.ts), which
     tips the whole viewmodel down about the eye."""
     return gun_ready(RF, at, roll, dist)
 
@@ -984,7 +984,7 @@ P_NAT_SDF = pistol_sdf_nat()
 
 def pistol_ready(at, roll, dist=45.0):
     """Pistol low right with its bore on the crosshair: the line through the muzzle passes `dist` model units
-    ahead on the view axis (allowing for the game's REST_PITCH, src/viewmodel.ts), so the beam leaves along it."""
+    ahead on the view axis (allowing for the game's REST_PITCH, src/held/viewmodel.ts), so the beam leaves along it."""
     rest = 0.05  # -REST_PITCH
     T = V((0, dist * math.cos(rest), dist * math.sin(rest)))
     pw = rifle_world(at, roll=roll)
@@ -1216,7 +1216,7 @@ clip_once('GravitonAim', 7, graviton_aim)  # 8 keys, 0.23 s
 # out to the crosshair, the right fist on the pistol grip and the left palm under the ribbed handguard. Its walk sways
 # slow and deep (a thud down at every step, a rock from side to side), its idle breathes under the weight, and
 # PiercerAim heaves it up to the scope (P_RELIEF behind the eyepiece, like the rifle's; the scope view itself is drawn
-# by src/rifle.ts). Its model (public/models/piercer.glb, tools/models/piercer.py) is drawn by the game on the empty
+# by src/held/rifle.ts). Its model (public/models/piercer.glb, tools/models/piercer.py) is drawn by the game on the empty
 # `PiercerMount`, with the `PiercerMuzzle` / `PiercerEye` markers under it.
 import piercer  # noqa: E402
 PC = piercer.HANDS  # as built (scaled up from the modelled numbers)
@@ -1588,7 +1588,7 @@ clip_once('ScrapThrow', 15, scrap_throw)  # 16 keys, 0.5 s
 # ============================================================================== jammer clips
 # The jammer (src/models/jammer.ts, built in three.js in the pistol's frame) is described here only for its grip:
 # the raked grip under a squat body. Natural frame = the pistol's (three.js x, y, z -> natural -x, z, y).
-# JammerIdle / JammerWalk carry it low right like the pistol; JammerAim (scrubbed by the use button, src/jammer.ts)
+# JammerIdle / JammerWalk carry it low right like the pistol; JammerAim (scrubbed by the use button, src/held/jammer.ts)
 # brings it up in front at chest height in both hands, the left palm under the body, the antenna on the crosshair.
 JG = SimpleNamespace(RAKE=28, GRIP_AXIS=V((0, math.sin(math.radians(28)), math.cos(math.radians(28)))),
                      GRIP_TOP=0.044, GRIP_BOT=-0.050, GRIP_R=0.0165)

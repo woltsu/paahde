@@ -1,24 +1,24 @@
 // Spyglass (a hotbar item, src/water.ts). With it out, hold the use button (left/right mouse, E or Q) to
-// raise it to the eye; once the raise clip (src/viewmodel.ts) has played, the view zooms in behind a round
+// raise it to the eye; once the raise clip (src/held/viewmodel.ts) has played, the view zooms in behind a round
 // lens mask and the mouse wheel sets the zoom, up to what its parts allow (shared/gear.ts spyglassZoom). In third
 // person the view comes in to the eye first, like a scoped gun's (src/camera.ts aimIn).
 // Through the lens, the places worth going to that are in sight (the crashed pods, other players, wrecks, crash sites, shelters,
 // downed jets' engines, the packs the dead left; not behind a dune) get a small mark with their distance, the locator's shapes (src/ui/locator.ts).
 // Letting go lowers it. Client-only: nothing is sent.
 import * as THREE from 'three/webgpu';
-import { crashSpent, crashTaken } from '../shared/crash.ts';
-import { CORPSES } from '../shared/corpse.ts';
-import { crashSitesNear } from '../shared/crashsites.ts';
-import { jetSites } from '../shared/jetcrash.ts';
-import { sheltersNear } from '../shared/shelters.ts';
-import { ARRIVAL } from '../shared/podSpot.ts';
-import { heightAt } from '../shared/terrain.ts';
-import { groundAt } from './ground.ts';
-import { wrecksNear } from '../shared/wrecks.ts';
-import type { FirstPersonCamera } from './camera';
-import { aimHeld } from './input/input';
-import type { LocatorTarget } from './ui/locator';
-import { playerHands } from './water';
+import { crashSpent, crashTaken } from '../../shared/crash.ts';
+import { CORPSES } from '../../shared/corpse.ts';
+import { crashSitesNear } from '../../shared/crashsites.ts';
+import { jetSites } from '../../shared/jetcrash.ts';
+import { sheltersNear } from '../../shared/shelters.ts';
+import { ARRIVAL } from '../../shared/podSpot.ts';
+import { heightAt } from '../../shared/terrain.ts';
+import { groundAt } from '../ground.ts';
+import { wrecksNear } from '../../shared/wrecks.ts';
+import type { FirstPersonCamera } from '../camera';
+import { aimHeld } from '../input/input';
+import type { LocatorTarget } from '../ui/locator';
+import { playerHands } from '../water';
 
 /** Length of the TelescopeRaise clip (s): the view zooms once it's at the eye. */
 const RAISE_S = 0.35;
@@ -120,7 +120,7 @@ export class Telescope {
     this.zoom = Math.min(this.zoom, maxZoom);
     const look = (playerHands.held === 'telescope' && aimHeld() && !!document.pointerLockElement) || this.forceLook;
     this.raised = look ? this.raised + dt : 0;
-    // In third person it waits for the view to come in to the eye (src/rifle.ts sets aimIn from playerHands.looking).
+    // In third person it waits for the view to come in to the eye (src/held/rifle.ts sets aimIn from playerHands.looking).
     const scoped = look && this.raised >= RAISE_S && this.view.boomLength < 0.05;
     playerHands.looking = look;
     if (scoped !== playerHands.scoped) {

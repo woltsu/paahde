@@ -1,7 +1,7 @@
 # Viewmodel hands: how they hold things
 
 Read this before adding a held item or changing a hand pose in `tools/models/hands.py` (it builds
-`public/models/hands.glb`, drawn by `src/viewmodel.ts`). The first-person hands are seen up close, so a pose
+`public/models/hands.glb`, drawn by `src/held/viewmodel.ts`). The first-person hands are seen up close, so a pose
 that is anatomically wrong reads as "cursed" immediately. Don't hand-tune finger angles: place the object in
 the hand correctly and let the fingers close on it.
 
@@ -64,7 +64,7 @@ the hand correctly and let the fingers close on it.
 ## Adding a held item
 
 1. Model it (like `tools/models/telescope.py`), parent it to the `RightHand` bone in hands.py, and toggle
-   `.visible` in `src/viewmodel.ts`.
+   `.visible` in `src/held/viewmodel.ts`.
 2. Write `<item>_in_hand()`: object matrix relative to the hand bone, plus its sdf, with the palm-contact
    push as above.
 3. Solve the grip with `grasp('Right', sdf, wrap=axis_if_cylindrical)`, then build the clips with

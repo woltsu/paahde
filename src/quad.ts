@@ -24,7 +24,7 @@ import { bikeLandSound } from './bikeLandSound.ts';
 import { TyreTrack } from './footprints.ts';
 import { tyreDust } from './tyreDust.ts';
 import { nightLevel } from './world/env.ts';
-import { applyTier } from './tierLook.ts';
+import { applyTier } from './held/tierLook.ts';
 
 // From tools/blender/quadbike.py (its build prints them), in the quad's frame: origin on the ground between the axles,
 // forward is -z. Hips over the seat's middle (top 0.82); ankles at the foot of the toe ramp (heel on the board, sole up

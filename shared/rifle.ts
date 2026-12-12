@@ -10,7 +10,7 @@
 // knee is); the server checks the shot is plausible (the gun in hand, rate, range, ending at what it claims) and deals
 // the gun's damage for everyone (server/world.ts onFire). The blaster's burst (blast, blastDamage) is the server's
 // own: everything damageable round where the beam stopped, its weak points where the server reckons them
-// (server/guardians.ts pointAt). Client: src/rifle.ts (aiming, sway, recoil, the shot), src/world/zaps.ts (beam, sparks).
+// (server/guardians.ts pointAt). Client: src/held/rifle.ts (aiming, sway, recoil, the shot), src/world/zaps.ts (beam, sparks).
 import { CRAWLER, type Kind } from './guardians.ts';
 import type { Pusher } from './knockback.ts';
 

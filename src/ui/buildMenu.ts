@@ -1,4 +1,4 @@
-// The build menu (the right mouse with the wrench in hand, src/placing.ts): every building (shared/crafting.ts BUILDS: not the
+// The build menu (the right mouse with the wrench in hand, src/held/placing.ts): every building (shared/crafting.ts BUILDS: not the
 // workbench, dismantling table or chest any more, the cart has those; the
 // bosses' trophies once they're won, shared/trophies.ts) with what it takes of the base materials and what the bag has. Picking one puts its preview on the crosshair to put
 // up; picking it again puts the wrench back to just a wrench. By the parked cart it offers the cart's next level

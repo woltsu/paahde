@@ -1,4 +1,4 @@
-// The grinder (src/grinder.ts), synthesised: no samples. It is a motor and a disc, and two things happen to the sound.
+// The grinder (src/held/grinder.ts), synthesised: no samples. It is a motor and a disc, and two things happen to the sound.
 //   Spin: hold the use button and the motor spools up from nothing (a hum that rises with the revs, a gear whine over it, the
 //   disc moving air), a second or so to full speed; let go and it coasts down slower than it came up.
 //   Contact: the disc touches something hard and the load pulls the revs down a little and keeps them unsteady (the motor fights the

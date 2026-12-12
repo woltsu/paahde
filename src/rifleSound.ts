@@ -1,4 +1,4 @@
-// Sounds of the laser rifle (src/rifle.ts) and of what it does to the walkers:
+// Sounds of the laser rifle (src/held/rifle.ts) and of what it does to the walkers:
 // - shot: one of three pulses cut from Defunct3's "Pulse laser" (CC0, public/credits.txt; laser-1..3.mp3, mono,
 //   0.40–0.55 s, each levelled to −18.5 LUFS momentary, true peak ≤ −1.5 dBTP), picked at random and a little
 //   off pitch each time; the pistol plays them higher and lighter. Your own is dry and in your head; another
@@ -12,7 +12,7 @@
 // - rifle-charge: the cell whining back up between shots, with a click when it's ready.
 // - beam-impact: where the beam struck: a hiss of sand, a metal ping, or the red glass of a weak point shattering with
 //   an electric fizz.
-// - thrown scrap (src/throw.ts): the swish of the throw, and a dull clank as it strikes a drone.
+// - thrown scrap (src/held/throw.ts): the swish of the throw, and a dull clank as it strikes a drone.
 // - a dying walker: servos winding down with a clunk as each leg gives out, then the crash of the hull on the sand.
 // Every level, pitch and reach is its event's in src/audioConfig.ts. Shots are calibrated in the complete browser mix,
 // including simultaneous players, footsteps, warnings, music and the master limiter (docs/audio.md); the source

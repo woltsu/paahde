@@ -454,7 +454,7 @@ class Walker {
     this.shown = mask;
   }
 
-  /** The whole weak point nearest `at` (a mace's blow on a crawler: src/mace.ts), -1 for none. */
+  /** The whole weak point nearest `at` (a mace's blow on a crawler: src/held/mace.ts), -1 for none. */
   nearestWhole(at: THREE.Vector3): number {
     let best = -1, bd = Infinity;
     this.targets.forEach((t, i) => {

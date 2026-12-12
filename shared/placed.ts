@@ -44,7 +44,7 @@ export type Placed = { id: number; kind: string; x: number; y: number; z: number
   /** A beacon's light (BEACON_COLORS index; its item's ItemData `color`). */
   color?: number };
 
-/** A beacon's light colours, cycled with R in view of one (src/placing.ts): saturated and cold enough to stand out
+/** A beacon's light colours, cycled with R in view of one (src/held/placing.ts): saturated and cold enough to stand out
  *  against the amber day sky and the dark night one (docs/look.md: the world is orange, so none of them is), round the
  *  colour wheel from cyan (the first, a new one's): cyan, blue, violet, magenta, red, yellow, green, white. */
 export const BEACON_COLORS = [0x2ee6ff, 0x4a6dff, 0xa64dff, 0xff45cc, 0xff2d3c, 0xffe94a, 0x3dff6e, 0xf2f6ff];

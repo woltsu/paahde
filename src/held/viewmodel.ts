@@ -9,7 +9,7 @@
 // (the `Canteen` mesh, parented to the right hand bone, is shown only then). Missing clips fall back to the
 // empty-hand ones, a missing Canteen node just means no canteen. Spyglass: TelescopeIdle / TelescopeWalk,
 // and TelescopeRaise (to the eye, played while `playerHands.looking`) on the `Telescope` mesh; once it is
-// at the eye (`scoped`, src/telescope.ts) the hands are hidden behind the lens mask. It is carried
+// at the eye (`scoped`, src/held/telescope.ts) the hands are hidden behind the lens mask. It is carried
 // collapsed: its `TelescopeDraw1/2` child nodes slide out (DRAW_S) while raising and back in when lowered. Walk clips are phase-locked to the camera's
 // step phase so the hands bob in time with the head.
 //
@@ -17,14 +17,14 @@
 // what projects where) but the hands sit inside the player's collision radius, so they don't poke through
 // walls the camera is pressed against.
 //
-// Laser rifle (src/rifle.ts): RifleIdle / RifleWalk with both hands on it, RifleAim (to the eye, played clamped
+// Laser rifle (src/held/rifle.ts): RifleIdle / RifleWalk with both hands on it, RifleAim (to the eye, played clamped
 // while `playerHands.aim` rises; once there the scope view takes over and the hands hide) on the `Rifle` mesh. Firing
 // kicks it back into the shoulder and up on a spring (`playerHands.kick`); its `RifleGlow` material dims as the cell
-// empties and brightens as it recharges (in its tier's lamp colour, src/tierLook.ts, as the avatar shows it). While aiming the mouse-look sway is mostly taken out, so the sights stay on.
+// empties and brightens as it recharges (in its tier's lamp colour, src/held/tierLook.ts, as the avatar shows it). While aiming the mouse-look sway is mostly taken out, so the sights stay on.
 // Laser pistol: the same with PistolIdle / PistolWalk / PistolAim (out at arm's length onto the iron sights; the hands
-// stay in view) on the `Pistol` mesh, one-handed. The jammer (src/jammer.ts): JammerIdle / JammerWalk, and JammerAim
+// stay in view) on the `Pistol` mesh, one-handed. The jammer (src/held/jammer.ts): JammerIdle / JammerWalk, and JammerAim
 // (scrubbed like the guns' aim while jamming: up in front in both hands); its model (src/models/jammer.ts) sits on the
-// `JammerMount` node, its lamp lit by `playerHands.jamLamp`. A receiver (src/receiver.ts) sits on the same mount and
+// `JammerMount` node, its lamp lit by `playerHands.jamLamp`. A receiver (src/held/receiver.ts) sits on the same mount and
 // is held with the jammer's Idle / Walk clips; its needle and lamp follow `playerHands.receiver`. So is the wrench
 // (src/models/wrench.ts), on the same mount. The scrap mace (src/models/mace.ts) sits on its own `MaceMount`, in both
 // fists: MaceIdle / MaceWalk (shouldered up the right of the view), and MaceSwing from `playerHands.swingAt`.
@@ -34,26 +34,26 @@
 // `BlasterMount` / `GravitonMount` nodes; their `BlasterMuzzle` / `GravitonMuzzle` markers are the muzzle(). Without
 // their clips they fall back to the rifle's and the pistol's. The piercer (`held` 'piercer', public/models/piercer.glb on
 // `PiercerMount`): PiercerIdle / PiercerWalk carried low in both hands with a slow, deep sway, and PiercerAim heaved up
-// to its scope (src/rifle.ts draws the scope view, the hands hidden, as the rifle's); the hardest kick of all.
+// to its scope (src/held/rifle.ts draws the scope view, the hands hidden, as the rifle's); the hardest kick of all.
 // Obsolete shovel and detector geometry/clips are stripped at export; legacy files still hide their nodes. Scrap in hand (`held` 'scrap'): ScrapIdle / ScrapWalk on `ScrapChunk`, and ScrapThrow from `playerHands.throwAt`, the piece
 // hidden from the release (THROW_RELEASE) until the hand is back with the next one.
 //
 // Debug (with ?debug, `dbg.viewmodel`): ?hold=canteen|telescope|rifle|… forces what's held, ?anim=Drink loops one clip.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { FirstPersonCamera } from './camera';
-import { comfort } from './input/comfort';
+import type { FirstPersonCamera } from '../camera';
+import { comfort } from '../input/comfort';
 import { materialColor } from 'three/tsl';
-import { handShade, updateHandShade } from './world/materialLighting.ts';
-import { playerHands, type Held } from './water';
-import { jammerModel, LAMP_ON } from './models/jammer';
-import { grinderModel } from './models/grinder';
-import { wrenchModel } from './models/wrench';
-import { maceModel } from './models/mace';
+import { handShade, updateHandShade } from '../world/materialLighting.ts';
+import { playerHands, type Held } from '../water';
+import { jammerModel, LAMP_ON } from '../models/jammer';
+import { grinderModel } from '../models/grinder';
+import { wrenchModel } from '../models/wrench';
+import { maceModel } from '../models/mace';
 import { applyTier } from './tierLook';
-import { gunModel } from './models/outfit';
-import { RECEIVER_LAMP, receiverModel } from './models/receiver';
-import type { BossKind } from '../shared/bosses.ts';
+import { gunModel } from '../models/outfit';
+import { RECEIVER_LAMP, receiverModel } from '../models/receiver';
+import type { BossKind } from '../../shared/bosses.ts';
 
 export type HandsPose = { speed: number; grounded: boolean; sliding?: boolean };
 
@@ -258,7 +258,7 @@ export class ViewModel {
   }
 
   /** A gun's meshes wearing an emissive '<Name>Glow' material, pulsed with the cell's charge. The tier look still applies
-   *  (src/tierLook.ts swaps in its variant, lamps in the tier's colour, as on the avatar): the pulse drives whichever
+   *  (src/held/tierLook.ts swaps in its variant, lamps in the tier's colour, as on the avatar): the pulse drives whichever
    *  material the mesh wears. */
   private findGlow(gun: THREE.Object3D) {
     gun.traverse((o) => {
@@ -294,7 +294,7 @@ export class ViewModel {
     if (this.scrapChunk) this.scrapChunk.visible = this.shown === 'scrap';
   }
 
-  /** The item in hand in its tier (src/tierLook.ts; `playerHands.tier`). */
+  /** The item in hand in its tier (src/held/tierLook.ts; `playerHands.tier`). */
   private showTier() {
     const kind = playerHands.receiver.kind;
     const held: Partial<Record<Held, THREE.Object3D | null | undefined>> = {
@@ -321,7 +321,7 @@ export class ViewModel {
     for (const [k, r] of this.receivers) r.obj.visible = k === kind;
   }
 
-  /** A copy of the scrap piece drawn in the hand, for the throw in flight (src/throw.ts); null until loaded. */
+  /** A copy of the scrap piece drawn in the hand, for the throw in flight (src/held/throw.ts); null until loaded. */
   scrapPiece(): THREE.Object3D | null {
     let src: THREE.Mesh | undefined;
     this.scrapChunk?.traverse((o) => { if (!src && (o as THREE.Mesh).isMesh) src = o as THREE.Mesh; });

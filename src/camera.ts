@@ -92,7 +92,7 @@ export class FirstPersonCamera {
   private slide = 0; // 0..1, eased in while speed-sliding: the view leans back onto the trailing (left) hand
   private slideClock = 0; // seconds, drives the slide's shake
   private fov = comfort.fov;
-  /** Magnification (spyglass, src/telescope.ts); 1 = none. The view eases towards it. */
+  /** Magnification (spyglass, src/held/telescope.ts); 1 = none. The view eases towards it. */
   zoom = 1;
   /** The ground shaking (0..1, the beginning's fall: src/levels/beginning): the view shakes, by the comfort motion setting
    *  (reduced: none; the sound still says it). */

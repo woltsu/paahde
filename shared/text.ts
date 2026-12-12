@@ -205,13 +205,13 @@ const en = {
     empty: 'Empty',
     aimAtFloor: 'Aim at the floor',
     aimAtGround: 'Aim at the ground',
-    /** Putting up a building with the wrench (src/placing.ts): "Build windmill"; the build menu (src/ui/buildMenu.ts). */
+    /** Putting up a building with the wrench (src/held/placing.ts): "Build windmill"; the build menu (src/ui/buildMenu.ts). */
     build: (what: string) => `Build ${lower(what)}`,
     buildMenu: 'Build',
     /** Taking a building down with the wrench: its materials and parts come back. */
     dismantle: (what: string) => `Dismantle ${lower(what)}`,
     /** Stringing a wire with wiring in hand (shared/wires.ts). */
-    /** Looking at a beacon: the next colour of its light (src/placing.ts). */
+    /** Looking at a beacon: the next colour of its light (src/held/placing.ts). */
     colour: 'Colour',
     connect: 'Connect',
     takeDown: 'Take down',

@@ -206,7 +206,7 @@ export class Drones {
         for (; v.smoke >= 1; v.smoke--) zaps.puff(f.x, f.y + 0.2, f.z, 0.7, 1.5);
         if (Math.random() < dt * 3) zaps.burst(f.x, f.y, f.z, 0, -1, 0, 5);
       }
-      // Being jammed by us (src/jammer.ts): it twitches and its light stutters, more as the lock builds.
+      // Being jammed by us (src/held/jammer.ts): it twitches and its light stutters, more as the lock builds.
       const jam = this.jamming?.id === f.id ? this.jamming.level : 0;
       const wob = v.hurt > 0 ? 1 : jam;
       // Hovering: a slow bob and a lean into the way it's going.
@@ -332,7 +332,7 @@ export class Drones {
     for (const [id, v] of this.views) if (!v.down) yield { id, x: v.root.position.x, y: v.root.position.y, z: v.root.position.z };
   }
 
-  /** The drone our jammer is on and how far its lock has built (0..1), or null (src/jammer.ts). */
+  /** The drone our jammer is on and how far its lock has built (0..1), or null (src/held/jammer.ts). */
   jamming: { id: number; level: number } | null = null;
 
   /** A jammed drone settled on the sand at (x, y, z). */

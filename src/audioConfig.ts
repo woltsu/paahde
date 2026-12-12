@@ -141,11 +141,11 @@ export const SYNTHS = {
   'brood-pop': { trim: 0, what: 'a spiderling running down: a servo whine dying and a snap', by: 'src/queenSound.ts' },
   // Gear and the world's warnings
   'storm-pips': { trim: 0, what: "a storm on its way: three short pips like a wrist alarm", by: 'src/storm.ts' },
-  'receiver-tick': { trim: 0, what: "the receiver's tick: a short sine at arg Hz (higher the nearer the signal)", by: 'src/receiver.ts' },
-  'receiver-sweep': { trim: 0, what: 'the signal going out: a rising sweep with a warble', by: 'src/receiver.ts' },
-  'shield-hit': { trim: 0, what: "a blow on the shield: a glassy ring (pitched by arg, the plate's tier) and a low thump", by: 'src/shieldFx.ts' },
-  'shield-break': { trim: 0, what: 'the shield breaking: a crack, the ring and the thump', by: 'src/shieldFx.ts' },
-  'jam-lost': { trim: 0, what: "the jammer's target dropping out: a falling chirp", by: 'src/jammer.ts' },
+  'receiver-tick': { trim: 0, what: "the receiver's tick: a short sine at arg Hz (higher the nearer the signal)", by: 'src/held/receiver.ts' },
+  'receiver-sweep': { trim: 0, what: 'the signal going out: a rising sweep with a warble', by: 'src/held/receiver.ts' },
+  'shield-hit': { trim: 0, what: "a blow on the shield: a glassy ring (pitched by arg, the plate's tier) and a low thump", by: 'src/held/shieldFx.ts' },
+  'shield-break': { trim: 0, what: 'the shield breaking: a crack, the ring and the thump', by: 'src/held/shieldFx.ts' },
+  'jam-lost': { trim: 0, what: "the jammer's target dropping out: a falling chirp", by: 'src/held/jammer.ts' },
   // Interface, voice, body
   'plop': { trim: 0, what: 'an item moved in the inventory: a quick dropping sine, arg of them in a rising run', by: 'src/uiSound.ts' },
   'no-room': { trim: 0, what: 'no room for it: two soft low bonks, the second a fourth down', by: 'src/uiSound.ts' },
@@ -261,7 +261,7 @@ export const EVENTS = {
   'beam.sand': { sounds: ['beam-impact'], gain: 1.2, route: 'placed', ref: 4, hear: 400, arg: 'sand', by: 'src/rifleSound.ts impact' },
   'beam.metal': { sounds: ['beam-impact'], gain: 1.2, route: 'placed', ref: 10, hear: 400, arg: 'metal', by: 'src/rifleSound.ts impact' },
   'beam.glass': { sounds: ['beam-impact'], gain: 1.2, route: 'placed', ref: 10, hear: 400, arg: 'glass', by: 'src/rifleSound.ts impact (a weak point)' },
-  'throw.swish': { sounds: ['swish'], gain: 0.6, route: 'placed', ref: 4, hear: 80, by: 'src/rifleSound.ts swish (src/throw.ts)' },
+  'throw.swish': { sounds: ['swish'], gain: 0.6, route: 'placed', ref: 4, hear: 80, by: 'src/rifleSound.ts swish (src/held/throw.ts)' },
   'throw.clank': { sounds: ['clank'], gain: 1.2, route: 'placed', ref: 12, hear: 400, by: 'src/rifleSound.ts clank' },
   'legFail.heavy': { sounds: ['leg-fail'], gain: 1.8, route: 'placed', ref: 14, hear: 500, by: 'src/rifleSound.ts fail (a guardian)' },
   'legFail.light': { sounds: ['leg-fail'], gain: 1.8 * 0.4, route: 'placed', ref: 3, hear: 60, arg: 'light', by: 'src/rifleSound.ts fail (a crawler)' },
@@ -293,13 +293,13 @@ export const EVENTS = {
   'footstep.concrete': { sounds: ['footsteps-concrete'], gain: 0.45, vary: 0.08, jitter: 0.15, route: 'panned', ref: 2.5, hear: 30, by: 'src/footsteps.ts step (in shelters)' },
   // Gear and warnings, yours only. The storm's pips: at the default volume a burst peaks at −27.5 LUFS momentary.
   'storm.warning': { sounds: ['storm-pips'], gain: 0.5, route: 'direct', by: 'src/storm.ts beep' },
-  'receiver.tick': { sounds: ['receiver-tick'], gain: 0.13, route: 'direct', arg: 1000, by: 'src/receiver.ts tick (arg: Hz)' },
-  'receiver.sweep': { sounds: ['receiver-sweep'], gain: 0.12, route: 'direct', by: 'src/receiver.ts sweep' },
+  'receiver.tick': { sounds: ['receiver-tick'], gain: 0.13, route: 'direct', arg: 1000, by: 'src/held/receiver.ts tick (arg: Hz)' },
+  'receiver.sweep': { sounds: ['receiver-sweep'], gain: 0.12, route: 'direct', by: 'src/held/receiver.ts sweep' },
   // The shield's parts balanced within (−24.7 LUFS together at the wearer, Space-grade); the code passes the level (1 at
   // the wearer, less further off) and the plate's tier.
-  'shield.hit': { sounds: ['shield-hit'], gain: 1, route: 'direct', arg: 2, by: 'src/shieldFx.ts sound' },
-  'shield.break': { sounds: ['shield-break'], gain: 1, route: 'direct', arg: 2, by: 'src/shieldFx.ts sound (it breaks)' },
-  'jammer.lost': { sounds: ['jam-lost'], gain: 0.12, route: 'direct', by: 'src/jammer.ts chirp' },
+  'shield.hit': { sounds: ['shield-hit'], gain: 1, route: 'direct', arg: 2, by: 'src/held/shieldFx.ts sound' },
+  'shield.break': { sounds: ['shield-break'], gain: 1, route: 'direct', arg: 2, by: 'src/held/shieldFx.ts sound (it breaks)' },
+  'jammer.lost': { sounds: ['jam-lost'], gain: 0.12, route: 'direct', by: 'src/held/jammer.ts chirp' },
   // Interface and voice, yours only; levels measured offline (src/uiSound.ts, src/speechSound.ts).
   'ui.plop': { sounds: ['plop'], gain: 0.2, vary: 0.06, route: 'direct', arg: 1, by: 'src/uiSound.ts plop (arg: items moved)' },
   'ui.full': { sounds: ['no-room'], gain: 0.18, route: 'direct', by: 'src/uiSound.ts full' },

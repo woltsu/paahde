@@ -2,17 +2,17 @@
 // the wire hangs from it and follows your aim. Click another connector and it goes up (the server checks it again; a
 // wiring per WIRE_M metres is used up), or a message says why not ("Out of reach": longer than a wire goes; not enough
 // wiring). Clicking a wired pair takes that wire down; right-click, or the first connector again, lets go.
-import { pitchFromQ } from '../shared/dig.ts';
-import { EYE_HEIGHT } from '../shared/dig.ts';
-import { placed } from '../shared/placed.ts';
-import { yawFromQ } from '../shared/sim.ts';
-import { WIRING } from '../shared/items.ts';
-import { connectorTarget, isWiring, socketAt, wireBetween, wireError } from '../shared/wires.ts';
-import { kbd } from './input/bindings';
-import { actionHeld, ui, useHeld } from './input/input';
-import type { Net } from './net/net';
-import type { WireView } from './world/wires';
-import { TEXT } from '../shared/text.ts';
+import { pitchFromQ } from '../../shared/dig.ts';
+import { EYE_HEIGHT } from '../../shared/dig.ts';
+import { placed } from '../../shared/placed.ts';
+import { yawFromQ } from '../../shared/sim.ts';
+import { WIRING } from '../../shared/items.ts';
+import { connectorTarget, isWiring, socketAt, wireBetween, wireError } from '../../shared/wires.ts';
+import { kbd } from '../input/bindings';
+import { actionHeld, ui, useHeld } from '../input/input';
+import type { Net } from '../net/net';
+import type { WireView } from '../world/wires';
+import { TEXT } from '../../shared/text.ts';
 
 /** Where the loose end hangs when no connector is in view (m along the aim). */
 const LOOSE = 3;

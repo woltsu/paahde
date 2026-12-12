@@ -229,7 +229,7 @@ export class BossFx {
   }
 }
 
-/** The one BossFx (src/main.ts makes it), for the rifle (src/rifle.ts). */
+/** The one BossFx (src/main.ts makes it), for the rifle (src/held/rifle.ts). */
 export let bossFx: BossFx | null = null;
 
 function visible(o: THREE.Object3D): boolean {

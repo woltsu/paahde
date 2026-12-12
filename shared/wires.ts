@@ -2,7 +2,7 @@
 // battery station, the power pole, the beacon, the light pole, the well: shared/placed.ts). Only what is wired together shares power: each set of things
 // joined by wires is one grid (grids(), used by server/power.ts).
 //
-// A wire is wiring (shared/items.ts WIRING): hold some in the hotbar, click a connector, click another (src/wiring.ts).
+// A wire is wiring (shared/items.ts WIRING): hold some in the hotbar, click a connector, click another (src/held/wiring.ts).
 // It uses up a wiring for every WIRE_M metres (socket to socket, wireCost), up to MAX_REACH. A power pole is only a
 // connector up high, to carry a line further. Taking a thing down takes its wires down, their wiring back to you;
 // clicking a wired pair again takes that wire down.

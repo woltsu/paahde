@@ -13,7 +13,7 @@
 // They don't turn up by themselves: a receiver calls them (RECEIVERS: gear found broken, repaired with a uranium cell
 // and the boss's own part, shared/gear.ts). Used, it spends the cell, the boss turns up some way off (server/bosses.ts
 // call) and stays until it's killed, across restarts ('called' in the world's settings); the receiver's needle points
-// to it (src/receiver.ts). The worm's receiver takes the part each of the other three leaves (RELICS), so it comes last.
+// to it (src/held/receiver.ts). The worm's receiver takes the part each of the other three leaves (RELICS), so it comes last.
 // The debug menu (F3) brings one to you for a while.
 // Each kind's first death is kept in the world (`beaten`, server/world.ts), gives the world BOSS_LIVES more lives and
 // gives the world its trophy to put up (shared/trophies.ts); with every kind beaten the world is won (src/shell/landing.ts

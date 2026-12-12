@@ -15,7 +15,7 @@ import { parked, vehicles, type Vehicle } from '../../shared/vehicles.ts';
 import { HITCH, loadBikeModel, towBar } from '../bike';
 import { loadQuadModel } from '../quad';
 import type { LocatorTarget } from '../ui/locator';
-import { applyTier } from '../tierLook';
+import { applyTier } from '../held/tierLook';
 import { nightLevel, time } from './env';
 import { addRims, glowColor, RIM_VIEW } from './loot';
 

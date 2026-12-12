@@ -17,7 +17,7 @@
 // setOutfit() says what's in the hand (carried at the right hip, src/models/outfit.ts) and which gear is worn:
 // the backpack (its own mesh in the glb), the wrist computer and the storm detector on the belt, the shield plate on
 // the chest (SHIELD_URL), and which things in the bag are carried on the body (CARRIED: their own meshes too). Each
-// piece shows its tier (src/tierLook.ts; `tiers`: shared/gear.ts gearTiers). A gun in hand
+// piece shows its tier (src/held/tierLook.ts; `tiers`: shared/gear.ts gearTiers). A gun in hand
 // (GUN_HOLD) is carried at the low ready, or raised along the look pitch while `aiming`.
 import * as THREE from 'three/webgpu';
 import { startup } from '../render/graphics.ts';
@@ -31,7 +31,7 @@ import { LEFT_FOOT, LEFT_HAND, limbAt, RIGHT_FOOT, RIGHT_HAND } from './climbCyc
 import { CLIMB_D, RUNG } from '../../shared/towers.ts';
 import type { RidePose } from '../players';
 import { carriedBit, tierIn, type TierSlot, wornBit } from '../../shared/gearBits.ts';
-import { applyTier } from '../tierLook';
+import { applyTier } from '../held/tierLook';
 import { beltModel, disposeModel, DRAW_IN, heldModel, heldMuzzle, wristModel } from './outfit';
 import { MACE_LEFT } from './mace';
 import { LAMP_ON } from './jammer';
@@ -684,7 +684,7 @@ export class ScavengerModel {
     if (this.canteen?.visible) this.holdCanteen(this.canteen, loose);
     if (this.held) this.held.visible = !busy;
     this.aimT += ((pose.aiming && !loose && !pose.digging ? 1 : 0) - this.aimT) * (1 - Math.exp(-dt * 12));
-    // A jammer raised is jamming: its lamp blinks, for everyone to see (src/jammer.ts has the user's own).
+    // A jammer raised is jamming: its lamp blinks, for everyone to see (src/held/jammer.ts has the user's own).
     const lamp = this.held?.userData.lamp as THREE.MeshBasicNodeMaterial | undefined;
     if (lamp) lamp.color.copy(LAMP_ON).multiplyScalar(pose.aiming && !pose.ride ? (performance.now() % 400 < 200 ? 1 : 0.25) : 0);
     // Digging, the clip swings the arms: the tool goes with the hand.

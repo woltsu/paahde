@@ -1,5 +1,5 @@
 // Draws the power lines (shared/wires.ts): a sagging black cable from socket to socket, and while one is being strung
-// (src/wiring.ts) a loose one from the first socket to where you look: the cable's colour while it would go up, red when
+// (src/held/wiring.ts) a loose one from the first socket to where you look: the cable's colour while it would go up, red when
 // it wouldn't reach.
 import * as THREE from 'three/webgpu';
 import { placed } from '../../shared/placed.ts';

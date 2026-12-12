@@ -13,7 +13,7 @@ import { stationTarget } from '../shared/stations.ts';
 import { isTableId } from '../shared/crash.ts';
 import { FirstPersonCamera } from './camera';
 import { addCrosshair } from './ui/crosshair';
-import { ShieldFx } from './shieldFx';
+import { ShieldFx } from './held/shieldFx';
 import { InventoryHud, itemLabel } from './ui/inventory';
 import { stormAt } from '../shared/storm.ts';
 import { addItem, debrisItem, SCRAP } from '../shared/items.ts';
@@ -37,9 +37,9 @@ import { Tug } from './tug';
 import { play } from './sounds';
 import { Post } from './render/post';
 import * as env from './world/env';
-import { Wiring } from './wiring';
+import { Wiring } from './held/wiring';
 import { wires } from '../shared/wires.ts';
-import { Placer } from './placing';
+import { Placer } from './held/placing';
 import { CrashSound } from './crashSound';
 import { listen } from './echo';
 import { tickEchoBus } from './acoustics';
@@ -78,15 +78,15 @@ import { vorticesNear, type Vortex } from '../shared/vortex.ts';
 import { VortexSound } from './vortexSound';
 import { GasFx } from './gas';
 import { Speech } from './speech';
-import { ViewModel } from './viewmodel';
-import { Telescope } from './telescope';
-import { Rifle } from './rifle';
-import { Jammer } from './jammer';
-import { Grinder } from './grinder';
-import { Receiver } from './receiver';
+import { ViewModel } from './held/viewmodel';
+import { Telescope } from './held/telescope';
+import { Rifle } from './held/rifle';
+import { Jammer } from './held/jammer';
+import { Grinder } from './held/grinder';
+import { Receiver } from './held/receiver';
 import { BossBar } from './ui/bossBar';
-import { Thrower } from './throw';
-import { Mace } from './mace';
+import { Thrower } from './held/throw';
+import { Mace } from './held/mace';
 import { zaps } from './world/zaps';
 import { blasts } from './world/blasts';
 import { BenchMenu } from './ui/benchMenu';
@@ -239,7 +239,7 @@ const scrapBench = (at: string) => {
   return true;
 };
 const benchMenu = new BenchMenu(renderer.domElement);
-const buildMenu = new BuildMenu(renderer.domElement); // the wrench's (src/placing.ts)
+const buildMenu = new BuildMenu(renderer.domElement); // the wrench's (src/held/placing.ts)
 // The bosses' trophies (shared/trophies.ts): in the menu once won and while not up; their models are made from the bosses'.
 const trophies = new Trophies((kind, obj) => placedView.provide(kind, obj));
 buildMenu.available = (kind) => {
@@ -799,7 +799,7 @@ renderer.setAnimationLoop((time) => {
   // F: use the work station in view, else tend the plant bed in view (planted beds can't be touched
   // while they grow), else pick up scrap, else (canteen out, at the pump) fill the canteen.
   const station = here ? stationTarget(net.me, quantizeYaw(orbit.yaw), quantizePitch(orbit.pitch)) : null;
-  // Placing from the hotbar, building with the wrench and G to pick placed things up (src/placing.ts); its prompt goes after F's.
+  // Placing from the hotbar, building with the wrench and G to pick placed things up (src/held/placing.ts); its prompt goes after F's.
   const placing = placer.update(survival.slot, net.me, quantizeYaw(orbit.yaw), quantizePitch(orbit.pitch), L.building, (t) => hud.toast(t));
   // A building in view (the windmill, the battery station): F opens it next to the bag, to swap its parts. At a running
   // well's tap with the water bottle out, F fills the bottle instead (src/water.ts).
@@ -905,7 +905,7 @@ renderer.setAnimationLoop((time) => {
   const ladderPrompt = !ladder ? null : !climbing ? TEXT.prompt.climb
     : ladder.decks.some((d) => Math.abs(d - s.y) < DECK_STEP) || s.y <= ladder.bottom + DECK_STEP ? TEXT.prompt.stepOff : TEXT.prompt.letGo;
   const fPrompt = climbing ? ladderPrompt : levelAct?.prompt ?? doorPrompt ?? piecePrompt ?? use ?? buildingPrompt ?? fixturePrompt ?? ladderPrompt ?? rollPrompt ?? ridePrompt ?? cartPrompt ?? tend ?? target ?? debrisPrompt ?? findPrompt ?? sitePrompt ?? packPrompt;
-  // A wiring coil in hand: stringing power lines between connectors (src/wiring.ts).
+  // A wiring coil in hand: stringing power lines between connectors (src/held/wiring.ts).
   const wirePrompt = wiring.update(survival.slot, net.me, quantizeYaw(orbit.yaw), quantizePitch(orbit.pitch), !net.down && !fly.active, (t) => hud.toast(t));
   const extra = [growing, wirePrompt, placing.prompt, foldPrompt].filter(Boolean).join(' ');
   hud.setTarget(fPrompt && extra && typeof fPrompt === 'string' ? `${kbd('interact')}${fPrompt} ${extra}` : (fPrompt ?? (extra || null)));

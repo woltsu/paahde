@@ -1,4 +1,4 @@
-// Explosions, and what the heavy guns do where their beams stop (shared/rifle.ts; src/rifle.ts fires them, for everyone
+// Explosions, and what the heavy guns do where their beams stop (shared/rifle.ts; src/held/rifle.ts fires them, for everyone
 // near). Purely visual; the damage is the server's.
 // - `explode`: one explosion, everything about it tuned by a BlastSpec (`blastSpec(strength)`: the strength is the
 //   fireball's radius in metres, the rest follows it by rough scaling laws; `BLASTS` has the ones the game sets off:
@@ -79,7 +79,7 @@ export function blastSpec(strength: number, o: Partial<BlastSpec> = {}): BlastSp
   };
 }
 
-/** The explosions the game sets off (src/rifle.ts, src/bots/guardians.ts, src/world/colossus.ts, src/world/carrier.ts). */
+/** The explosions the game sets off (src/held/rifle.ts, src/bots/guardians.ts, src/world/colossus.ts, src/world/carrier.ts). */
 export const BLASTS = {
   /** The blaster's burst: hot and quick, yellow-white, little smoke; its ring is the burst's reach. */
   blaster: blastSpec(BLAST_R * 0.75, { tint: new THREE.Color(1, 0.95, 0.85), soot: 0.3, ring: BLAST_R * 1.05, shake: 0.9, debris: 0, scorch: 1.5 }),
@@ -211,7 +211,7 @@ class Blasts {
       glowsHot(m);
     }, true);
     this.root.add(this.molten.sprite);
-    // The blaster's plasma bolt in flight (src/rifle.ts): a white-hot head and an orange trail fading behind it.
+    // The blaster's plasma bolt in flight (src/held/rifle.ts): a white-hot head and an orange trail fading behind it.
     this.plasma = new SpritePool(PLASMA, (m, d) => {
       const r = disc(), k = d.x;
       m.colorNode = vec3(7, 3, 0.7).mul(k).add(vec3(5, 4.5, 3.5).mul(k.mul(k).mul(k)));

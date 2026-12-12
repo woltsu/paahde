@@ -1,6 +1,6 @@
 // The jammer in your hand (shared/jammer.ts). Hold the use button: of the jets and drones in the cone it takes the
 // one nearest the aim (keeping it while it stays in), builds the lock locally as a guess of the server's, and tells
-// the server every JAM_SEND_MS. Nothing on the HUD: the hands point it (JammerAim, src/viewmodel.ts), its lamp blinks
+// the server every JAM_SEND_MS. Nothing on the HUD: the hands point it (JammerAim, src/held/viewmodel.ts), its lamp blinks
 // faster as the lock builds, the target twitches (src/world/jets.ts, drones.ts), and you hear it: a warbling static
 // that climbs as the lock builds, a falling chirp when the target drops out.
 //
@@ -12,18 +12,18 @@
 // K-weighted, gated): searching −38 LUFS; locked on −32 rising to −27 as the band climbs (the gain eases off as it
 // goes, the K-weighting favours the highs); the chirp −26 momentary.
 import * as THREE from 'three/webgpu';
-import { inCone, JAM_BLEED, JAM_CONE, JAM_MS, JAM_SEND_MS, JAMMER } from '../shared/jammer.ts';
-import { EYE_HEIGHT } from '../shared/dig.ts';
-import { audio } from './audio';
-import { defineSynth, play } from './sounds';
-import type { FirstPersonCamera } from './camera';
-import { tools, useHeld } from './input/input';
-import { jamMs, quality } from '../shared/gear.ts';
-import type { Net } from './net/net';
-import * as kills from './ui/kills';
-import { playerHands } from './water';
-import type { Drones } from './world/drones';
-import type { Jets } from './world/jets';
+import { inCone, JAM_BLEED, JAM_CONE, JAM_MS, JAM_SEND_MS, JAMMER } from '../../shared/jammer.ts';
+import { EYE_HEIGHT } from '../../shared/dig.ts';
+import { audio } from '../audio';
+import { defineSynth, play } from '../sounds';
+import type { FirstPersonCamera } from '../camera';
+import { tools, useHeld } from '../input/input';
+import { jamMs, quality } from '../../shared/gear.ts';
+import type { Net } from '../net/net';
+import * as kills from '../ui/kills';
+import { playerHands } from '../water';
+import type { Drones } from '../world/drones';
+import type { Jets } from '../world/jets';
 
 /** How fast the hand comes up to point it (s, full raise). */
 const RAISE_S = 0.25;

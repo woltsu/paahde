@@ -171,7 +171,7 @@ export class BossServer {
     return { hit: true, kill: { kind: b.kind, x: b.x, z: b.z, r: 12, by: by.id }, boss: b };
   }
 
-  /** Where every live boss is, for everyone (the receivers' needles, src/receiver.ts). */
+  /** Where every live boss is, for everyone (the receivers' needles, src/held/receiver.ts). */
   whereMsg(): ServerMsg {
     return { t: 'called', b: this.bosses.filter((o) => o.deadAt < 0).map((o) => ({ k: o.kind, x: Math.round(o.x), z: Math.round(o.z) })) };
   }

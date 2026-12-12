@@ -1,4 +1,4 @@
-// The wrench (the build tool, src/placing.ts) as a model, from boxes: a combination spanner, ~23 cm, a flat handle with
+// The wrench (the build tool, src/held/placing.ts) as a model, from boxes: a combination spanner, ~23 cm, a flat handle with
 // an open jaw at one end and a ring at the other. Built in the laser pistol's frame like the jammer (src/models/jammer.ts),
 // held on the same mount with the pistol's clips: the right fist closes round the handle at the origin, the handle
 // standing up through it (+Y) with the jaw above the fist, open upwards, and the ring below. Forward is +Z.

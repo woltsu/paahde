@@ -1,4 +1,4 @@
-// Each gun's own crosshair (src/rifle.ts draws it while a gun is in hand, in place of the dot of src/ui/crosshair.ts):
+// Each gun's own crosshair (src/held/rifle.ts draws it while a gun is in hand, in place of the dot of src/ui/crosshair.ts):
 // its shape is the gun's character, it opens with the hip-fire cone, its cell's recharge fills it back in, and a hit
 // flashes it white. No numbers, no bars: the one HUD element a gun gets carries all of it.
 // - pistol: small open brackets either side, a pip and a front-post tick below; the brackets redraw as it recharges.

@@ -162,7 +162,7 @@ indoors follows `GuardianFx.wardenCombat`. `wardensAt` (src/bots/frames.ts)
 interpolates it `BOT_DELAY_MS` behind; `Wardens` (src/world/warden.ts) drives a `Warden` per one (`auto` off: its
 coils charge on `charging`, it fires on 'shot' through `fire()`, aims where it's told), breaks its weak points as
 `broken` says (`setBroken`: blasts for new ones, none for one we came upon already broken), slumps when `dead`. The
-rifle tests shots against `Wardens.raycast` (src/rifle.ts, 'fire' with `w`/`wi`). `GuardianFx.updateWardens`
+rifle tests shots against `Wardens.raycast` (src/held/rifle.ts, 'fire' with `w`/`wi`). `GuardianFx.updateWardens`
 (src/bots/guardians.ts) does the rest: aggro ('warden' speech), combat, kills, the cannon's charge whine, its shots'
 muzzle, the head's and back's blasts (`BLASTS.wardenHead`, `wardenBack`), the stump's sparks, footfalls.
 

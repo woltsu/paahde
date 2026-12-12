@@ -2,17 +2,17 @@
 // its field round the wearer in a flash and a glassy ring; on its last blow (not `held`) the cracked hull plate sheds
 // shards with a crack too. Then the field
 // hangs on faintly, flickering out, for as long as it still keeps them safe (`ms`). Coloured like the emitter's lens
-// by the plate's tier (src/tierLook.ts). Whoever it saved also gets a jolt and a flash over the screen.
+// by the plate's tier (src/held/tierLook.ts). Whoever it saved also gets a jolt and a flash over the screen.
 import * as THREE from 'three/webgpu';
 import { abs, dot, float, normalView, positionLocal, positionViewDirection, pow, sin, uniform, vec3 } from 'three/tsl';
-import type { ServerMsg } from '../shared/protocol.ts';
-import { groundAt } from './ground.ts';
-import { defineSynth, play } from './sounds';
+import type { ServerMsg } from '../../shared/protocol.ts';
+import { groundAt } from '../ground.ts';
+import { defineSynth, play } from '../sounds';
 
 type Msg = Extract<ServerMsg, { t: 'shieldBreak' }>;
 type At = (id: number) => { x: number; y: number; z: number } | null;
 
-/** The field's colour by tier: the lens's (src/tierLook.ts LAMP; Basic: the lens as made). */
+/** The field's colour by tier: the lens's (src/held/tierLook.ts LAMP; Basic: the lens as made). */
 const COLORS = [0xd08840, 0xffb04a, 0xff9a3c, 0x3ff0ff];
 /** The field: radius (m) round the body's middle (this high above the feet), the flash (s), its fade at the end (s). */
 const R = 1.05;

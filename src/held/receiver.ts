@@ -1,19 +1,19 @@
 // The receiver in your hand (shared/bosses.ts RECEIVERS). Repaired, the use button sends its signal: the server spends
 // the cell and calls the boss, some way off (server/world.ts onCall), with a rising sweep. Repaired or not, while its
-// boss is about the needle on top points to it (src/models/receiver.ts, turned by src/viewmodel.ts), less steadily
+// boss is about the needle on top points to it (src/models/receiver.ts, turned by src/held/viewmodel.ts), less steadily
 // the worse its parts (shared/gear.ts receiverWobble), and it ticks, faster and higher the more nearly you face it;
 // the lamp blinks with the ticks. Nothing on the HUD.
 //
 // Sound through the shared output (src/audio.ts), head-locked:
 // short sine ticks; the sweep −26 LUFS momentary like the jammer's chirp.
-import { receiverBoss } from '../shared/bosses.ts';
-import { quality, receiverWobble, repaired } from '../shared/gear.ts';
-import type { Item } from '../shared/items.ts';
-import { defineSynth, play } from './sounds';
-import type { FirstPersonCamera } from './camera';
-import { useHeld } from './input/input';
-import type { Net } from './net/net';
-import { playerHands } from './water';
+import { receiverBoss } from '../../shared/bosses.ts';
+import { quality, receiverWobble, repaired } from '../../shared/gear.ts';
+import type { Item } from '../../shared/items.ts';
+import { defineSynth, play } from '../sounds';
+import type { FirstPersonCamera } from '../camera';
+import { useHeld } from '../input/input';
+import type { Net } from '../net/net';
+import { playerHands } from '../water';
 
 /** Tick interval (s) facing away and straight at it; pitch (Hz) the same; length (s), level. */
 const SLOW = 1.3;

@@ -125,7 +125,7 @@ export class Scrap {
   }
 
   /** A lone mesh of scrap kind `kind` (SCRAP_KINDS index), centred on its middle, for junk in flight
-   *  (src/throw.ts); null until the model has loaded. */
+   *  (src/held/throw.ts); null until the model has loaded. */
   mesh(kind: number): THREE.Mesh | null {
     const k = this.kinds[kind];
     if (!k) return null;

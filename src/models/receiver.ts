@@ -1,9 +1,9 @@
 // A receiver (shared/bosses.ts RECEIVERS) as a model, from boxes and cylinders, matching the one lying on the sand
 // (tools/blender/finds.py): the jammer's raked grip (src/models/jammer.ts) under a squat body in its boss's colour, a
-// round dial on top leaning back to the holder with a needle that points to the boss (src/receiver.ts turns it), a
+// round dial on top leaning back to the holder with a needle that points to the boss (src/held/receiver.ts turns it), a
 // stub antenna on the nose, the cell's slot in the flank and a lamp at the back. Built
 // in the laser pistol's frame like the jammer (origin at the grip, forward +Z, up +Y), so the hands hold it with the
-// jammer's clips (src/viewmodel.ts).
+// jammer's clips (src/held/viewmodel.ts).
 import * as THREE from 'three/webgpu';
 import type { BossKind } from '../../shared/bosses.ts';
 
@@ -20,7 +20,7 @@ const TICK = new THREE.MeshStandardNodeMaterial({ color: 0xe8e2d4, roughness: 0.
 const BRASS = new THREE.MeshStandardNodeMaterial({ color: 0xc9a24a, roughness: 0.3, metalness: 1 });
 const NEEDLE = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(1.0, 0.6, 0.25).multiplyScalar(1.4) });
 const bodies = new Map<BossKind, [THREE.Material, THREE.Material]>();
-/** The lamp's lit colour (HDR, before bloom); src/receiver.ts scales it. */
+/** The lamp's lit colour (HDR, before bloom); src/held/receiver.ts scales it. */
 export const RECEIVER_LAMP = new THREE.Color(0.35, 1.0, 0.3).multiplyScalar(4);
 
 /** One receiver of `kind`; `needle` turns about Y (0: straight ahead, + to the left), `lamp` is this copy's own. */

@@ -329,7 +329,7 @@ export class Jets {
   onCrash: (x: number, y: number, z: number, dx: number, dy: number, dz: number) => void = () => {};
   /** A piece of the broken plane hit the sand hard at (x, y, z), `size` m across (sand thrown up and a thud, src/bots/guardians.ts). */
   onSplash: (x: number, y: number, z: number, size: number) => void = () => {};
-  /** The jet our jammer is on and how far its lock has built (0..1), or null (src/jammer.ts). */
+  /** The jet our jammer is on and how far its lock has built (0..1), or null (src/held/jammer.ts). */
   jamming: { id: number; level: number } | null = null;
 
   /** The jets still flying, where they're drawn (the jammer's targets). */
@@ -361,7 +361,7 @@ export class Jets {
       o.position.set(p.x, p.y, p.z);
       // Nose up is -X here (it faces +Z). Bank is + turning towards +yaw (to the left, facing +Z): the left wing (+X)
       // goes down.
-      // Being jammed by us (src/jammer.ts): it twitches, more as the lock builds.
+      // Being jammed by us (src/held/jammer.ts): it twitches, more as the lock builds.
       const jam = this.jamming?.id === j.id && p.state === 0 ? this.jamming.level : 0;
       const tw = performance.now() / 1000;
       o.rotation.set(-p.pitch + jam * 0.05 * Math.sin(tw * 9.1), p.yaw, -p.bank + jam * 0.12 * Math.sin(tw * 6.3 + 1));

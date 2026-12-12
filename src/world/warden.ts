@@ -915,7 +915,7 @@ export class Wardens {
     return v.view.muzzle(out);
   }
 
-  /** The nearest live warden a shot from `o` along unit `d` meets within `max` m (src/rifle.ts). */
+  /** The nearest live warden a shot from `o` along unit `d` meets within `max` m (src/held/rifle.ts). */
   raycast(o: THREE.Vector3, d: THREE.Vector3, max: number): { warden: number; index: number; dist: number; normal: THREE.Vector3 } | null {
     let best: { warden: number; index: number; dist: number; normal: THREE.Vector3 } | null = null;
     for (const [id, v] of this.views) {

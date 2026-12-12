@@ -244,7 +244,7 @@ export class Net {
   /** Recent 'bosses' messages (shared/bosses.ts), oldest first, and the one-offs not yet handled (src/bots/bosses.ts). */
   bosses: Extract<ServerMsg, { t: 'bosses' }>[] = [];
   bossFx: Extract<ServerMsg, { t: 'bossFx' }>[] = [];
-  /** Where every live boss is, wherever we are (the receivers' needles, src/receiver.ts). */
+  /** Where every live boss is, wherever we are (the receivers' needles, src/held/receiver.ts). */
   called: Extract<ServerMsg, { t: 'called' }>['b'] = [];
   /** The guardians' planted feet in the latest 'bots', as posts we can't walk through (shared/sim.ts collideLegs). */
   private legPosts: number[] = [];
@@ -261,11 +261,11 @@ export class Net {
   onJoined?: (msg: Extract<ServerMsg, { t: 'joined' }>) => void;
   /** The world's latest deaths, oldest first, as we join (src/ui/chat.ts). */
   onObituaries?: (list: Obituary[]) => void;
-  /** Someone's shield plate took a killing blow (src/shieldFx.ts). */
+  /** Someone's shield plate took a killing blow (src/held/shieldFx.ts). */
   onShieldBreak?: (msg: Extract<ServerMsg, { t: 'shieldBreak' }>) => void;
-  /** Another player's laser rifle shot (src/rifle.ts draws it). */
+  /** Another player's laser rifle shot (src/held/rifle.ts draws it). */
   onZap?: (msg: Extract<ServerMsg, { t: 'zap' }>) => void;
-  /** Thrown scrap flying, bouncing off a drone or landed (src/throw.ts). */
+  /** Thrown scrap flying, bouncing off a drone or landed (src/held/throw.ts). */
   onToss?: (msg: Extract<ServerMsg, { t: 'toss' | 'tossEnd' }>) => void;
   onSwing?: (msg: Extract<ServerMsg, { t: 'swing' }>) => void;
   /** A bed we tended was planted or harvested. */

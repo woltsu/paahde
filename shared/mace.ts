@@ -1,5 +1,5 @@
 // The scrap mace: a two-handed club of scrap ~1.75 m long, made by hand (shared/tables.ts HAND_TABLE), for when there's
-// no gun. Swung with the use button (src/mace.ts) in a wide stroke from the right shoulder across to the left (the hands'
+// no gun. Swung with the use button (src/held/mace.ts) in a wide stroke from the right shoulder across to the left (the hands'
 // MaceSwing, tools/models/hands.py): the blow lands MACE_STRIKE_MS after the press, on whatever is in front of the eye
 // within MACE_REACH, anywhere across the stroke. A crawler (shared/guardians.ts) it lands on loses one of its two flank lenses (shared/rifle.ts weakPoints),
 // so two blows kill one; on a guardian it only clangs off a leg and angers it. The server checks the mace is in hand,

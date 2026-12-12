@@ -16,7 +16,7 @@ import { tyreDust } from './tyreDust.ts';
 import { bikeLandSound } from './bikeLandSound.ts';
 import type { RidePose } from './players.ts';
 import { nightLevel, SHADOW_ONLY_LAYER } from './world/env.ts';
-import { applyTier } from './tierLook.ts';
+import { applyTier } from './held/tierLook.ts';
 import { PooledSpotLight } from './world/pooledLight.ts';
 
 // Rider contact points, in the bike's frame (origin on the ground between the tyres, forward is -z), from
@@ -125,7 +125,7 @@ export class Bike {
   private headlight?: (typeof headlights)[number];
   private lens: THREE.MeshStandardMaterial[] = [];
   private model?: THREE.Object3D;
-  /** How good the bike's parts are (src/tierLook.ts). */
+  /** How good the bike's parts are (src/held/tierLook.ts). */
   private tier = 1;
   private glow = 0; // 0..1, the headlight ramping on and off
   private readonly pose: RidePose = {

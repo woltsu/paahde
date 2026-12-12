@@ -4,7 +4,7 @@
 // (src/models/jammer.ts) but with its origin on the housing's axis where the right fist closes round it: forward +Z, up +Y.
 // The hands (tools/models/hands.py "grinder clips", node `GrinderMount`) hold it the way the numbers there say: the right
 // fist round the housing (z -0.07..0.15, r 0.03), the left round the handle (from (0, 0.028, 0.21) along (0.25, 0.968, 0), r 0.013).
-// `disc` spins about its X axis while it grinds (src/grinder.ts).
+// `disc` spins about its X axis while it grinds (src/held/grinder.ts).
 import * as THREE from 'three/webgpu';
 
 const BODY = new THREE.MeshStandardNodeMaterial({ color: 0x35558f, roughness: 0.65, metalness: 0.3 });

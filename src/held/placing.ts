@@ -10,20 +10,20 @@
 // cart the menu also offers its next level (shared/cart.ts), raised as soon as it's picked.
 //
 // Looking at a beacon with nothing to put down, R gives its light the next colour (shared/placed.ts BEACON_COLORS).
-import { BUILDS, isBuildable, pickIngredients, WRENCH } from '../shared/crafting.ts';
-import { BEACON, BEACON_COLORS, isPlaceable, placeAim, placed, placedTarget, placedY, placeError, placeFloor, turnsOf, type Placed } from '../shared/placed.ts';
-import { EYE_HEIGHT, pitchFromQ } from '../shared/dig.ts';
-import { heightAt } from '../shared/terrain.ts';
-import { CART_MAX_LEVEL, isCart } from '../shared/cart.ts';
-import { inReach, parked, vehicles } from '../shared/vehicles.ts';
-import { yawFromQ } from '../shared/sim.ts';
-import { isBound, kbd } from './input/bindings';
-import { actionHeld, ui, useHeld } from './input/input';
-import type { BuildMenu } from './ui/buildMenu';
-import { itemLabel } from './ui/inventory';
-import type { Net } from './net/net';
-import type { PlacedView } from './world/placed';
-import { TEXT } from '../shared/text.ts';
+import { BUILDS, isBuildable, pickIngredients, WRENCH } from '../../shared/crafting.ts';
+import { BEACON, BEACON_COLORS, isPlaceable, placeAim, placed, placedTarget, placedY, placeError, placeFloor, turnsOf, type Placed } from '../../shared/placed.ts';
+import { EYE_HEIGHT, pitchFromQ } from '../../shared/dig.ts';
+import { heightAt } from '../../shared/terrain.ts';
+import { CART_MAX_LEVEL, isCart } from '../../shared/cart.ts';
+import { inReach, parked, vehicles } from '../../shared/vehicles.ts';
+import { yawFromQ } from '../../shared/sim.ts';
+import { isBound, kbd } from '../input/bindings';
+import { actionHeld, ui, useHeld } from '../input/input';
+import type { BuildMenu } from '../ui/buildMenu';
+import { itemLabel } from '../ui/inventory';
+import type { Net } from '../net/net';
+import type { PlacedView } from '../world/placed';
+import { TEXT } from '../../shared/text.ts';
 
 export class Placer {
   private net: Net;

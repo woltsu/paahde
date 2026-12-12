@@ -1,5 +1,5 @@
 // Throwing scrap: scrap (shared/items.ts SCRAP) taken out from the hotbar is thrown with the use
-// button (src/throw.ts), so someone with no gun and a bag of junk can still knock a drone out of the sky. The server
+// button (src/held/throw.ts), so someone with no gun and a bag of junk can still knock a drone out of the sky. The server
 // takes the item out of the bag and flies it (server/throws.ts) on a plain ballistic arc; passing within THROW_HIT of
 // a flying drone it counts as a rifle hit (shared/rifle.ts DRONE_HP) and bounces off; on the sand it lies where it
 // landed as dropped loot (shared/loot.ts), to be picked up again.

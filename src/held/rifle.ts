@@ -1,5 +1,5 @@
 // The laser rifle in your hands (shared/rifle.ts): aiming, the shot, and the feel of it. The laser pistol works the same
-// way with its own feel (FEEL): no scope, aimed it comes up at arm's length onto the iron sights (src/viewmodel.ts
+// way with its own feel (FEEL): no scope, aimed it comes up at arm's length onto the iron sights (src/held/viewmodel.ts
 // PistolAim) with a slight zoom; it sways more (one hand), spreads more from the hip and kicks harder, but recharges
 // faster; and it reaches only PISTOL_RANGE. The blaster is heavy: no scope, slow to raise onto its sights, it swims more
 // than the rifle, kicks and jolts hard, shakes the view and the pad, and its cell takes long to whine back up; its
@@ -9,10 +9,10 @@
 // and settles slowly; it kicks hardest of all, and its slug leaves a lingering blue-white trail and punches through a
 // walker's plate in a spray of molten metal (src/world/zaps.ts, src/world/blasts.ts); its capacitors whine up through
 // the long reload (src/gunSound.ts).
-// Where the drawn gun's muzzle is comes from src/viewmodel.ts `muzzle` (main.ts); a gun it doesn't know yet shoots
+// Where the drawn gun's muzzle is comes from src/held/viewmodel.ts `muzzle` (main.ts); a gun it doesn't know yet shoots
 // from a little ahead of the eye.
 //
-// - Aim: right mouse or X raises it to the eye (src/viewmodel.ts plays RifleAim); once it is there the view goes
+// - Aim: right mouse or X raises it to the eye (src/held/viewmodel.ts plays RifleAim); once it is there the view goes
 //   through the scope: a round eyepiece with a duplex reticle and a lit red dot, ZOOM× (the mouse wheel sets it). Let
 //   go and it comes down.
 // - The aim is never quite still. Through the scope the view drifts with your breathing (a slow rise and fall) and a
@@ -28,32 +28,32 @@
 //   (src/world/guardians.ts raycast). The beam and sparks show at once (src/world/zaps.ts), a weak point hit shatters
 //   at once, and the server is told (Net.fire), checks it, and shows everyone near the beam ('zap').
 import * as THREE from 'three/webgpu';
-import type { FirstPersonCamera } from './camera';
-import { aimDown, breathHeld, tools, useHeld } from './input/input';
-import { playerHands } from './water';
-import type { Net } from './net/net';
-import type { ServerMsg } from '../shared/protocol.ts';
-import type { Guardians } from './world/guardians';
-import type { Drones } from './world/drones';
-import type { Jets } from './world/jets';
-import type { Harvesters } from './world/harvesters';
-import type { Runners } from './world/runner';
-import type { Wardens } from './world/warden';
-import type { Brood } from './world/brood';
-import { bossFx } from './bots/bosses';
-import { MINION } from '../shared/bosses.ts';
-import { zaps } from './world/zaps';
-import * as kills from './ui/kills';
-import { rifleSound } from './rifleSound';
-import { rumble } from './input/gamepad';
-import { tyreDust } from './tyreDust';
-import { BLASTER, GRAVITON, GUNS, PIERCER, PISTOL, PLASMA_SPEED, plasmaAt, RIFLE } from '../shared/rifle.ts';
-import { gunCooldown, quality } from '../shared/gear.ts';
-import { heightAt, normalAt, shotGround } from '../shared/terrain.ts';
-import { groundAt, onFlat, solidAt } from './ground.ts';
-import { blasts } from './world/blasts';
-import { gunSound } from './gunSound';
-import { Reticle } from './ui/reticle';
+import type { FirstPersonCamera } from '../camera';
+import { aimDown, breathHeld, tools, useHeld } from '../input/input';
+import { playerHands } from '../water';
+import type { Net } from '../net/net';
+import type { ServerMsg } from '../../shared/protocol.ts';
+import type { Guardians } from '../world/guardians';
+import type { Drones } from '../world/drones';
+import type { Jets } from '../world/jets';
+import type { Harvesters } from '../world/harvesters';
+import type { Runners } from '../world/runner';
+import type { Wardens } from '../world/warden';
+import type { Brood } from '../world/brood';
+import { bossFx } from '../bots/bosses';
+import { MINION } from '../../shared/bosses.ts';
+import { zaps } from '../world/zaps';
+import * as kills from '../ui/kills';
+import { rifleSound } from '../rifleSound';
+import { rumble } from '../input/gamepad';
+import { tyreDust } from '../tyreDust';
+import { BLASTER, GRAVITON, GUNS, PIERCER, PISTOL, PLASMA_SPEED, plasmaAt, RIFLE } from '../../shared/rifle.ts';
+import { gunCooldown, quality } from '../../shared/gear.ts';
+import { heightAt, normalAt, shotGround } from '../../shared/terrain.ts';
+import { groundAt, onFlat, solidAt } from '../ground.ts';
+import { blasts } from '../world/blasts';
+import { gunSound } from '../gunSound';
+import { Reticle } from '../ui/reticle';
 
 /** In a level with flat floors (src/ground.ts): how far along the shot a floor or a wall (the level's solids) is, or
  *  `range`. Every 0.25 m from `from` m on (as shared/terrain.ts shotGround: 0 for a bolt's later stretches), and at
@@ -65,8 +65,8 @@ function floorShot(o: { x: number; y: number; z: number }, d: { x: number; y: nu
     if (t >= range) return range;
   }
 }
-import { shelterSolid } from '../shared/shelters.ts';
-import { SPRINT_SPEED, WALK_SPEED } from '../shared/sim.ts';
+import { shelterSolid } from '../../shared/shelters.ts';
+import { SPRINT_SPEED, WALK_SPEED } from '../../shared/sim.ts';
 
 /** Raising to the eye takes ADS_S; the scope view comes in at the end of it. */
 const ADS_S = 0.26;
@@ -161,7 +161,7 @@ export class Rifle {
   private drones: Drones;
   private jets: Jets;
   private harvesters: Harvesters;
-  /** Where the drawn muzzle is (src/viewmodel.ts), or null. */
+  /** Where the drawn muzzle is (src/held/viewmodel.ts), or null. */
   private muzzle: (out: THREE.Vector3) => THREE.Vector3 | null;
   private el = document.createElement('div');
   private svg: SVGSVGElement;
@@ -321,9 +321,9 @@ export class Rifle {
     const feel = FEEL[this.gun];
     const holding = isGun(playerHands.held) && can;
     const aiming = holding && ((aimDown() && !!document.pointerLockElement) || this.forceAim);
-    // The jammer (src/jammer.ts) raises the hand itself.
+    // The jammer (src/held/jammer.ts) raises the hand itself.
     if (playerHands.held !== 'jammer' && playerHands.held !== 'grinder') playerHands.aim = Math.max(0, Math.min(1, playerHands.aim + (aiming ? dt : -dt * 1.4) / feel.raise));
-    // In third person aiming a scoped gun (or raising the telescope, src/telescope.ts) comes in to the eye (src/camera.ts).
+    // In third person aiming a scoped gun (or raising the telescope, src/held/telescope.ts) comes in to the eye (src/camera.ts).
     this.view.aimIn = (aiming && feel.scope) || playerHands.looking;
     const scoped = aiming && playerHands.aim >= 1 && feel.scope && this.view.boomLength < 0.05;
     if (scoped !== this.scoped) {

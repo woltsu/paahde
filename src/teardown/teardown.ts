@@ -682,7 +682,7 @@ export class TeardownView {
 
   private startStep(s: Step) {
     if (s.kind === 'grind') {
-      // nothing to start: the grinder (src/grinder.ts) cuts wherever it touches the seam
+      // nothing to start: the grinder (src/held/grinder.ts) cuts wherever it touches the seam
       if (playerHands.held !== 'grinder') this.ui.message(TEXT.teardown.needGrinder, true);
       return;
     }
@@ -1169,7 +1169,7 @@ export class TeardownView {
     }
   }
 
-  /** Where the grinder touches (src/grinder.ts) cuts the seams there that can be cut now, anywhere along them and in any order;
+  /** Where the grinder touches (src/held/grinder.ts) cuts the seams there that can be cut now, anywhere along them and in any order;
    *  a seam is open once nearly all of it has been touched. */
   private grind() {
     const at = playerHands.grindAt;

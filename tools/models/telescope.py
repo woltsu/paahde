@@ -14,7 +14,7 @@
 #
 # The two draw tubes are child nodes `TelescopeDraw1` (wide tube + its collar) and `TelescopeDraw2` (thin
 # tube + eyepiece), modelled drawn out at position 0; moved COLLAPSED[i] along glTF +Z they nest inside the
-# barrel (~0.2 m long). The game slides them (src/viewmodel.ts).
+# barrel (~0.2 m long). The game slides them (src/held/viewmodel.ts).
 import math
 import os
 import sys

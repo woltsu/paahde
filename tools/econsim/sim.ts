@@ -948,7 +948,7 @@ export class Sim {
   /** Craft recipe `id` from the chest, leaving what's `reserved` (by need key) for earlier goals. */
   private craft(id: string, reserved = new Map<string, number>()): boolean {
     const r = RECIPES[id] ?? HAND[id] ?? BUILDS[id];
-    // A building goes up with the wrench (src/placing.ts); the workbench's recipes need one standing.
+    // A building goes up with the wrench (src/held/placing.ts); the workbench's recipes need one standing.
     if (BUILDS[id] && !this.gearOf(WRENCH).length) return false;
     // (The cart's levels go up one at a time.)
     if (id === CART_WORKSHOP && !this.gearOf(CART_SHADE).length) return false;

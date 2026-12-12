@@ -257,7 +257,7 @@ Everything built is shared, and anyone can take a building down.
   their owners or moved out onto the sand, players and vehicles in it to the spawn)
 - Buildings — the windmill, the battery station, the power pole, the beacon, the light pole and the well, anywhere on
   the sand: put up with the wrench (made by hand; right mouse with it in
-  hand opens the build menu, `src/ui/buildMenu.ts`, placing in `src/placing.ts`)
+  hand opens the build menu, `src/ui/buildMenu.ts`, placing in `src/held/placing.ts`)
   from base materials only (scrap, cloth, wiring: `shared/tables.ts` BUILD_TABLE, `shared/crafting.ts` BUILDS), used up
   as it goes up and all given back when it's dismantled (G with the wrench); never carried as items. The workbench, the
   dismantling bench and the chest are no longer built (the cart's workshop and box replaced them, docs/cart.md); ones
@@ -341,7 +341,7 @@ Everything built is shared, and anyone can take a building down.
   marker: built with the wrench like the others (scrap, wiring), `MAX_BEACONS` of their own; one battery slot. Powered like a load on the grid (shared/power.ts `BEACON_W`, `draw`;
   server/power.ts): wired, it runs on the windmills, then on every battery on its grid (and the grid charges its battery);
   alone, its own battery runs flat (a Scrap one ~2 real hours). Dark without power (`PowerState.lit`). R in view of one
-  cycles its colour (`BEACON_COLORS`, 8; src/placing.ts, `beaconColor` message), kept in its item's ItemData `color`.
+  cycles its colour (`BEACON_COLORS`, 8; src/held/placing.ts, `beaconColor` message), kept in its item's ItemData `color`.
   Model made in code and every beam in one instanced draw (a camera-facing quad per beam that widens with distance):
   `src/world/beacons.ts`
 - Light poles (`light_pole`, shared/placed.ts `LIGHT_POLE`) — a 5.6 m mast with a floodlight on an arm that lights the
@@ -379,7 +379,7 @@ Everything built is shared, and anyone can take a building down.
   cells' lamps the charge
 - `shared/wires.ts` — power lines: connectors (`CONNECTORS`, a socket ~3.2 m up on each electric thing; the power
   pole, scrap, is one up at 4.5 m), a wire per wiring coil (used up; its tier is its reach, `COIL_REACH`), `grids()`;
-  strung with a coil in hand, click a connector then another, right-click cancels (`src/wiring.ts`); `server/wires.ts`
+  strung with a coil in hand, click a connector then another, right-click cancels (`src/held/wiring.ts`); `server/wires.ts`
   (`wires` table), drawn by `src/world/wires.ts`
 
 ## Loot, items and gear
@@ -408,8 +408,8 @@ Everything built is shared, and anyone can take a building down.
   `shared/moves.ts` the move and repair rules for client and server (tryMove, fitPart, unfitPart, boxShape);
   `shared/gearBits.ts` what others see worn and carried (wornGear, carriedGear, gearTiers); `shared/loot.ts` + `server/loot.ts` — finds and caches in the world, drawn
   by `src/world/loot.ts`. Every model of gear shows its tier (quality rounded down: rust → as made → polished brass →
-  pale with a cyan sheen), `src/tierLook.ts` `applyTier`; others see it via `PlayerSnap.tiers` (`gearTiers`). The
-  shield plate (Armor slot) takes one killing blow, then breaks (`shielded` in server/world.ts, `src/shieldFx.ts`)
+  pale with a cyan sheen), `src/held/tierLook.ts` `applyTier`; others see it via `PlayerSnap.tiers` (`gearTiers`). The
+  shield plate (Armor slot) takes one killing blow, then breaks (`shielded` in server/world.ts, `src/held/shieldFx.ts`)
 
 ## Crash sites and machines
 
@@ -480,7 +480,7 @@ Everything built is shared, and anyone can take a building down.
 
 - `shared/bosses.ts` — bosses (one-of-a-kind giants with health, weak points to shoot that regrow, HUD bar
   `src/ui/bossBar.ts`): called with receivers (gear: uranium cell + an enemy's part, `RECEIVERS`/`RELICS`; `onCall` in
-  server/world.ts, needle `src/receiver.ts`) or F3; every kind beaten wins the world (`beaten` in server/world.ts,
+  server/world.ts, needle `src/held/receiver.ts`) or F3; every kind beaten wins the world (`beaten` in server/world.ts,
   trophies `src/world/trophies.ts`). `server/bosses.ts` spawns and ticks one brain per kind, `src/bots/bosses.ts`
   interpolates them and handles the weak points; spoils in `shared/tables.ts` BOSS_SPOILS. Shared by the brains:
   delayed blasts (`server/blasts.ts`: due, blast, ball, column) and players' smoothed velocities (`server/tracks.ts`
@@ -507,7 +507,7 @@ Everything built is shared, and anyone can take a building down.
   `HULL_HP`) and the graviton pistol, which kills anything it touches; weak points and thin-skinned things are always
   hurt), the piercer's bulk in hand (a gear effect, shared/effects.ts), the walkers'
   red weak points (a guardian's take `GUARDIAN_POINT_HP` hits, cracked and blinking after the first; all broken: it
-  dies), drone hits and the burst's `blastDamage`; aim, sway, recoil, scope and the hitscan in `src/rifle.ts`,
+  dies), drone hits and the burst's `blastDamage`; aim, sway, recoil, scope and the hitscan in `src/held/rifle.ts`,
   beam/sparks/smoke `src/world/zaps.ts`, sounds `src/rifleSound.ts`, targets, cracks and the collapse in
   `src/world/guardians.ts`; `onFire` (server/world.ts) checks the shot, hands the gun to the struck enemy's `shoot`
   (server/guardians.ts, drones.ts, jets.ts, harvesters.ts, nests.ts, bosses.ts) and sets off the blaster's `burst`
@@ -516,10 +516,10 @@ Everything built is shared, and anyone can take a building down.
 - Each gun's crosshair: `src/ui/reticle.ts` (`Reticle`, one SVG glyph per gun drawn over a dark halo: pistol brackets,
   rifle fine cross, blaster burst ring with a drop bar, piercer rails with a penetrator and three capacitor chevrons,
   graviton void with orbiting motes); it opens with the hip cone and fills back in with the recharge through three
-  custom properties (`--g`, `--q`, `--rot`), flashes white on a hit (src/rifle.ts `strike`); the plain dot
+  custom properties (`--g`, `--q`, `--rot`), flashes white on a hit (src/held/rifle.ts `strike`); the plain dot
   (src/ui/crosshair.ts) shows when no gun is in hand. The scopes' reticles (rifle duplex, piercer ranging chevron) are
-  `SCOPE` in src/rifle.ts
-- The heavy guns as fired: their feel (`FEEL` in `src/rifle.ts`: raise time, sway, kick, view jolt, shake, zoom punch,
+  `SCOPE` in src/held/rifle.ts
+- The heavy guns as fired: their feel (`FEEL` in `src/held/rifle.ts`: raise time, sway, kick, view jolt, shake, zoom punch,
   pad rumble); their beams are `zaps.beam` kinds (`BEAMS` in `src/world/zaps.ts`, pooled per kind); the blaster's
   burst (`BLASTS.blaster`) and the graviton's caving-in end point in `src/world/blasts.ts` (pooled; lit through
   `zaps.light`, the shots' one light; `blasts.shake` shakes the view via src/camera.ts `rumble`); sounds
@@ -538,25 +538,25 @@ Everything built is shared, and anyone can take a building down.
   sparks, embers, molten metal, plasma, the graviton's halo and motes) also write a `hot` scene target
   (`glowsHot` in `src/render/post.ts`) that the bloom adds past its threshold (`hotBloom`), so they glow without the sand blooming
 - `shared/jammer.ts` — the jammer (gear, found broken and repaired): hold it 3.5 s on a jet or drone in its cone and it
-  glides down whole; the lock is added up by `onJam` (server/world.ts), aimed and heard in `src/jammer.ts`, model
+  glides down whole; the lock is added up by `onJam` (server/world.ts), aimed and heard in `src/held/jammer.ts`, model
   `src/models/jammer.ts`
 - `shared/throw.ts` — thrown scrap (any scrap item in hand, use button): flown and struck against drones in
-  `server/throws.ts`, lands as loot; drawn and thrown in `src/throw.ts`
+  `server/throws.ts`, lands as loot; drawn and thrown in `src/held/throw.ts`
 - `shared/knockback.ts` — knockback: every weapon's push (`PUSH`), what it does to each enemy by its `mass`
   (shared/enemies.ts); applied by the server to walkers and drones (server/guardians.ts `knock`, server/drones.ts `hurt`),
   our own hits shown at once by `src/world/shoves.ts`
 - `shared/mace.ts` — the scrap mace (a two-handed club made by hand from scrap): a wide stroke, two blows break a
-  crawler's flank lenses; swung and tested against the walkers as drawn in `src/mace.ts`, held and swung in the hands'
+  crawler's flank lenses; swung and tested against the walkers as drawn in `src/held/mace.ts`, held and swung in the hands'
   MaceIdle / MaceSwing clips on `MaceMount` (tools/models/hands.py) and by the avatar (`MACE`, `MACE_STROKE` in
   src/models/scavenger.ts), model `src/models/mace.ts`, checked by `onSwing` (server/world.ts) and `GuardianServer.smash`
 - `tools/models/blaster.py`, `tools/models/graviton.py` — the blaster's and the graviton pistol's models
   (public/models/blaster.glb, 1.11 m, a 75 mm wide receiver; graviton.glb; src/models/outfit.ts `GUN_MODELS`): held in the hands' Blaster* / Graviton*
-  clips on `BlasterMount` / `GravitonMount` (src/viewmodel.ts, muzzle from the `<Gun>Muzzle` markers), by the avatar
+  clips on `BlasterMount` / `GravitonMount` (src/held/viewmodel.ts, muzzle from the `<Gun>Muzzle` markers), by the avatar
   (`BLASTER` / `PISTOL` in src/models/scavenger.ts GUN_HOLD), on the sand (src/world/loot.ts), icons by
   tools/blender/finds.py
 - `tools/models/piercer.py` — the piercer's model (public/models/piercer.glb, 1.76 m, `GUN_MODELS`): an open-rail
   anti-materiel rifle with a scope. Both it and the blaster are modelled at their numbers and then scaled up (`SCALE`)
-  about the receiver's floor, all but the grip, trigger and guard; hands.py fits the hands to `HANDS` (as built); held in the hands' Piercer* clips on `PiercerMount` (src/viewmodel.ts, `PiercerMuzzle`), by the
+  about the receiver's floor, all but the grip, trigger and guard; hands.py fits the hands to `HANDS` (as built); held in the hands' Piercer* clips on `PiercerMount` (src/held/viewmodel.ts, `PiercerMuzzle`), by the
   avatar (`PIERCER` in GUN_HOLD), on the sand (src/world/loot.ts), icon by tools/blender/finds.py
 - `tools/models/hands.py` — first-person hands + held-item clips (docs/viewmodel-hands.md)
 - `tools/blender/icons.py`, `tools/icons/` — inventory icons for what has no Blender model of its own (scrap, cloth, the

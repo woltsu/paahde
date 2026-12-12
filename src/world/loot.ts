@@ -7,7 +7,7 @@ import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { cameraPosition, float, length, max, modelPosition, normalLocal, positionLocal, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import { GEAR, isGear, repaired, tierOf } from '../../shared/gear.ts';
-import { applyTier } from '../tierLook';
+import { applyTier } from '../held/tierLook';
 import { RECEIVERS, RELICS } from '../../shared/bosses.ts';
 import { RELIC_DROPS } from '../../shared/tables.ts';
 import { CLOTH, parsePart, SCRAP, URANIUM, WIRING } from '../../shared/items.ts';
@@ -302,7 +302,7 @@ export class LootView {
       this.group.add(pool);
     }
     if (isGear(l.kind)) {
-      // Gear looks its parts' tier (src/tierLook.ts): broken, it's Scrap at best.
+      // Gear looks its parts' tier (src/held/tierLook.ts): broken, it's Scrap at best.
       obj.userData.tier = tierOf(item);
       if (FIND_MODELS[l.kind]) addFind(obj, l.kind);
       if (rims) addRims(obj, rims, hex);

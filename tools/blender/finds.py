@@ -53,7 +53,7 @@ MATERIALS = {
     'glass_dark': (0x1a2a2c, 0.3, 0.2, 0),
     'EmitScreen': (0x5fe0b8, 0.0, 0.4, 1.2),
     'EmitAmber': (0xffa040, 0.0, 0.4, 1.5),
-    # The shield plate: weathered hull plating off a crashed ship, its livery stripe, and the emitter's lens (src/tierLook.ts
+    # The shield plate: weathered hull plating off a crashed ship, its livery stripe, and the emitter's lens (src/held/tierLook.ts
     # colours `ShieldLens` by tier).
     'hull': (0x8e8b7f, 0.55, 0.62, 0),
     'hull_dark': (0x4d4a43, 0.6, 0.7, 0),

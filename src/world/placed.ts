@@ -3,7 +3,7 @@
 // public/models/placeables/*.glb (tools/blender/placeables.py, tools/blender/stations.py). Things on a shelter's floor
 // are lit by the shelter's lights, sand things by the sky (Where: one copy of a model per kind and lighting, made as it's
 // first needed). A lamp
-// throws a violet pool of light on the soil (or the floor) under it. A building looks its tier (src/tierLook.ts, by
+// throws a violet pool of light on the soil (or the floor) under it. A building looks its tier (src/held/tierLook.ts, by
 // the parts in it): the windmill's head turns into the wind and its rotor turns with it (shared/power.ts rotorSpeed:
 // the wind now, the bearings), the tail folding it out of a gale, still while a bearing or the motor is missing; the
 // battery station shows the cells it holds, each in its own tier, each one's lamp lit while it holds charge. A beacon
@@ -12,7 +12,7 @@
 // A tarp (src/world/tarps.ts) is built in code for its own patch of sand, its canvas moving in the same wind.
 // An electric well (shared/wells.ts) that runs has its control box's lamp lit, a wet patch under its spigot and a drop
 // falling from it every so often (quicker while someone fills a bottle there).
-// Also the see-through green / red preview of where the held placeable would go (src/placing.ts), wrapped in a fainter
+// Also the see-through green / red preview of where the held placeable would go (src/held/placing.ts), wrapped in a fainter
 // gridded hull so its openings (under a bench) read as part of it; a tarp, open on every side, without one.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -30,7 +30,7 @@ import { inShelter } from '../../shared/shelters.ts';
 import { SPIGOT, WELL } from '../../shared/wells.ts';
 import { BeaconBeams, beaconModel, LENS, lensColor } from './beacons.ts';
 import { lightPoleModel, POLE_LENS, PoleLamps, poleLensColor, type Lamp } from './lightPoles.ts';
-import { applyTier } from '../tierLook.ts';
+import { applyTier } from '../held/tierLook.ts';
 import { cells } from '../../shared/power.ts';
 
 /** What lights a placed thing: the sky (out on the sand), a shelter's fill. */

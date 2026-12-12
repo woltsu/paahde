@@ -1,5 +1,5 @@
 // Shots stop at walls (shared/terrain.ts shotGround, shotSolid): a shelter's hut (0.5 m concrete) stops a beam, the
-// blaster's plasma bolt flown a stretch a frame (src/rifle.ts flyBolts: each stretch after the first looked along from
+// blaster's plasma bolt flown a stretch a frame (src/held/rifle.ts flyBolts: each stretch after the first looked along from
 // its start, none of it skipped), a guardian's bolt flown a stretch a tick (server/guardians.ts tickBolts), and the
 // guardians' and drones' sight (shared/guardians.ts lineOfSight). The burst of a guardian's bolt on the wall spares
 // whoever hides behind it.

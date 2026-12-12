@@ -1,4 +1,4 @@
-// What a laser rifle shot looks like (shared/rifle.ts, src/rifle.ts): the beam from the muzzle to where it stopped,
+// What a laser rifle shot looks like (shared/rifle.ts, src/held/rifle.ts): the beam from the muzzle to where it stopped,
 // a flash of light at the muzzle, sparks where it struck, the red glass of a shot-out weak point flying, and the
 // smoke that keeps pouring out of broken weak points and dead walkers (src/world/guardians.ts). Purely visual.
 //

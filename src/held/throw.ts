@@ -1,22 +1,22 @@
 // Throwing scrap (shared/throw.ts): with a piece of junk taken out from the hotbar, left mouse / E throws it where
-// you look, on an arc you learn to aim above. The hand winds up first (ScrapThrow, src/viewmodel.ts, from
+// you look, on an arc you learn to aim above. The hand winds up first (ScrapThrow, src/held/viewmodel.ts, from
 // `playerHands.throwAt`) and lets go RELEASE_MS after the press, where you look then. From there it flies on our guess of the server's path; the
 // server takes it out of the bag, flies it (server/throws.ts) and tells everyone near ('toss'). Others' throws show
 // from there. Off a drone it bounces with a clank and sparks; on the sand it thumps down and lies there as loot.
 import * as THREE from 'three/webgpu';
-import type { FirstPersonCamera } from './camera';
-import { tools, useHeld } from './input/input';
-import { playerHands } from './water';
-import type { Net } from './net/net';
-import { rifleSound } from './rifleSound';
-import { tyreDust } from './tyreDust';
-import { zaps } from './world/zaps';
-import type { Scrap } from './world/scrap';
-import { SCRAP_KINDS } from '../shared/scrap.ts';
-import type { ServerMsg } from '../shared/protocol.ts';
-import { groundAt } from './ground.ts';
-import { THROW_MS, THROWABLE, THROW_SPEED, tossAt, type TossPath } from '../shared/throw.ts';
-import { indoors } from '../shared/shelters.ts';
+import type { FirstPersonCamera } from '../camera';
+import { tools, useHeld } from '../input/input';
+import { playerHands } from '../water';
+import type { Net } from '../net/net';
+import { rifleSound } from '../rifleSound';
+import { tyreDust } from '../tyreDust';
+import { zaps } from '../world/zaps';
+import type { Scrap } from '../world/scrap';
+import { SCRAP_KINDS } from '../../shared/scrap.ts';
+import type { ServerMsg } from '../../shared/protocol.ts';
+import { groundAt } from '../ground.ts';
+import { THROW_MS, THROWABLE, THROW_SPEED, tossAt, type TossPath } from '../../shared/throw.ts';
+import { indoors } from '../../shared/shelters.ts';
 
 /** From the press to letting go (ms): the wind-up of the hands' ScrapThrow (0.5 s, let go at 0.42). */
 const RELEASE_MS = 210;
@@ -52,7 +52,7 @@ export class Thrower {
   private readyAt = 0;
   private releaseAt = 0;
   private count = 0;
-  /** The piece in flight: the one drawn in the hands (src/viewmodel.ts scrapPiece), null until it has loaded. */
+  /** The piece in flight: the one drawn in the hands (src/held/viewmodel.ts scrapPiece), null until it has loaded. */
   piece: (() => THREE.Object3D | null) | null = null;
 
   constructor(scene: THREE.Scene, view: FirstPersonCamera, net: Net, scrap: Scrap) {

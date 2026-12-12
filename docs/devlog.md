@@ -8,7 +8,7 @@ What we built, why, and what's left. Dated sessions newest first, then undated t
   Two holes. A guardian's cannon bolt (`server/guardians.ts` `tickBolts`) burst only on a player or the sand, and its
   aim (`shared/guardians.ts` `lineOfSight`, also the drones' and the carrier's) only looked at the sand: a guardian saw
   you through a hut, a solar farm's shed or a radio tower, and its bolt flew through the concrete and killed you. And
-  your own blaster's plasma bolt, flown a stretch each frame (`src/rifle.ts` `flyBolts`), skipped the first half metre
+  your own blaster's plasma bolt, flown a stretch each frame (`src/held/rifle.ts` `flyBolts`), skipped the first half metre
   of every stretch (`shotGround` starts there, for the eye) and never looked at its last few centimetres: one bolt in a
   few hundred jumped a 0.5 m hut wall.
 - **Fix:** `shotGround` takes where to start (`from`; 0 for a stretch after the first, which starts where the last one
@@ -690,7 +690,7 @@ beside it for now.
   turns up some way off (its brain's non-summoned spawn), unless one of it is already about. A called boss stays
   until it's killed; its hits taken are kept (`called_<kind>`), so after a restart (or the world's process ending
   when empty) it comes back near whoever joins first.
-- **Pointing** (`src/receiver.ts`): everyone gets every live boss's position each second (`{ t: 'called' }`). A
+- **Pointing** (`src/held/receiver.ts`): everyone gets every live boss's position each second (`{ t: 'called' }`). A
   receiver in hand, repaired or not, turns its dial's needle to its boss (wobblier on worse parts) and ticks faster
   and higher the more nearly you face it, the lamp blinking with the ticks. Held with the jammer's clips on the same
   mount (`src/models/receiver.ts`).
@@ -974,7 +974,7 @@ steps (`src/teardown/junk.ts`, `wrecks.ts`; nothing in Blender changed, the mach
 - **Held** one-handed (tools/models/hands.py, `gun_in_right` now shared with the rifle): PistolIdle / PistolWalk low
   right with the bore on the crosshair, PistolAim out at arm's length with the sights exactly on the view axis
   (`P_RELIEF` 0.38, the build checks it), left arm lowered out of view.
-- **Feel** (src/rifle.ts `FEEL`): no scope, a 1.3× zoom on the sights, the crosshair hidden while aimed; sways 1.7× the
+- **Feel** (src/held/rifle.ts `FEEL`): no scope, a 1.3× zoom on the sights, the crosshair hidden while aimed; sways 1.7× the
   rifle (one hand), wider hip cone, harder kick; recharges in 280 ms (rifle 420) but reaches only 100 m (rifle 260,
   a guardian's cannon 180), so it's for crawlers and drones or a close, risky fight. Hits break weak points and drones
   as the rifle's do. Higher, shorter, quieter zap (`rifleSound.shot(…, pistol)`; others hear it via `zap.pistol`).
@@ -1026,7 +1026,7 @@ Crash sites are also much rarer: `DENSITY` is 0.14 per cell out in the desert an
   tumbling and spinning down on a smoke trail, crashes with a bang, sparks and dust, smokes on the sand for 25 s and
   leaves a Basic or Quality part. A downed drone stops calling in missiles. Its site gets a new one once the wreck is
   cleared (it flies in from 220 m).
-- **Shooting** (src/rifle.ts): hitscan from the eye. Right mouse or X raises it (the RifleAim clip is scrubbed by
+- **Shooting** (src/held/rifle.ts): hitscan from the eye. Right mouse or X raises it (the RifleAim clip is scrubbed by
   the aim, so it follows the button) into a 4× scope (wheel 2.5–7×) with a duplex reticle and a lit red dot. The aim
   sways like a held rifle: breathing (a slow vertical rise and fall), a figure-of-eight arm tremor and a little noise,
   more on the move and after sprinting, settling when still; Shift held still holds your breath for 4 s, then you
@@ -1834,7 +1834,7 @@ Not to be confused with `sliding` on the avatar/`Slide` clip, which is slipping 
 - **Crouch:** Ctrl / C on the ground caps speed at 3 m/s (`crouching` in state; clips `Crouch` /
   `CrouchWalk`, camera drops 0.45 m).
 - Tuning knobs are the `SLIDE_*` constants at the top of `sim.ts`. `SPRINT_SPEED` stays only as the
-  reference for "fast" effects (FOV kick in src/camera.ts, getting winded in src/rifle.ts).
+  reference for "fast" effects (FOV kick in src/camera.ts, getting winded in src/held/rifle.ts).
 
 ## Performance and network jitter
 
@@ -1886,7 +1886,7 @@ runs under Node with `location`, `__BUILD_SHA__` and `localStorage` stubbed on `
 
 ## First-person hands
 
-`src/viewmodel.ts` draws `public/models/hands.glb` parented to the camera (the camera is now in the scene so
+`src/held/viewmodel.ts` draws `public/models/hands.glb` parented to the camera (the camera is now in the scene so
 its children render). Clips: Idle / Walk / Dig with empty hands; CanteenIdle / CanteenWalk plus one-shot
 Drink / Fill while `playerHands` (`src/water.ts`) says a canteen is held. Missing clips fall back to the
 empty-hand ones and a missing `Canteen` node just means no canteen. Walk clips are phase-locked to the
@@ -1940,7 +1940,7 @@ Local, short storms instead of the old global one (`wind.ts` used to hash a 3–
 ## Throwing scrap
 
 So someone with no gun can still fight a drone: any scrap item (`SCRAP_ITEMS`) taken out from the hotbar is
-thrown with left mouse / E (`src/throw.ts`, `shared/throw.ts`).
+thrown with left mouse / E (`src/held/throw.ts`, `shared/throw.ts`).
 
 - **Flight** (`server/throws.ts`): the server checks the junk is in that slot, the rate (`THROW_MS`), that the
   throw starts at your eye and you're out of the bunker, takes it out of the bag and flies it on a plain arc
@@ -1982,7 +1982,7 @@ A second flying machine, by day and by night: a big unmanned plane (18 m span, `
 
 ## Jammer
 
-A handheld tool that brings down jets and searchlight drones without a shot (`shared/jammer.ts`, `src/jammer.ts`).
+A handheld tool that brings down jets and searchlight drones without a shot (`shared/jammer.ts`, `src/held/jammer.ts`).
 Crafted at the workbench from a compute unit, a wiring coil and a battery (any tier).
 
 - **Use:** hold the use button (LMB / E) with a jet or drone inside the cone (`JAM_CONE` 0.2 rad half angle, out to
@@ -2077,7 +2077,7 @@ drawn by `src/world/shelters.ts`).
   tooltip names it), with the parts' own language (tools/blender/items.py): Scrap rusts in blotches on metal and
   fades and stains on cloth (noise on the mesh's own unskinned vertex positions, so it rides with a worn backpack; metal
   only above 0.5 metalness: the player's baked atlas has in-between values over cloth), Basic is the model as made, Quality is polished with brass-warm metal and orange lamps,
-  Space-grade goes pale with a cyan sheen along its edges and cyan lamps. `src/tierLook.ts` makes one node-material
+  Space-grade goes pale with a cyan sheen along its edges and cyan lamps. `src/held/tierLook.ts` makes one node-material
   variant per material and tier and swaps it in per mesh (`applyTier`, cheap enough to call every frame, so models that
   load late catch up). On: the first-person hands (`playerHands.tier`), the avatar (held item, backpack, wrist, belt,
   shield, carried canteen and sidearm), the bike (from `PlayerState.bike`) and loot on the sand (broken gear is Scrap).
@@ -2320,7 +2320,7 @@ low over the land (`shared/gas.ts`, scheduled by `server/storm.ts`, client `src/
   (`windmill_rotor`) spins at `windmillSpin(quality)` (faster in a storm), still while a part is missing. The battery
   station: a plank skid and an angle-iron rack of six odd cells (`battery_station_cell0..5`, each shown only while its
   slot holds a battery, each in its own part's tier), bus cables, a charger box with its two coils and a gauge. Indoor
-  things keep the bunker's lights through the tier look (`src/tierLook.ts` copies `lightsNode`).
+  things keep the bunker's lights through the tier look (`src/held/tierLook.ts` copies `lightsNode`).
 - Gaps: the power does nothing yet (no consumer: `windmillSpin` is the only effect of quality); no sounds; the
   head's turn and the rotor are per-client, not synced.
 
@@ -2402,7 +2402,7 @@ the pad's LB/RB at the ends of the hotbar (its 1–5 hide), Menu on the Esc menu
 - **A wire is a wiring coil**, used up; its tier is how far it reaches, socket to socket: 10 / 16 / 24 / 35 m (Scrap ..
   Space-grade). At most MAX_WIRES (6) on a connector. It sags by 2.5% of its length (at most 0.9 m) on a parabola
   (`wirePoints`), drawn as a thin black tube (`src/world/wires.ts`).
-- **Stringing one** (`src/wiring.ts`): a coil in the hotbar, look at a connector (within 5 m, the crosshair within
+- **Stringing one** (`src/held/wiring.ts`): a coil in the hotbar, look at a connector (within 5 m, the crosshair within
   0.45 m of the socket) and click: the wire hangs from it and follows your aim, red over a connector it can't reach.
   Click another connector: it goes up (the server checks the coil, both ends, the length, your reach to the second
   connector), or a toast says why not ("Out of reach"). Right-click (or the first connector again) lets go. Clicking a
@@ -2416,7 +2416,7 @@ the pad's LB/RB at the ends of the hotbar (its 1–5 hide), Menu on the Esc menu
 - **The wrench** (`wrench`, 4 scrap at the workbench) is the build tool. With it in hand the right mouse opens the
   **build menu** (`src/buildMenu.ts`): every building (`BUILD_TABLE` in `shared/tables.ts`: windmill 20 scrap + 4 wiring,
   battery station 12 scrap + 3 wiring + 2 cloth, power pole 8 scrap) with what the bag has of what it takes. Pick one and
-  its preview follows the crosshair as placing did (`src/placing.ts`: red when the spot is wrong or materials are short);
+  its preview follows the crosshair as placing did (`src/held/placing.ts`: red when the spot is wrong or materials are short);
   the use button puts it up (`build` message, `server/placed.ts` `build`): the materials leave the bag then. Picking the
   chosen one again in the menu puts it away. With the wrench, G **dismantles** a building: what it was built of, the
   parts in it and its wires' wiring all come back, or nothing if the bag can't take it all ("Bag full").
@@ -2478,7 +2478,7 @@ the pad's LB/RB at the ends of the hotbar (its 1–5 hide), Menu on the Esc menu
   The batteries charge only in a station or on a grid, so a field beacon means a charged battery carried out.
 - **Colour:** 8 presets (`BEACON_COLORS`), cold and saturated so they read against the amber day sky and the dark
   night one (no orange): cyan (a new one's), blue, violet, magenta, red, yellow, green, white. R in view of a beacon
-  with nothing to put down cycles it (src/placing.ts; R turns a preview otherwise), `[R] Colour`. Kept in the beacon
+  with nothing to put down cycles it (src/held/placing.ts; R turns a preview otherwise), `[R] Colour`. Kept in the beacon
   item's ItemData `color` (its box, like its parts), so it's in `Placed.color` for everyone.
 - **Drawing (src/world/beacons.ts):** the model is a few boxes and cylinders merged into one vertex-coloured mesh plus
   the lens (no Blender run, no glb); the lens takes the light's colour while lit. Every beam is one quad in a single
@@ -2637,7 +2637,7 @@ the pad's LB/RB at the ends of the hotbar (its 1–5 hide), Menu on the Esc menu
 
 - **What:** a two-handed club ~1.75 m long made by hand from 6 scrap (`shared/tables.ts` HAND_TABLE `scrap_mace`, no
   bench needed): the weapon you have before any gun. With it out from the hotbar the use button swings it
-  (`src/mace.ts`): a wide stroke, and the blow lands `MACE_STRIKE_MS` (0.35 s) after the press on whatever is in front of
+  (`src/held/mace.ts`): a wide stroke, and the blow lands `MACE_STRIKE_MS` (0.35 s) after the press on whatever is in front of
   the eye within `MACE_REACH` (3.2 m), tested against the walkers as drawn along a fan of rays across the stroke's width
   and down to your feet, and the sand. One swing per `MACE_MS` (0.75 s).
 - **Damage:** a crawler struck loses its flank lens nearest the blow (`Guardians.smashPoint`), so two blows kill one;
@@ -2766,7 +2766,7 @@ the pad's LB/RB at the ends of the hotbar (its 1–5 hide), Menu on the Esc menu
   walking in brings most down and they bite; a rifle shot kills, the pistol takes two and the first knocks it off; a
   farm left and come back to keeps the survivors; no crawlers at a farm, the nest rides in 'bots'; one mace blow kills
   one in reach).
-- **The mace** hits them too: the swing's fan of rays tests the nest as well (src/mace.ts, the nearest wins), the server
+- **The mace** hits them too: the swing's fan of rays tests the nest as well (src/held/mace.ts, the nearest wins), the server
   checks the reach against where it really is (`NestServer.smash`, swing `n`); one blow kills (`NEST_DAMAGE.mace`), so
   one hanging low under a mirror can be knocked off it.
 - **Economy simulator:** the stocked farms are places now (tools/econsim/world.ts: 6 stashes each, refilled at the
@@ -2917,7 +2917,7 @@ such faces 1.5 mm apart; across nodes nothing did.
 
 The blaster and the graviton pistol as they are fired, for the shooter and everyone near ('zap' carries the gun).
 
-- **Feel** (`src/rifle.ts` `FEEL`): the blaster comes up slowly (0.42 s) onto low-zoom sights, swims 1.4× the rifle
+- **Feel** (`src/held/rifle.ts` `FEEL`): the blaster comes up slowly (0.42 s) onto low-zoom sights, swims 1.4× the rifle
   aimed, climbs 0.075 rad and jolts 1.5× on the spring, shakes the view a little, widens it for an instant and rumbles
   the pad hard; its recharge bar is wider and amber. The graviton pistol is pistol-quick but eerily steady (0.3× sway),
   barely kicks, and the view draws in (a zoom punch) with a long low rumble; its bar is violet. In levels a shot now
@@ -2962,7 +2962,7 @@ The blaster and the graviton pistol as they are fired, for the shooter and every
 
 The piercer (shared/rifle.ts PIERCER) as fired and carried, for the shooter and everyone near ('zap' `gun: 'piercer'`).
 
-- **Feel** (`src/rifle.ts` `FEEL.piercer`): scoped like the rifle but slowest of all to the eye (0.6 s). Two new
+- **Feel** (`src/held/rifle.ts` `FEEL.piercer`): scoped like the rifle but slowest of all to the eye (0.6 s). Two new
   per-gun knobs: `wander` multiplies the unsteadiness past settled (1.9: walking or winded its weight swims) and
   `settle` is how fast the sway eases back (1.1/s, the rifle's 2). Settled it is 1.15× the rifle, crouched or holding
   breath steadier still, so a braced shot is fair. The biggest climb (0.09 rad) and jolt (2×), a view shake, a brief
@@ -2996,7 +2996,7 @@ The piercer (shared/rifle.ts PIERCER) as fired and carried, for the shooter and 
   reach the handguard with the eye at the eyepiece.
 - **First person:** PiercerIdle / PiercerWalk / PiercerAim (hands.py): low down the right in both hands; the idle
   breathes under the weight, the walk sways slow and deep with a thud at every step, the aim heaves it up to the
-  scope in 0.4 s (src/rifle.ts draws the scope view). Kick 22, the hardest. The left hand stops about 5 mm short of the
+  scope in 0.4 s (src/held/rifle.ts draws the scope view). Kick 22, the hardest. The left hand stops about 5 mm short of the
   handguard in one pose, as the blaster's does.
 - **Third person:** `PIERCER` in GUN_HOLD: low across the hips, the rails sloping down, the left hand further out;
   aiming, the stock lower and the torso turned further in. Checked on all three bodies (`?item=piercer`, `&aim`,
@@ -3109,7 +3109,7 @@ The piercer (shared/rifle.ts PIERCER) as fired and carried, for the shooter and 
 - Every other gun is hitscan (the client casts the shot along its whole reach at once). The blaster now fires a plasma
   bolt that flies at the speed of sound (shared/rifle.ts `PLASMA_SPEED` 343 m/s, `GUNS` `bolt`) and drops a little
   (`PLASMA_DROP` 4 m/s²: ~0.45 m over its 160 m, `plasmaAt`), bursting where it hits.
-- src/rifle.ts: `shoot()` is the trigger (aim, muzzle, sound, recoil); `strike()` finds what a stretch of a shot meets
+- src/held/rifle.ts: `shoot()` is the trigger (aim, muzzle, sound, recoil); `strike()` finds what a stretch of a shot meets
   and lands it (sparks, impact, the claim to the server). A beam is one stretch; a bolt (`flyBolts`, each frame) one
   stretch of its path per frame against everything as drawn then, so moving targets can be led or missed. It is drawn
   from the muzzle, closing onto its path from the eye over `BOLT_MERGE`; head and trail are `blasts.plasmaTrail`
@@ -3123,7 +3123,7 @@ The piercer (shared/rifle.ts PIERCER) as fired and carried, for the shooter and 
 ## Guns come up empty
 
 - Drawing a gun (another hotbar slot, or another gun in the slot) used to leave it ready at once if it had recharged
-  while away. Now it comes up empty and recharges from nothing first (src/rifle.ts `drawn`, `recharge()`: the same
+  while away. Now it comes up empty and recharges from nothing first (src/held/rifle.ts `drawn`, `recharge()`: the same
   wait and charging sound as after a shot; the gun's glow fills with it). Client-side only: the server still checks
   just the time since the last shot, so a hacked client could skip the wait.
 - The recharge bar under the crosshair is bigger and solid (44 × 4 px, the blaster's 60 × 5, the piercer's 64 × 4;
@@ -3144,7 +3144,7 @@ The piercer (shared/rifle.ts PIERCER) as fired and carried, for the shooter and 
 - Reach (shared/rifle.ts GUNS `range`): the rifle 260 → 400 m, the blaster 160 → 450 m, the piercer 320 → 900 m; the
   pistol stays at 100 m. Enemies are sent to clients well beyond that (server/bots.ts SEND_R 1200 m), so far walkers
   and drones can be hit. The plasma bolt's drop halves (PLASMA_DROP 4 → 2 m/s²: about 1.7 m over its whole reach).
-- A blaster bolt spent at its reach in the air just goes out: no burst, sparks or sound (src/rifle.ts heavyImpact,
+- A blaster bolt spent at its reach in the air just goes out: no burst, sparks or sound (src/held/rifle.ts heavyImpact,
   for every heavy gun), and others' shots that end in the air likewise (remoteImpact, by the shot's length from the
   shooter's eye). The server no longer bursts it either when it ends there over low ground (server/world.ts onFire).
 - Since a bolt's flight is longer, the server's rate check allows two blaster shots that much closer (~0.45 s apart
@@ -3224,8 +3224,8 @@ The piercer (shared/rifle.ts PIERCER) as fired and carried, for the shooter and 
 
 - **Bug:** a Quality piercer's lamps were orange on the avatar but blue in your own hands: the viewmodel marked every
   '<Name>Glow' material `noTier` so it could pulse it with the cell's charge, so first person always showed the
-  model's own colour while third person showed the tier's (src/tierLook.ts LAMP).
-- **Fix:** src/viewmodel.ts tracks the glowing meshes instead of their materials and pulses whichever material the mesh
+  model's own colour while third person showed the tier's (src/held/tierLook.ts LAMP).
+- **Fix:** src/held/viewmodel.ts tracks the glowing meshes instead of their materials and pulses whichever material the mesh
   wears, its tier variant included (a variant's `materialEmissive` reads its own `emissiveIntensity`).
 
 ## Explosion samples, ready for use

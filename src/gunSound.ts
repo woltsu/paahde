@@ -1,4 +1,4 @@
-// Sounds of the heavy guns (shared/rifle.ts; src/rifle.ts fires them), all synthesised:
+// Sounds of the heavy guns (shared/rifle.ts; src/held/rifle.ts fires them), all synthesised:
 // - blasterShot: the laser pulse the rifle, pistol and guardians' cannon share, pitched down (src/rifleSound.ts
 //   `blaster`).
 // - blast / explosion: where the blaster's plasma bolt lands, the same explosion as a guardian's missile: the bolt
