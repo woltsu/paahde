@@ -38,7 +38,6 @@ import { heightAt, normalAt } from '../../shared/terrain.ts';
 import { colossusSound } from '../colossusSound';
 import { guardianSound } from '../guardianSound';
 import { play } from '../sounds';
-import { tyreDust } from '../tyreDust';
 import { BLASTS, blasts } from './blasts';
 import { weakPoint, type BossCtx, type BossFxMsg, type BossView } from './bossParts';
 import { zaps } from './zaps';

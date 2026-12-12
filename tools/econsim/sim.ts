@@ -4,7 +4,6 @@
 // dice); every enemy (where it's met, what it leaves, the fight odds) is shared/enemies.ts; the times are
 // tools/econsim/costs.ts. Deterministic for a world and a seed.
 import { BUNKER, HOME, ORIGIN, SPAWN } from './home.ts';
-import { biome } from '../../shared/biomes.ts';
 import { BOSS_KINDS, BOSS_LIVES, bossBit, RECEIVERS, type BossKind } from '../../shared/bosses.ts';
 import { worldState } from '../../shared/worldState.ts';
 import { ENEMIES, fightOdds, type EnemyKind, type Meet, type Weapon } from '../../shared/enemies.ts';

@@ -10,7 +10,7 @@
 // The sheet also carries the plumes off the crests (continuous along every brink, not emitters).
 import * as THREE from 'three/webgpu';
 import type { Node } from 'three/webgpu';
-import { cameraPosition, cross, dot, float, instancedBufferAttribute, length, max, mix, normalize, pow, saturate, smoothstep, uv, vec3 } from 'three/tsl';
+import { cameraPosition, cross, dot, float, instancedBufferAttribute, length, max, normalize, pow, saturate, uv, vec3 } from 'three/tsl';
 import { blend } from '../shared/biomes.ts';
 import { edits, heightAt, normalAt } from '../shared/terrain.ts';
 import { DriftSheet } from './world/driftSheet.ts';

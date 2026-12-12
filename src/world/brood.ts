@@ -18,7 +18,7 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Perch } from '../../shared/nest.ts';
 import {
-  CROUCH_MS, DIE_MS, DROP_MS, LEAP_MS, REST_MS, SP_BODY_Y, SP_CROUCH, SP_DIE, SP_DROP, SP_LEAP, SP_PERCH, SP_REST, SP_RUN,
+  DIE_MS, DROP_MS, LEAP_MS, REST_MS, SP_BODY_Y, SP_CROUCH, SP_DIE, SP_DROP, SP_LEAP, SP_PERCH, SP_REST, SP_RUN,
 } from '../../shared/queen.ts';
 import { heightAt } from '../../shared/terrain.ts';
 import { queenSound } from '../queenSound';

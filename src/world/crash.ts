@@ -8,7 +8,7 @@
 // are taken apart on a dismantling table (put up with the wrench), whose job is the server's too and is seen by everyone.
 import * as THREE from 'three/webgpu';
 import {
-  CARRY_KINDS, crashTaken, CRASH_REACH, isTableId, onTable, seeded, siteSpent, sitesNear, tableById, type CrashSite, type Table,
+  CARRY_KINDS, crashTaken, CRASH_REACH, isTableId, onTable, siteSpent, sitesNear, tableById, type CrashSite, type Table,
 } from '../../shared/crash.ts';
 import type { BenchJob } from '../../shared/protocol.ts';
 import { hasItem, type Slots } from '../../shared/items.ts';
@@ -21,7 +21,6 @@ import { frameScrap } from '../../shared/machineSteps.ts';
 import { attachAll, buildJunk, detailList, hideDetail, lowestOffset, pieceEmpty, restPiece, settle, type Junk } from '../teardown/junk.ts';
 import type { SiteMsg } from '../net.ts';
 import type { SiteLink, WorkSite } from '../teardown/teardown.ts';
-import { TEXT } from '../../shared/text.ts';
 
 /** Machines are built (a few hundred meshes) when you come this close, and dropped beyond DROP_R. */
 const BUILD_R = 60;

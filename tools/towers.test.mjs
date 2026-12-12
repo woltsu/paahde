@@ -9,7 +9,7 @@ import { heightAt } from '../shared/terrain.ts';
 import { crashSitesNear } from '../shared/crashsites.ts';
 import { sheltersNear } from '../shared/shelters.ts';
 import { solarFarmsNear } from '../shared/solarfarms.ts';
-import { BACK, FORWARD, GRAB, JUMP, LEFT, quantizeYaw, spawnState, step } from '../shared/sim.ts';
+import { BACK, FORWARD, GRAB, JUMP, quantizeYaw, spawnState, step } from '../shared/sim.ts';
 
 const towers = towersNear(ORIGIN.x, ORIGIN.z, 9000);
 

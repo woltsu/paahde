@@ -5,7 +5,7 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "test": "node --disable-warning=ExperimentalWarning --test tools/*.test.mjs",
-    "check": "npm test && tsc -p tools/econsim && node tools/check-graphics.ts && node tools/check-gpu-timing.ts && node tools/check-machine-boxes.ts && node tools/check-teardown-order.ts && node tools/check-machines.ts",
+    "check": "npm test && tsc -p tools/econsim && tsc -p tools/quality && node tools/check-graphics.ts && node tools/check-gpu-timing.ts && node tools/check-machine-boxes.ts && node tools/check-teardown-order.ts && node tools/check-machines.ts",
     "dev": "concurrently -k -n server,client -c blue,green \"npm:dev:server\" \"vite\"",
     "dev:server": "node --watch-path=server --watch-path=shared server/index.ts --lab",
     "build": "tsc --noEmit && vite build && node tools/manifest.ts && node tools/precompress.ts",
@@ -13,14 +13,18 @@
     "preview": "npm run build && npm start",
     "perf": "node tools/perf.ts",
     "econ": "node --no-warnings tools/econsim/cli.ts",
-    "bench": "node --no-warnings tools/bench/cli.ts"
+    "bench": "node --no-warnings tools/bench/cli.ts",
+    "quality": "node --no-warnings tools/quality/cli.ts"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@types/node": "^26.6.5",
     "@types/three": "^0.186.0",
     "@types/ws": "^8.18.2",
     "@webgpu/types": "^0.1.74",
     "concurrently": "^10.0.6",
+    "knip": "^6.55.0",
+    "oxc-parser": "^0.161.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.4"
   },

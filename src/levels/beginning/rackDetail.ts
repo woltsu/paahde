@@ -7,7 +7,7 @@
 // each is built on opening (a few dozen boxes merged into five meshes) and freed after. Client-only: the door has no
 // collision and nothing is sent (the level is private).
 import * as THREE from 'three/webgpu';
-import { abs, attribute, color, float, fract, fwidth, max, min, mix, normalGeometry, positionGeometry, select, smoothstep, step, time, vec3 } from 'three/tsl';
+import { abs, attribute, color, float, fract, fwidth, max, min, mix, normalGeometry, positionGeometry, select, smoothstep, step, time } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import type { Rack } from '../../../shared/levels/datacenter.ts';
 import type { PlayerState } from '../../../shared/sim.ts';

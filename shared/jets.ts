@@ -12,7 +12,6 @@
 // Two kinds fly (shared/jetbreak.ts JetKind): the fixed-wing drone, an MQ-9-like recon plane, near home, and further out more and more often the
 // stealth flying wing (server/jets.ts WING_ODDS).
 
-import { baseHeight } from './terrain.ts';
 import { BREAK_S, type Impact, type JetKind } from './jetbreak.ts';
 
 export type Jet = {

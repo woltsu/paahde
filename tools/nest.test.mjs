@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CRAWLER } from '../shared/guardians.ts';
 import { NEST_N, NEST_R, NEST_STRIDE, nestPerches, WAKE_R } from '../shared/nest.ts';
-import { ORIGIN } from '../shared/origin.ts';
 import { SP_DIE, SP_DROP, SP_PERCH } from '../shared/queen.ts';
 import { HELIO, stockedFarms } from '../shared/solarfarms.ts';
 import { GuardianServer } from '../server/guardians.ts';

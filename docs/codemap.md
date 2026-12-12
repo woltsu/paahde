@@ -591,5 +591,7 @@ Everything built is shared, and anyone can take a building down.
   `data/perf/`); `tools/trace-report.py` reads Chrome performance traces; read `docs/perf.md`
 - `tools/bench/` — the CI benchmarks (`npm run bench`, `.github/workflows/bench.yml`): world generation, physics and the
   enemies in Node (`cases/`), the world server under bot load (`server.ts`, `serverHook.ts`), two commits in turns and compared (`stats.ts`); read `docs/bench.md`
+- `tools/quality/` — the code quality report (`npm run quality`, `knip.json`, `biome.json`): dead code, complex, long and
+  many-parameter functions, bloated modules; `measure.ts` gathers, `cli.ts` compares two commits and writes Markdown; read `docs/quality.md`
 - `src/telemetry.ts`, `server/telemetry.ts` — stall tracing to `data/telemetry.jsonl` (docs/netcode.md "Telemetry");
   read it with `node tools/telemetry.ts` (digest + HTML report, or `tail`)

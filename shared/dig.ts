@@ -8,7 +8,7 @@
 //
 // - heal() is the wind slowly erasing player marks: every edited vertex creeps back to 0 (the original
 //   dunes). Server only, a few times a minute; results are broadcast like any other edit.
-import { baseHeight, EDIT_CELL, EDIT_CHUNK, sandOverRock, type TerrainEdits } from './terrain.ts';
+import { baseHeight, EDIT_CELL, sandOverRock, type TerrainEdits } from './terrain.ts';
 
 /** Eye height above the feet (first-person camera); look rays (pickups, stations) start here. */
 export const EYE_HEIGHT = 1.65;

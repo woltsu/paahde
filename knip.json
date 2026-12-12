@@ -1,0 +1,26 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": ["@biomejs/biome"],
+  "ignoreUnresolved": ["./tools/audio-bench.ts"],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "index.html",
+        "models-lab.html",
+        "server/index.ts",
+        "server/world.ts",
+        "tools/**/*.{ts,mjs}",
+        "tools/**/*.html"
+      ],
+      "project": ["src/**/*.{ts,js}", "shared/**/*.ts", "server/**/*.ts", "tools/**/*.{ts,mjs}"],
+      "ignoreBinaries": ["ffmpeg", "ffprobe"]
+    },
+    "desktop": {
+      "entry": ["main.mjs", "preload.cjs", "update.mjs", "content.mjs"],
+      "project": ["*.{mjs,cjs}"],
+      "ignoreBinaries": ["electron", "electron-builder"],
+      "ignoreDependencies": ["electron-builder"]
+    }
+  }
+}
