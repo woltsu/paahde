@@ -198,7 +198,7 @@ when you find it stale.
   solar farms), on a pad (`withTowerPad`) the shelters, crash sites, scrap and wrecks keep off (`towerWithin`). Legs,
   mast, deck rails and cabinet collide (`collideTowers`), the three decks are desert ground (`towerGround`), the ladder is
   the desert's `Level.ladder` (`towerLadder`: where a climber hangs on it; F grabs it, `PlayerState.climb`, shared/sim.ts
-  `stepClimb`; the body's hands and feet rung by rung in src/models/scavenger.ts `climbLadder` from
+  `stepClimb`; the body's hands and feet rung by rung in src/models/ladderPose.ts `climbLadder` from
   src/models/climbCycle.ts, the clank of each in src/audio/climbSound.ts), legs and cabinet stop
   shots (`towerSolid`). Three fixtures where parts are fitted (`SPOTS`, `SPOT_ITEMS`: the radio at the cabinet, the dish
   drive on the dish deck, the antenna feed on the top deck), each gear (`fixture`, shared/gear.ts) in a box of its own
@@ -551,11 +551,11 @@ Everything built is shared, and anyone can take a building down.
 - `shared/mace.ts` — the scrap mace (a two-handed club made by hand from scrap): a wide stroke, two blows break a
   crawler's flank lenses; swung and tested against the walkers as drawn in `src/held/mace.ts`, held and swung in the hands'
   MaceIdle / MaceSwing clips on `MaceMount` (tools/models/hands.py) and by the avatar (`MACE`, `MACE_STROKE` in
-  src/models/scavenger.ts), model `src/models/mace.ts`, checked by `onSwing` (server/world.ts) and `GuardianServer.smash`
+  src/models/scavengerPoses.ts), model `src/models/mace.ts`, checked by `onSwing` (server/world.ts) and `GuardianServer.smash`
 - `tools/models/blaster.py`, `tools/models/graviton.py` — the blaster's and the graviton pistol's models
   (public/models/blaster.glb, 1.11 m, a 75 mm wide receiver; graviton.glb; src/models/outfit.ts `GUN_MODELS`): held in the hands' Blaster* / Graviton*
   clips on `BlasterMount` / `GravitonMount` (src/held/viewmodel.ts, muzzle from the `<Gun>Muzzle` markers), by the avatar
-  (`BLASTER` / `PISTOL` in src/models/scavenger.ts GUN_HOLD), on the sand (src/world/loot.ts), icons by
+  (`BLASTER` / `PISTOL` in src/models/scavengerPoses.ts GUN_HOLD), on the sand (src/world/loot.ts), icons by
   tools/blender/finds.py
 - `tools/models/piercer.py` — the piercer's model (public/models/piercer.glb, 1.76 m, `GUN_MODELS`): an open-rail
   anti-materiel rifle with a scope. Both it and the blaster are modelled at their numbers and then scaled up (`SCALE`)

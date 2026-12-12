@@ -23,7 +23,6 @@ const DARK = mat(0x2e2a26, 0.7, 0.4);
 const STEEL = mat(0x8a8f86, 0.5, 0.7);
 const CLOTH = mat(0x7a5e3a, 0.95, 0);
 const WOOD = mat(0x6b4a2e, 0.9, 0);
-const RED = mat(0xa84a32, 0.6, 0.3);
 const SCREEN = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(0.35, 1, 0.75).multiplyScalar(1.6) });
 
 function box(g: THREE.Object3D, w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0) {
@@ -38,14 +37,6 @@ function cyl(g: THREE.Object3D, r: number, h: number, m: THREE.Material, x = 0, 
   o.position.set(x, y, z);
   g.add(o);
   return o;
-}
-
-/** A long tool held at the side: built hanging down -Y from the grip, then tipped forward by `tip` (rad). */
-function tool(tip: number, build: (g: THREE.Group) => void) {
-  const g = new THREE.Group();
-  build(g);
-  g.rotation.x = tip;
-  return g;
 }
 
 /**
@@ -87,7 +78,7 @@ const HELD: Record<string, (loaded: () => void) => THREE.Object3D> = {
     box(g, 0.02, 0.07, 0.07, DARK, -0.012, -0.035, 0);
     return g;
   },
-  // Muzzle forward and a little down. The avatar turns and places the guns itself (scavenger.ts GUN_HOLD: the rifle
+  // Muzzle forward and a little down. The avatar turns and places the guns itself (scavengerPoses.ts GUN_HOLD: the rifle
   // across the body in both hands, or shouldered to aim; the pistol by the thigh, or held out at arm's length).
   laser_rifle: (loaded) => {
     const g = gunModel('laser_rifle', loaded);
@@ -139,7 +130,7 @@ const HELD: Record<string, (loaded: () => void) => THREE.Object3D> = {
     return g;
   },
   // The scrap mace (src/models/mace.ts, in the pistol's frame, the shaft along +Z): in both hands, the avatar places it
-  // (scavenger.ts GUN_HOLD).
+  // (scavengerPoses.ts GUN_HOLD).
   scrap_mace: () => shadows(maceModel().obj),
   // The receivers: held like the jammer.
   ...Object.fromEntries(BOSS_KINDS.map((k) => [RECEIVERS[k], () => {

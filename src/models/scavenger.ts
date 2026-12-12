@@ -7,18 +7,20 @@
 // The root faces -Z (same as the placeholder avatar: facing 0 looks down -Z) with its origin at the feet.
 // The glb is fetched once and shared; each instance gets its own skeleton (SkeletonUtils.clone) and its
 // own copy of the `PlayerTint` material (scarf, face mask, sash, armband), which setColor() recolours.
-// setLook() says what they wear (shared/look.ts): the chosen pieces (their own meshes in the glb, LOOK_PIECES) are
-// merged with the body into one skinned mesh per material (cached per set of pieces, shared by every instance), and the
+// setLook() says what they wear (shared/look.ts): the chosen pieces (their own meshes in the glb,
+// src/models/scavengerLook.ts LOOK_PIECES) are merged with the body into one skinned mesh per material (cached per set
+// of pieces, shared by every instance), and the
 // dyed cloth (DyeRobe / DyeCape / DyeWrap, this instance's copies) takes the chosen dyes. The look's body (human, dwarf,
 // gnome: shared/look.ts bodyScale) scales the root, the legs, the chest and the head bone: everything placed in root
 // space (the hand and foot targets) grows with the body, except what's in hand: that is counter-scaled to the same
 // size on any body (a gun is a gun, however small its holder), the hands' places on it too. The bike's contact points
-// (RidePose, the parent's space) stay where they are and the rider tucks and tucks its feet up to reach them. Each body walks its own way (GAITS).
+// (RidePose, the parent's space) stay where they are and the rider tucks and tucks its feet up to reach them
+// (src/models/ridePose.ts; a ladder's rungs likewise, src/models/ladderPose.ts). Each body walks its own way (GAITS).
 // setOutfit() says what's in the hand (carried at the right hip, src/models/outfit.ts) and which gear is worn:
 // the backpack (its own mesh in the glb), the wrist computer and the storm detector on the belt, the shield plate on
 // the chest (SHIELD_URL), and which things in the bag are carried on the body (CARRIED: their own meshes too). Each
 // piece shows its tier (src/held/tierLook.ts; `tiers`: shared/gear.ts gearTiers). A gun in hand
-// (GUN_HOLD) is carried at the low ready, or raised along the look pitch while `aiming`.
+// (src/models/scavengerPoses.ts GUN_HOLD) is carried at the low ready, or raised along the look pitch while `aiming`.
 import * as THREE from 'three/webgpu';
 import { startup } from '../render/graphics.ts';
 import { limitColorTextures } from './textureBudget.ts';
@@ -27,17 +29,21 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { LegIk, lowestAnkles, type Ground } from './legIk';
 import { Ragdoll, type RagdollGround } from './ragdoll';
 import { CrouchGait } from './crouchGait';
-import { LEFT_FOOT, LEFT_HAND, limbAt, RIGHT_FOOT, RIGHT_HAND } from './climbCycle';
-import { CLIMB_D, RUNG } from '../../shared/towers.ts';
 import type { RidePose } from '../players';
 import { carriedBit, tierIn, type TierSlot, wornBit } from '../../shared/gearBits.ts';
 import { applyTier } from '../held/tierLook';
 import { beltModel, disposeModel, DRAW_IN, heldModel, heldMuzzle, wristModel } from './outfit';
 import { MACE_LEFT } from './mace';
 import { LAMP_ON } from './jammer';
-import { RECEIVERS } from '../../shared/bosses.ts';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bodyScale, type BodyScale, DYE_COLORS, dyeIndex, type Look, lookOption, unpackLook } from '../../shared/look.ts';
+import { aim, type LimbRig, orient, reach, rotateAboutRoot } from './boneIk';
+import { climbLadder } from './ladderPose';
+import { ride } from './ridePose';
+import { ALL_PIECES, mergedLook, piecesOf } from './scavengerLook';
+import {
+  CANTEEN_GRIP, FIST, GUN_FIST, GUN_HOLD, type Grip, type GunHold, type StrokeKey, MACE, MACE_STROKE, MACE_SWING_S, SCOPE_EYE, SCOPE_READY, SCOPE_READY_AT,
+  SCOPE_READY_UP, SLIDE_FINGERS, SLIDE_HAND, SLIDE_LEAN, SLIDE_REST,
+} from './scavengerPoses';
+import { bodyScale, type BodyScale, DYE_COLORS, dyeIndex, unpackLook } from '../../shared/look.ts';
 
 export type ScavengerPose = {
   /** Horizontal speed in m/s. */
@@ -231,6 +237,16 @@ export class ScavengerModel {
   private color: number;
   private disposed = false;
   private releaseMerged: (() => void) | null = null;
+  /** The bones the ride and ladder poses drive (src/models/ridePose.ts, ladderPose.ts), read live: init and setLook
+   *  change them. */
+  private rig: LimbRig = (() => {
+    const m = this;
+    return {
+      get root() { return m.root; }, get tilt() { return m.tilt; }, get hips() { return m.hips; }, get spine() { return m.spine; },
+      get neck() { return m.neck; }, get arms() { return m.arms; }, get legs() { return m.legs; }, get hands() { return m.hands; },
+      get body() { return m.body; }, close: (side: number, curl: number[]) => m.close(side, curl),
+    };
+  })();
 
   constructor(color = 0xffffff) {
     this.color = color;
@@ -705,8 +721,8 @@ export class ScavengerModel {
     }
     else if (this.held?.visible && this.item === 'spyglass') this.holdScope(this.held, loose || !!pose.digging, pitch);
     else if (this.held?.visible) this.holdItem(this.held, loose || !!pose.digging);
-    if (pose.ride) return this.ride(pose.ride);
-    if (pose.ladder) return this.climbLadder(pose.ladder);
+    if (pose.ride) return ride(this.rig, pose.ride);
+    if (pose.ladder) return climbLadder(this.rig, pose.ladder);
     // Plant the feet: lock while the clip has them down (not when sliding: the sand moves with you).
     const clip = this.current?.getClip().name ?? '';
     let lock = pose.grounded && !pose.sliding && !pose.powerSlide && pose.plant !== false ? (this.minAnkle.get(clip) ?? null) : null;
@@ -1089,130 +1105,6 @@ export class ScavengerModel {
     }
   }
 
-  /** Sit on the bike: move the body so the hips are on the seat, bend the upper body, then reach the hands and feet. */
-  private ride(r: RidePose) {
-    if (!this.hips || !this.spine) return;
-    this.tilt.rotation.set(0, 0, 0);
-    this.root.updateMatrixWorld(true);
-    // The pose is in the parent's space; this root is scaled to the body's size.
-    const toRoot = _im.copy(this.root.matrix).invert();
-    // A short rider sits up on the front of the seat, nearer the bars.
-    const forward = RIDE_FORWARD * (1 - this.body.stride);
-    _t.copy(r.seat).add(_o.set(0, forward * (r.perch ?? RIDE_PERCH), -forward)).applyMatrix4(toRoot);
-    this.tilt.position.add(_t.sub(this.root.worldToLocal(this.hips.getWorldPosition(_p))));
-    this.root.updateMatrixWorld(true);
-    rotateAboutRoot(this.root, this.spine, Z_AXIS, r.lean);
-    rotateAboutRoot(this.root, this.spine, Y_AXIS, r.twist);
-    rotateAboutRoot(this.root, this.spine, X_AXIS, -r.tuck);
-    // Keep looking ahead over the bars.
-    if (this.neck) rotateAboutRoot(this.root, this.neck, X_AXIS, r.tuck * 0.8);
-    this.root.updateMatrixWorld(true);
-    // Short arms (a dwarf, a gnome) can't reach the bars sitting up: lean further over them until they can.
-    for (let n = 0; n < RIDE_REACH_STEPS && this.arms.length === 2; n++) {
-      let short = 0;
-      for (let i = 0; i < 2; i++) {
-        const arm = this.arms[i];
-        const len = arm[0].getWorldPosition(_s0).distanceTo(arm[1].getWorldPosition(_t)) + _t.distanceTo(arm[2].getWorldPosition(_o));
-        this.root.localToWorld(_t.copy(r.grips[i]).applyMatrix4(toRoot));
-        short = Math.max(short, _s0.distanceTo(_t) - len * 0.97);
-      }
-      if (short <= 0) break;
-      rotateAboutRoot(this.root, this.spine, X_AXIS, -RIDE_REACH_STEP);
-      if (this.neck) rotateAboutRoot(this.root, this.neck, X_AXIS, RIDE_REACH_STEP);
-      this.root.updateMatrixWorld(true);
-    }
-    for (let i = 0; i < 2; i++) {
-      const side = i === 0 ? -1 : 1;
-      const arm = this.arms[i];
-      if (arm) {
-        // Wrist a hand's width behind and above the grip; elbows out and down; fingers forward round the bar.
-        this.root.localToWorld(_t.copy(r.grips[i]).applyMatrix4(toRoot).add(_o.set(-side * 0.02, 0.04, 0.07)));
-        reach(arm[0], arm[1], arm[2], _t, _pole.set(side, -0.6, 0.4).transformDirection(this.root.matrixWorld));
-        aim(arm[2], arm[3], this.root.localToWorld(_t.copy(r.grips[i]).applyMatrix4(toRoot).add(_o.set(0, -0.03, -0.05))));
-      }
-      const leg = this.legs[i];
-      if (leg) {
-        // Knees forward and a little out, toes forward and down off the peg. Legs too short for the pegs (a dwarf, a
-        // gnome) move the feet the climb's way instead (on the bike straight up onto the frame, on the quad up its toe
-        // ramp), as far as they need: to where that line first comes within the leg's reach of the hip.
-        this.tilt.worldToLocal(leg[0].getWorldPosition(_s0));
-        this.tilt.worldToLocal(this.root.localToWorld(_t.copy(r.pegs[i]).applyMatrix4(toRoot)));
-        const len = (leg[0].getWorldPosition(_o).distanceTo(leg[1].getWorldPosition(_p)) + _p.distanceTo(leg[2].getWorldPosition(_o))) / this.body.size;
-        const most = len * 0.95, c = r.climb ?? Y_AXIS;
-        _o.subVectors(_t, _s0);
-        const dc = _o.dot(c), far = _o.lengthSq() - most * most;
-        if (far > 0) _t.addScaledVector(c, Math.max(0, dc * dc >= far ? -dc - Math.sqrt(dc * dc - far) : -dc));
-        this.tilt.localToWorld(_t);
-        reach(leg[0], leg[1], leg[2], _t, _pole.set(side * 0.35, 0.3, -1).transformDirection(this.root.matrixWorld));
-        _o.copy(r.toe ?? RIDE_TOE).normalize().transformDirection(this.root.matrixWorld);
-        aim(leg[2], leg[3], _t.add(_o.multiplyScalar(0.17 * this.body.stride)));
-      }
-    }
-  }
-
-  /**
-   * On a ladder: the hips back from the rungs at a climber's height over the feet, leaning in a little; each hand round
-   * its rung (fingers over the top, wrist behind and above it, elbows out and down), each foot's ball on its rung (the
-   * ankle behind and above it, knees towards the ladder, toes through). The rungs each limb is on come from the height
-   * (src/models/climbCycle.ts); a limb moving swings back off the ladder in an arc, its hand open. Measured from the
-   * body's own legs and arms, so every body (human, dwarf, gnome) climbs the same ladder.
-   */
-  private climbLadder(c: { h: number; top: number }) {
-    if (!this.hips || !this.spine || this.arms.length < 2 || this.legs.length < 2) return;
-    this.tilt.rotation.set(0, 0, 0);
-    this.root.updateMatrixWorld(true);
-    const parent = this.root.parent!;
-    // In the parent's space (the climber's: feet at the origin on the climbing line, the rungs CLIMB_D ahead along -Z):
-    // the standing body's hip height and shoulder height, as the Idle clip has them.
-    const at = (o: THREE.Object3D, v: THREE.Vector3) => parent.worldToLocal(o.getWorldPosition(v));
-    const hipY = at(this.hips, _s0).y - Math.min(at(this.legs[0][2], _t).y, at(this.legs[1][2], _o).y) + ANKLE_OVER_RUNG;
-    const shoulderY = at(this.arms[1][0], _p).y - at(this.hips, _t).y + hipY;
-    // The hands go a whole number of rungs over the feet: from the chest to a little over the head as they step (the
-    // arms near straight, as in climbers measured: the elbow some 25° bent at its most).
-    const up = Math.max(2, Math.round((shoulderY + 0.1) / RUNG)) * RUNG;
-    const limbs = [0, 1, 2, 3].map((i) => limbAt(i, c.h, up, c.top));
-    const rungZ = -CLIMB_D;
-    // The hips: over the lower foot's rung by most of the legs' length, back from the rungs; swaying a little towards the
-    // side whose hand holds while the other moves.
-    const feet = (limbs[RIGHT_FOOT].y + limbs[LEFT_FOOT].y) / 2 - c.h;
-    const sway = (limbs[LEFT_HAND].lift - limbs[RIGHT_HAND].lift) * 0.03;
-    const toRoot = _im.copy(this.root.matrix).invert();
-    _t.set(sway, feet + hipY * HIP_BEND, rungZ + HIP_BACK).applyMatrix4(toRoot);
-    this.tilt.position.add(_t.sub(this.root.worldToLocal(this.hips.getWorldPosition(_p))));
-    this.root.updateMatrixWorld(true);
-    // Lean the chest in towards the rungs; the head comes back up to look at them (the look pitch is on top).
-    rotateAboutRoot(this.root, this.spine, X_AXIS, -LEAN_IN);
-    if (this.neck) rotateAboutRoot(this.root, this.neck, X_AXIS, LEAN_IN * 0.7);
-    this.root.updateMatrixWorld(true);
-    const world = (x: number, y: number, z: number) => this.root.localToWorld(_t.set(x, y, z).applyMatrix4(toRoot));
-    for (let i = 0; i < 2; i++) {
-      const side = i === 0 ? -1 : 1;
-      // Arms: 0 left, 1 right; limbs: 0 right hand, 1 left hand.
-      const hand = limbs[i === 0 ? LEFT_HAND : RIGHT_HAND], arm = this.arms[i];
-      // An overhand grip, as a climber holds a rung: the wrist straight, in line with the forearm, behind the rung
-      // and a little over it (the palm comes down on its top), the fingers wrapping over and round its front, the
-      // thumb under it towards the other hand. So the hand points the way the arm reaches from the shoulder.
-      const g = _cg.set(side * HAND_X, hand.y - c.h, rungZ + hand.lift * HAND_LIFT);
-      const d = _cd.copy(g).sub(parent.worldToLocal(arm[0].getWorldPosition(_cs))).normalize();
-      const w = world(g.x - d.x * GRIP_BACK, g.y - d.y * GRIP_BACK + GRIP_OVER, g.z - d.z * GRIP_BACK).clone();
-      reach(arm[0], arm[1], arm[2], w, _pole.set(side, -0.8, 0.35).transformDirection(this.root.matrixWorld));
-      const hm = this.hands[i];
-      if (hm) {
-        // Fingers along the reach, tipped down a little over the rung; thumb in towards the other hand. Parent space
-        // directions to world: the parent's rotation only.
-        parent.getWorldQuaternion(_cq);
-        _ga.set(d.x, d.y - GRIP_TIP, d.z).normalize().applyQuaternion(_cq);
-        _gt.set(-side, -0.3, 0).normalize().applyQuaternion(_cq);
-        orient(arm[2], hm.a, hm.t, _ga, _gt);
-      }
-      this.close(i, hand.move > 0 ? OPEN : RUNG_FIST);
-      const foot = limbs[i === 0 ? LEFT_FOOT : RIGHT_FOOT], leg = this.legs[i];
-      const fx = side * FOOT_X, fy = foot.y - c.h + ANKLE_OVER_RUNG + foot.lift * FOOT_RAISE, fz = rungZ + ANKLE_BEHIND + foot.lift * FOOT_LIFT;
-      reach(leg[0], leg[1], leg[2], world(fx, fy, fz).clone(), _pole.set(side * 0.25, 0.4, -1).transformDirection(this.root.matrixWorld));
-      aim(leg[2], leg[3], world(fx, fy - 0.07, fz - 0.2));
-    }
-  }
-
   dispose() {
     this.disposed = true;
     this.releaseMerged?.();
@@ -1234,226 +1126,9 @@ export class ScavengerModel {
   }
 }
 
-/** How a held thing sits in the right hand, in the thing's own frame: the fingers' direction (wrist to knuckles),
- *  the thumb side, where the wrist is, and how far the two finger joints and the thumb close round it (rad, over
- *  the clip's). */
-type Grip = { a: THREE.Vector3; t: THREE.Vector3; wrist: THREE.Vector3; curl: number[]; frame: THREE.Matrix4 };
-function makeGrip(a: THREE.Vector3, t: THREE.Vector3, wrist: THREE.Vector3, curl: [number, number, number]): Grip {
-  a.normalize();
-  t.addScaledVector(a, -t.dot(a)).normalize();
-  const frame = new THREE.Matrix4().makeBasis(a, t, new THREE.Vector3().crossVectors(a, t)).setPosition(wrist).invert();
-  return { a, t, wrist, curl, frame };
-}
-/** The canteen (canteen.glb: origin at the bottom, up +Y, width X, front +Z) held by its outer edge: palm on the
- *  edge, thumb up, fingers forward over the front, the body inboard of the hand. */
-const CANTEEN_GRIP = makeGrip(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.09, 0.09, 0.06), [0.8, 0.6, 0.5]);
-/** A fist round a handle at the origin, running fore and aft (thumb forward), fingers down. */
-const FIST = makeGrip(new THREE.Vector3(-0.2, -1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0.044, 0.068, 0), [1.1, 1.0, 1.2]);
-/** Fingers and thumb round a gun's grip or the spyglass's barrel. */
-const GUN_FIST = [0.9, 0.8, 0.7];
-
-/** The carried spyglass (root space): objective down and a little forward, its up, and the grip from the right
- *  shoulder joint (down by the thigh). Raised: the grip is SCOPE_EYE ahead of the eye (the drawn-out eyepiece). */
-const SCOPE_READY = new THREE.Vector3(0.05, -0.9, -0.35).normalize();
-const SCOPE_READY_UP = new THREE.Vector3(0, 0.35, -0.9);
-const SCOPE_READY_AT = new THREE.Vector3(0.06, -0.52, -0.1);
-const SCOPE_EYE = 0.215;
-
-/** How a gun is held (root space: forward -Z, right +X, up +Y). */
-type GunHold = {
-  /** At the low ready: the muzzle direction, the gun's up, and the grip from the right shoulder joint. */
-  ready: THREE.Vector3; readyUp: THREE.Vector3; readyAt: THREE.Vector3;
-  /** Aiming: the grip is `aimOut` along the aim from the shoulder joint + `aimFrom`. */
-  aimFrom: THREE.Vector3; aimOut: number;
-  /** Where the right elbow points, at the ready and aiming. */
-  elbow: THREE.Vector3; aimElbow: THREE.Vector3;
-  /** Torso turn into the aiming stance (rad about +Y; - brings the left shoulder forward). */
-  twist: number;
-  /** Two hands: the left closes this far along the bore ahead of the grip (the handguard). */
-  support?: number;
-};
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-/** The rifle across the body, muzzle down to the front left, both hands; aiming, the butt in the shoulder. The
- *  pistol (and the jammer, built in its frame) in the right hand, down by the thigh; aiming, the arm out straight. */
-const RIFLE: GunHold = {
-  ready: V(-0.62, -0.38, -0.55).normalize(), readyUp: V(0.25, 1, -0.2), readyAt: V(-0.04, -0.34, -0.24),
-  aimFrom: V(-0.06, -0.06, 0.02), aimOut: 0.3,
-  elbow: V(0.7, -0.6, 0.6), aimElbow: V(1, -0.9, 0.3),
-  twist: -0.45, support: 0.24,
-};
-/** The blaster: held as the rifle, the left hand a little further out along its longer handguard, the stock a little
- *  lower aiming (its sights are up on the carry handle). */
-const BLASTER: GunHold = {
-  ready: V(-0.62, -0.4, -0.55).normalize(), readyUp: V(0.25, 1, -0.2), readyAt: V(-0.04, -0.36, -0.24),
-  aimFrom: V(-0.06, -0.11, 0.02), aimOut: 0.33,
-  elbow: V(0.7, -0.6, 0.6), aimElbow: V(1, -0.9, 0.3),
-  twist: -0.45, support: 0.31,
-};
-/** The piercer: the heaviest thing carried. Low across the hips, the long rails sloping down to the front left, the left
- *  hand braced under the handguard further out; aiming, the stock lower in the shoulder (its scope sits high) and the
- *  torso turned further into it. */
-const PIERCER: GunHold = {
-  ready: V(-0.55, -0.43, -0.64).normalize(), readyUp: V(0.25, 1, -0.3), readyAt: V(-0.03, -0.4, -0.2),
-  aimFrom: V(-0.06, -0.13, 0.03), aimOut: 0.32,
-  elbow: V(0.7, -0.8, 0.5), aimElbow: V(1, -1, 0.3),
-  twist: -0.55, support: 0.33,
-};
-const PISTOL: GunHold = {
-  ready: V(-0.05, -0.75, -0.6).normalize(), readyUp: V(0, 0.6, -0.75), readyAt: V(0.07, -0.5, -0.12),
-  aimFrom: V(-0.04, -0.02, 0), aimOut: 0.56,
-  elbow: V(0.5, -0.4, 1), aimElbow: V(0.4, -1, 0),
-  twist: 0.2,
-};
-/** The scrap mace (src/models/mace.ts, the shaft along +Z) in both fists like a bat, the left fist MACE_LEFT below the
- *  right: shouldered, the shaft resting back over the right shoulder, the fists at the chest. Swung (swing), the hold follows MACE_STROKE. */
-const MACE: GunHold = {
-  ready: V(0.3, 0.55, 0.78).normalize(), readyUp: V(0, 0, -1), readyAt: V(-0.06, -0.36, -0.16),
-  aimFrom: V(0, 0, 0), aimOut: 0,
-  elbow: V(0.7, -0.8, 0.3), aimElbow: V(0.7, -0.8, 0.3),
-  twist: 0, support: MACE_LEFT,
-};
-/** The mace's stroke (as the hands' MaceSwing, tools/models/hands.py): when (0..1 of MACE_SWING_S); the shaft's
- *  direction; the right fist from the right shoulder; the torso's turn (rad, + to the left) and lean forward (rad), in
- *  root space (forward -Z, right +X, up +Y). Slow up onto the right shoulder, whipped round flat through the blow
- *  ahead (MACE_STRIKE_MS), carried through low to the left as the body unwinds, and back up. */
-type StrokeKey = { t: number; dir: THREE.Vector3; at: THREE.Vector3; turn: number; lean: number };
-const MACE_SWING_S = 0.7;
-const MACE_STROKE: StrokeKey[] = [
-  { t: 0, dir: MACE.ready, at: MACE.readyAt, turn: 0, lean: 0 },
-  { t: 0.32, dir: V(0.55, 0.5, 0.65), at: V(0.04, -0.06, 0), turn: -0.55, lean: -0.08 }, // wound back, rearing up
-  { t: 0.43, dir: V(0.9, 0.1, -0.4), at: V(0, -0.2, -0.3), turn: -0.2, lean: 0.1 }, // coming round flat from the right
-  { t: 0.5, dir: V(-0.1, 0, -1), at: V(-0.14, -0.28, -0.46), turn: 0.25, lean: 0.3 }, // the blow, level ahead, leaning into it
-  { t: 0.6, dir: V(-0.95, -0.1, -0.25), at: V(-0.32, -0.33, -0.32), turn: 0.5, lean: 0.25 }, // through to the left
-  { t: 0.76, dir: V(-0.6, -0.45, 0.6), at: V(-0.28, -0.4, -0.14), turn: 0.4, lean: 0.15 }, // carried through low left
-  { t: 1, dir: MACE.ready, at: MACE.readyAt, turn: 0, lean: 0 },
-];
-const GUN_HOLD: Record<string, GunHold> = {
-  laser_rifle: RIFLE, laser_pistol: PISTOL, blaster: BLASTER, piercer: PIERCER, graviton_pistol: PISTOL, jammer: PISTOL, grinder: PISTOL, wrench: PISTOL, scrap_mace: MACE, ...Object.fromEntries(Object.values(RECEIVERS).map((k) => [k, PISTOL])),
-};
-
-/** Speed slide (slidePose): extra lean back (rad) and where the trailing left hand touches the sand (root space,
- *  forward -Z, along the slope). */
-const SLIDE_LEAN = 0.35;
-const SLIDE_HAND = V(-0.42, 0.05, 0.3);
-/** Where the free right hand rests from its shoulder (tilt space), and its fingers' direction (forward, a little down). */
-const SLIDE_REST = V(0.22, -0.24, -0.44);
-const SLIDE_FINGERS = V(-0.03, -0.06, -0.15);
 const _saved = Array.from({ length: 8 }, () => new THREE.Quaternion());
 
 const BACK = wornBit('back'), WRIST = wornBit('wrist'), BELT = wornBit('belt'), ARMOR = wornBit('armor');
-/** The glb's meshes (tools/models/scavenger.py LOOK_MESH) for each option of each slot of the look (shared/look.ts);
- *  the dye slots have none. */
-const LOOK_PIECES: Record<string, Record<string, string[]>> = {
-  hood: { hood: ['Hood'], cowl: ['Cowl'], ragged: ['HoodRagged'], shroud: ['Shroud'] },
-  eyes: { goggles: ['Goggles'], monocle: ['Monocle'], round: ['RoundSpecs'], welder: ['Welder'], big: ['BigGoggles'] },
-  face: { respirator: ['Respirator'], side: ['SideMask'], none: [], filter: ['FilterMask'], muzzle: ['MuzzleMask'], grille: ['GrillePlate'], bandages: ['FaceWrap'] },
-  scarf: { scarf: ['Scarf'], long: ['ScarfLong'], bib: ['Bib'], veil: ['Veil'], none: [] },
-  cape: { cape: ['Cape'], poncho: ['Poncho'], none: [], mantle: ['Mantle'] },
-  shoulder: { none: [], plate: ['ShoulderPlate'] },
-  gloves: { leather: ['Gloves'], wrapped: ['GlovesWrapped'], gauntlet: ['Gloves', 'Gauntlets'] },
-  boots: { buckled: ['Boots'], wrapped: ['BootsWrapped'], guard: ['Boots', 'ShinGuards'], tall: ['Boots', 'BootTops'] },
-  rags: { none: [], rags: ['Rags'] },
-  stole: { none: [], stole: ['Stole'] },
-  belt: { none: [], rope: ['RopeBelt'] },
-  satchel: { none: [], satchel: ['Satchel'] },
-};
-const ALL_PIECES = [...new Set(Object.values(LOOK_PIECES).flatMap((o) => Object.values(o).flat()))].map((n) => `Scavenger_${n}`);
-
-function piecesOf(look: Look): string[] {
-  return Object.entries(LOOK_PIECES).flatMap(([slot, options]) =>
-    (options[lookOption(look, slot as keyof typeof LOOK_PIECES & keyof Look)] ?? []).map((n) => `Scavenger_${n}`));
-}
-
-/** The body and pieces `names`, merged into one geometry per material (by material name), made once per set of pieces
- *  for the glb and shared by every instance. Null if they can't be merged. */
-type MergedLook = { geometry: Map<string, THREE.BufferGeometry> | null; owned: THREE.BufferGeometry[]; refs: number; used: number; bytes: number };
-const mergedCache = new WeakMap<GLTF, Map<string, MergedLook>>();
-const MERGED_CACHE_BYTES = 16 * 1024 * 1024;
-const MERGED_CACHE_LOOKS = 24;
-let mergedClock = 0;
-
-function trimMerged(cache: Map<string, MergedLook>) {
-  let bytes = [...cache.values()].reduce((sum, entry) => sum + entry.bytes, 0);
-  const unused = [...cache].filter(([, entry]) => entry.refs === 0).sort((a, b) => a[1].used - b[1].used);
-  for (const [key, entry] of unused) {
-    if (cache.size <= MERGED_CACHE_LOOKS && bytes <= MERGED_CACHE_BYTES) break;
-    for (const geometry of entry.owned) geometry.dispose();
-    bytes -= entry.bytes;
-    cache.delete(key);
-  }
-}
-
-function mergedLook(gltf: GLTF, names: string[], pieces: Map<string, THREE.SkinnedMesh[]>) {
-  let cache = mergedCache.get(gltf);
-  if (!cache) mergedCache.set(gltf, (cache = new Map()));
-  const key = names.join('|');
-  const lease = (entry: MergedLook) => {
-    entry.refs++;
-    entry.used = ++mergedClock;
-    trimMerged(cache!);
-    let released = false;
-    return { geometry: entry.geometry, release: () => {
-      if (released) return;
-      released = true;
-      entry.refs--;
-      trimMerged(cache!);
-    } };
-  };
-  const hit = cache.get(key);
-  if (hit) return lease(hit);
-  const byMat = new Map<string, THREE.BufferGeometry[]>();
-  const bones = pieces.get('Scavenger_Body')?.[0].skeleton.bones.map((b) => b.name).join() ?? '';
-  let ok = true;
-  for (const name of names) {
-    for (const p of pieces.get(name) ?? []) {
-      // every piece must be skinned to the same bones, in the same order, for its joint indices to mean the same
-      if (p.skeleton.bones.map((b) => b.name).join() !== bones) ok = false;
-      const m = (p.material as THREE.Material).name;
-      if (!byMat.has(m)) byMat.set(m, []);
-      byMat.get(m)!.push(p.geometry);
-    }
-  }
-  let out: Map<string, THREE.BufferGeometry> | null = ok ? new Map() : null;
-  const owned: THREE.BufferGeometry[] = [];
-  for (const [m, geoms] of byMat) {
-    if (!out) break;
-    const g = geoms.length === 1 ? geoms[0] : mergeGeometries(conformed(geoms));
-    if (!g) out = null;
-    else {
-      out.set(m, g);
-      if (geoms.length > 1) owned.push(g);
-    }
-  }
-  if (!out) { for (const geometry of owned) geometry.dispose(); owned.length = 0; }
-  const bytes = owned.reduce((sum, g) => sum + (g.index?.array.byteLength ?? 0)
-    + Object.values(g.attributes).reduce((n, a) => n + a.array.byteLength, 0), 0);
-  const entry: MergedLook = { geometry: out, owned, refs: 0, used: 0, bytes };
-  cache.set(key, entry);
-  return lease(entry);
-}
-
-/** `geoms` with every attribute in one array type, as mergeGeometries needs: the exporter writes each mesh's joint
- *  indices (and quantized attributes) in the smallest type that fits it. Copies only what differs. */
-function conformed(geoms: THREE.BufferGeometry[]): THREE.BufferGeometry[] {
-  const mixed = Object.keys(geoms[0].attributes).filter(
-    (k) => new Set(geoms.map((g) => g.getAttribute(k)?.array.constructor)).size > 1);
-  if (!mixed.length) return geoms;
-  return geoms.map((g) => {
-    const c = new THREE.BufferGeometry();
-    c.setIndex(g.getIndex());
-    for (const [k, a] of Object.entries(g.attributes) as [string, THREE.BufferAttribute][]) {
-      if (!mixed.includes(k)) {
-        c.setAttribute(k, a);
-        continue;
-      }
-      const out = k === 'skinIndex' ? new Uint16Array(a.count * a.itemSize) : new Float32Array(a.count * a.itemSize);
-      for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) out[i * a.itemSize + j] = a.getComponent(i, j);
-      c.setAttribute(k, new THREE.BufferAttribute(out, a.itemSize));
-    }
-    return c;
-  });
-}
-
 /** glb meshes of things carried on the body (tools/models/scavenger.py GEAR_MESH) and the gear bits that show them:
  *  the scrap plate is strapped to the backpack, so it needs it too. */
 const CARRIED: [string, number, TierSlot | null][] = [
@@ -1494,9 +1169,7 @@ function clamp(x: number, lo: number, hi: number) {
   return Math.min(hi, Math.max(lo, x));
 }
 
-const _axis = new THREE.Vector3();
 const _q = new THREE.Quaternion();
-const _qa = new THREE.Quaternion();
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -1510,12 +1183,6 @@ const _up = new THREE.Vector3();
 const _right = new THREE.Vector3();
 const _s0 = new THREE.Vector3();
 const _m = new THREE.Matrix4();
-const _s = new THREE.Vector3();
-const _e = new THREE.Vector3();
-const _w = new THREE.Vector3();
-const _dir = new THREE.Vector3();
-const _bend = new THREE.Vector3();
-const _from = new THREE.Vector3();
 const _wq = new THREE.Quaternion();
 const _q0 = new THREE.Quaternion();
 const _q1 = new THREE.Quaternion();
@@ -1529,87 +1196,15 @@ const RUN_SWING_BACK = 1.15;
 const RUN_ELBOW = 1.45;
 const RUN_ELBOW_VAR = 0.35;
 const RUN_TWIST = 0.12;
-/** A rider short of the bars leans over them this much more at a time (rad), at most this many times. */
-const RIDE_REACH_STEP = 0.08;
-const RIDE_REACH_STEPS = 6;
-/** How far forward on the seat a rider with no legs at all would sit (m; a gnome half that, on the back of the tank),
- *  and how much higher per metre forward (the seat rises to the tank). */
-const RIDE_FORWARD = 0.42;
-const RIDE_PERCH = 0.3;
-/** Where a rider's toes point when the vehicle doesn't say (RidePose.toe): forward and down off the bike's pegs. */
-const RIDE_TOE = new THREE.Vector3(0, -1, -1);
 const RUN_UPPER = 0.29;
 const RUN_FORE = 0.26;
-const _pq = new THREE.Quaternion();
 const _ga = new THREE.Vector3();
 const _gt = new THREE.Vector3();
 const _gc = new THREE.Vector3();
 const _gm = new THREE.Matrix4();
-const _im = new THREE.Matrix4();
-// Climbing a ladder (climbLadder), in metres of the climber's space: the ankle over and behind the rung its ball is on;
-// the feet's and hands' half spread (inside the rails: shared/towers.ts RUNG_HALF); the hips behind the rungs and how
-// much of the standing hip height they keep (the knees bent); the chest's lean in (rad); a moving hand's and foot's
-// swing back off the ladder at the top of its arc, and the foot's lift; the fingers round a rung and open.
-const ANKLE_OVER_RUNG = 0.07, ANKLE_BEHIND = 0.12;
-const FOOT_X = 0.12, HAND_X = 0.17;
-const HIP_BACK = 0.36, HIP_BEND = 0.9;
-const LEAN_IN = 0.12;
-const HAND_LIFT = 0.12, FOOT_LIFT = 0.14, FOOT_RAISE = 0.06;
-const RUNG_FIST = [1.1, 1.0, 1.0], OPEN = [0.25, 0.2, 0.1];
-// The overhand grip: the wrist this far back from the rung along the reach and this far over it; the fingers tipped
-// down over the rung by this much (of the reach direction's length).
-const GRIP_BACK = 0.075, GRIP_OVER = 0.025, GRIP_TIP = 0.3;
-const _cg = new THREE.Vector3(), _cd = new THREE.Vector3(), _cs = new THREE.Vector3(), _cq = new THREE.Quaternion();
 const _gs = new THREE.Vector3();
 const _gb = new THREE.Vector3();
 /** Each skeleton's inverse bind matrices as loaded (ScavengerModel.thickenSkins scales its own copies from these). */
 const restInverses = new WeakMap<THREE.Skeleton, THREE.Matrix4[]>();
 const _gm2 = new THREE.Matrix4();
 const _gq = new THREE.Quaternion();
-const _gq2 = new THREE.Quaternion();
-
-/** Two-bone IK: turn `upper` and `lower` so `end` (the lower bone's child) reaches `target`, the middle joint
- *  bending towards `pole` (world directions and points). */
-function reach(upper: THREE.Object3D, lower: THREE.Object3D, end: THREE.Object3D, target: THREE.Vector3, pole: THREE.Vector3) {
-  upper.getWorldPosition(_s);
-  lower.getWorldPosition(_e);
-  end.getWorldPosition(_w);
-  const a = _s.distanceTo(_e), b = _e.distanceTo(_w);
-  _dir.subVectors(target, _s);
-  const d = clamp(_dir.length(), Math.abs(a - b) + 1e-3, a + b - 1e-3);
-  _dir.normalize();
-  const along = (a * a - b * b + d * d) / (2 * d);
-  _bend.copy(pole).addScaledVector(_dir, -pole.dot(_dir)).normalize();
-  _e.copy(_s).addScaledVector(_dir, along).addScaledVector(_bend, Math.sqrt(Math.max(0, a * a - along * along)));
-  aim(upper, lower, _e);
-  aim(lower, end, target);
-}
-
-/** Turn `bone` so its own directions `a` and `t` (its frame, square to each other) point along `A` and `T` (world). */
-function orient(bone: THREE.Object3D, a: THREE.Vector3, t: THREE.Vector3, A: THREE.Vector3, T: THREE.Vector3) {
-  T.addScaledVector(A.normalize(), -T.dot(A)).normalize();
-  _gq.setFromRotationMatrix(_gm2.makeBasis(a, t, _gc.crossVectors(a, t))).invert();
-  _gq2.setFromRotationMatrix(_gm2.makeBasis(A, T, _gc.crossVectors(A, T))).multiply(_gq);
-  bone.parent!.getWorldQuaternion(_pq);
-  bone.quaternion.copy(_pq.invert().multiply(_gq2));
-  bone.updateMatrixWorld(true);
-}
-
-/** Turn `bone` (the shortest way) so its child `child` lies on the line towards `target` (world). */
-function aim(bone: THREE.Object3D, child: THREE.Object3D, target: THREE.Vector3) {
-  bone.getWorldPosition(_p);
-  _from.subVectors(child.getWorldPosition(_w), _p).normalize();
-  _q.setFromUnitVectors(_from, _w.subVectors(target, _p).normalize());
-  bone.getWorldQuaternion(_wq);
-  bone.parent!.getWorldQuaternion(_pq);
-  bone.quaternion.copy(_pq.invert().multiply(_q).multiply(_wq));
-  bone.updateMatrixWorld(true);
-}
-
-/** Rotate `bone` by `angle` about one of the root's local axes (about X, + = look up for a model facing -Z). */
-function rotateAboutRoot(root: THREE.Object3D, bone: THREE.Object3D, axis: THREE.Vector3, angle: number) {
-  _axis.copy(axis).transformDirection(root.matrixWorld);
-  bone.getWorldQuaternion(_q);
-  _axis.applyQuaternion(_q.invert());
-  bone.quaternion.multiply(_qa.setFromAxisAngle(_axis, angle));
-}

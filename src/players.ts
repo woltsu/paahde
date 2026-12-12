@@ -78,7 +78,7 @@ export type ModelPose = {
   /** Sand height under the feet, when standing on sand (not scrap): lets the model plant its feet. */
   ground?: (x: number, z: number) => number;
   ride?: RidePose;
-  /** On a ladder: the feet's height over its foot and the highest a hand goes (src/models/scavenger.ts climbLadder). */
+  /** On a ladder: the feet's height over its foot and the highest a hand goes (src/models/ladderPose.ts climbLadder). */
   ladder?: { h: number; top: number };
   drinking?: boolean;
   aiming?: boolean;
@@ -314,7 +314,7 @@ export class Avatar {
     }
     if (this.fall(pose, dt)) return;
     // On a radio tower's ladder (shared/sim.ts PlayerState.climb): facing its rungs, the hands and feet on them
-    // (src/models/scavenger.ts climbLadder), each landing on a rung with a clank (src/audio/climbSound.ts).
+    // (src/models/ladderPose.ts climbLadder), each landing on a rung with a clank (src/audio/climbSound.ts).
     const on = pose.climb && !pose.ride ? climbingOn(pose.x, pose.y, pose.z) : null;
     if (on) {
       this.root.position.set(pose.x, pose.y, pose.z);

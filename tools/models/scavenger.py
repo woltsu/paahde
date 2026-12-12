@@ -108,7 +108,7 @@ GEAR_MESH = {'GearBack': 'Scavenger_Backpack', 'GearShovel': 'Scavenger_Shovel',
              'GearSidearm': 'Scavenger_Sidearm', 'GearScrap': 'Scavenger_Scrap'}
 
 
-# The pieces a player chooses between (shared/look.ts, src/models/scavenger.ts LOOK_PIECES), each split into its own
+# The pieces a player chooses between (shared/look.ts, src/models/scavengerLook.ts LOOK_PIECES), each split into its own
 # mesh the same way: vertex group → glb mesh.
 LOOK = {}
 LOOK_MESH = {}

@@ -7,7 +7,7 @@
 // Ridden (`Tug`, as src/vehicles/quad.ts draws the quad: src/main.ts ride()): the front wheels steer on their own kingpins, every
 // wheel turns with the ground speed, the wheel turns with the steering, the body rolls a little out of a turn and squats
 // on the throttle; the rider sits upright with both hands on the wheel. A short rider (a dwarf, a gnome) slides forward on
-// the seat and leans to the wheel (src/models/scavenger.ts ride()); its feet, too short for the floor, hang off the seat's
+// the seat and leans to the wheel (src/models/ridePose.ts ride()); its feet, too short for the floor, hang off the seat's
 // front edge. No headlight, tracks or dust: the station is lit, its deck is steel. Parked, the stage draws a `buildTug()`
 // of its own on the ring (src/levels/beginning/index.ts).
 import * as THREE from 'three/webgpu';

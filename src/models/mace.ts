@@ -1,7 +1,7 @@
 // The scrap mace (shared/mace.ts) as a model: a two-handed club ~1.75 m long, a length of scrap pipe with rags bound
 // round the grip and a lump of junk welded on its end (a crushed block, a drum's end, a bent plate through it, bolts
 // sticking out every way). Built in the laser pistol's glTF frame like the grinder (src/models/grinder.ts), so it sits
-// on the hands' `MaceMount` (tools/models/hands.py) and in the avatar's gun hold (src/models/scavenger.ts): the right
+// on the hands' `MaceMount` (tools/models/hands.py) and in the avatar's gun hold (src/models/scavengerPoses.ts MACE): the right
 // fist round the shaft at the origin, the left fist MACE_LEFT below it, the shaft along +Z to the head.
 import * as THREE from 'three/webgpu';
 

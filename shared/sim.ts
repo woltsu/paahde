@@ -490,7 +490,7 @@ export function step(s: PlayerState, input: number, yawQ: number, storm = 0, leg
 // W steps you out onto the top deck. F (GRAB) steps off onto a deck you're level with, anywhere else it lets go (you
 // drop, onto the deck below if there is one); Space pushes you off backwards. Grabbing (F in reach) snaps you onto it.
 // Nothing collides while you're on it, and the deck you pass isn't ground (it is again when you leave). Grounded on it:
-// you're holding on (no fall, no landing). The body's limbs follow the height (src/models/scavenger.ts climb).
+// you're holding on (no fall, no landing). The body's limbs follow the height (src/models/ladderPose.ts climbLadder).
 /** Still on the ladder while within this of where one hangs (m): the server moving you off it (a teleport) lets go. */
 const CLIMB_HOLD = 0.3;
 const PUSH_OFF = 2.5; // m/s back off it on Space, and up

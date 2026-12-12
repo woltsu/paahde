@@ -9,6 +9,7 @@
 //   mixer.update(dt);
 //   gait.apply(dt, crouching, speed, dir); // 0 weight: no-op (the clips are untouched)
 import * as THREE from 'three/webgpu';
+import { aim, rotateAboutRoot } from './boneIk';
 
 /** Root space: forward is -Z, origin at the feet. */
 const HIP_Y = 0.62; // hip joint height crouched still (standing ≈ 0.93)
@@ -159,18 +160,16 @@ const _r = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _e = new THREE.Vector3();
 const _w = new THREE.Vector3();
-const _p = new THREE.Vector3();
 const _dir = new THREE.Vector3();
 const _bend = new THREE.Vector3();
-const _from = new THREE.Vector3();
-const _q = new THREE.Quaternion();
 const _qa = new THREE.Quaternion();
 const _rq = new THREE.Quaternion();
 const _fq = new THREE.Quaternion();
 const _wq = new THREE.Quaternion();
 const _pq = new THREE.Quaternion();
 
-/** Two-bone IK: turn `upper` and `lower` so `end` reaches `target`, the middle joint bending towards `pole` (world). */
+/** Two-bone IK: turn `upper` and `lower` so `end` reaches `target`, the middle joint bending towards `pole` (world).
+ *  Out of reach, the end aims along the line to it (src/models/boneIk.ts reach aims it at the target itself). */
 function reach(upper: THREE.Object3D, lower: THREE.Object3D, end: THREE.Object3D, target: THREE.Vector3, pole: THREE.Vector3) {
   upper.getWorldPosition(_s);
   lower.getWorldPosition(_e);
@@ -184,23 +183,4 @@ function reach(upper: THREE.Object3D, lower: THREE.Object3D, end: THREE.Object3D
   _e.copy(_s).addScaledVector(_dir, along).addScaledVector(_bend, Math.sqrt(Math.max(0, a * a - along * along)));
   aim(upper, lower, _e);
   aim(lower, end, _r.copy(_s).addScaledVector(_dir, d));
-}
-
-/** Turn `bone` (the shortest way) so its child lies on the line towards `target` (world). */
-function aim(bone: THREE.Object3D, child: THREE.Object3D, target: THREE.Vector3) {
-  bone.getWorldPosition(_p);
-  _from.subVectors(child.getWorldPosition(_w), _p).normalize();
-  _q.setFromUnitVectors(_from, _v.subVectors(target, _p).normalize());
-  bone.getWorldQuaternion(_wq);
-  bone.parent!.getWorldQuaternion(_pq);
-  bone.quaternion.copy(_pq.invert().multiply(_q).multiply(_wq));
-  bone.updateMatrixWorld(true);
-}
-
-/** Rotate `bone` by `angle` about one of the root's local axes (about X, + = tip back for a model facing -Z). */
-function rotateAboutRoot(root: THREE.Object3D, bone: THREE.Object3D, axis: THREE.Vector3, angle: number) {
-  _v.copy(axis).transformDirection(root.matrixWorld);
-  bone.getWorldQuaternion(_q);
-  _v.applyQuaternion(_q.invert());
-  bone.quaternion.multiply(_qa.setFromAxisAngle(_v, angle));
 }

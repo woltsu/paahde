@@ -492,7 +492,6 @@ export class QueenView implements BossView {
     const t = this.dead;
     const fail = this.failAt.map((a) => jerky((t - a) / FAIL_S));
     const sink = fail.reduce((a, b) => a + b, 0) / LEGS;
-    const c = Math.cos(this.yaw), sn = Math.sin(this.yaw);
     let tx = 0, tz = 0;
     this.legs.forEach((l, i) => {
       restSpot(this.x, this.z, this.yaw, i, _p2);

@@ -5,7 +5,7 @@
 // three points always on the ladder: one pair holds while the other moves up two rungs (STEP), and the body rises
 // steadily between. A limb moving comes off its rung, back from the ladder in an arc (`lift`), and lands on the rung
 // two up; climbing down plays the same backwards. The feet sit a rung either side of the climber's height; the hands
-// `reach` above the feet (a whole number of rungs, from the body's shoulder height: src/models/scavenger.ts).
+// `reach` above the feet (a whole number of rungs, from the body's shoulder height: src/models/ladderPose.ts).
 import { RUNG } from '../../shared/towers.ts';
 
 /** A limb moves this far (two rungs) per step; each pair steps once in 2·STEP of climb. */
