@@ -1,7 +1,7 @@
 // The boss health bar (shared/bosses.ts: health goes down a hit at a time on the weak points): the nearest live boss's
 // name and a bar across the top of the screen while it's in a fight with us (it turned on us, or we shot it) (src/bosses.ts BossFx.bar). It eases down as
 // hits land, a pale trail sliding down after it showing the last ones.
-import { BOSSES, type BossKind } from '../shared/bosses.ts';
+import { BOSSES, type BossKind } from '../../shared/bosses.ts';
 
 const css = `
 #bossBar { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); width: min(520px, 60vw); z-index: 6;

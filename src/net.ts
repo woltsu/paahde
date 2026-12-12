@@ -251,16 +251,16 @@ export class Net {
   private legPosts: number[] = [];
   /** A guardian's laser bolt was fired or burst (src/world/bolts.ts). */
   onBolt?: (msg: Extract<ServerMsg, { t: 'shot' | 'boom' | 'missile' | 'blast' }>) => void;
-  /** A chat line from player `id` (us too), src/chat.ts. */
+  /** A chat line from player `id` (us too), src/ui/chat.ts. */
   onChat?: (msg: Extract<ServerMsg, { t: 'chat' }>) => void;
   /** Other players' names by public id ('' unnamed), for the tags over their heads. */
   names = new Map<number, string>();
   /** Loaded: the server shows us to others and lets us die. Resent after every reconnect's welcome. */
   isReady = false;
   onObituary?: (msg: Obituary) => void;
-  /** Someone came into the world (us too), src/chat.ts. */
+  /** Someone came into the world (us too), src/ui/chat.ts. */
   onJoined?: (msg: Extract<ServerMsg, { t: 'joined' }>) => void;
-  /** The world's latest deaths, oldest first, as we join (src/chat.ts). */
+  /** The world's latest deaths, oldest first, as we join (src/ui/chat.ts). */
   onObituaries?: (list: Obituary[]) => void;
   /** Someone's shield plate took a killing blow (src/shieldFx.ts). */
   onShieldBreak?: (msg: Extract<ServerMsg, { t: 'shieldBreak' }>) => void;

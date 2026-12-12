@@ -15,7 +15,7 @@ import { WormView } from './world/worm';
 import { zaps } from './world/zaps';
 import { rifleSound } from './rifleSound';
 import { play } from './sounds';
-import { claim } from './kills';
+import { claim } from './ui/kills';
 import type { Net } from './net';
 
 type BossesMsg = Extract<ServerMsg, { t: 'bosses' }>;
@@ -52,9 +52,9 @@ export class BossFx {
   private ctx: BossCtx;
   /** Something is after us: a boss within FIGHT_R. */
   combat = false;
-  /** The nearest live boss we're in a fight with (BossSnap.f), for the health bar (src/bossBar.ts); null if none. */
+  /** The nearest live boss we're in a fight with (BossSnap.f), for the health bar (src/ui/bossBar.ts); null if none. */
   bar: { kind: BossKind; hp: number } | null = null;
-  /** A boss we hit lately (src/kills.ts) just died. */
+  /** A boss we hit lately (src/ui/kills.ts) just died. */
   onKill: (kind: BossKind) => void = () => {};
 
   constructor(scene: THREE.Object3D, thump: BossCtx['thump'], shake: BossCtx['shake']) {

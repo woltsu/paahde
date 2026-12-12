@@ -1,4 +1,4 @@
-// Leaderboards of the teardown minigame (src/minigameMenu.ts): one list per game mode, shared by everyone on the
+// Leaderboards of the teardown minigame (src/ui/minigameMenu.ts): one list per game mode, shared by everyone on the
 // server and not tied to any world. Speedruns (take 5 / 10 / 20 machines apart) rank by time, lowest first; endless
 // ranks by machines taken apart in one session, highest first. One entry per name and mode: the best one.
 // GET /api/minigame?mode=10 -> { top }, POST /api/minigame { mode, name, score, machines } -> { top, rank }.

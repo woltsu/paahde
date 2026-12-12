@@ -82,7 +82,7 @@ export type SpeechEvents = {
   respawn: undefined;
   /** Something turned on us (src/guardians.ts). */
   aggro: Aggro;
-  /** Something we shot or jammed lately just died (src/kills.ts). */
+  /** Something we shot or jammed lately just died (src/ui/kills.ts). */
   killed: Kill | 'boss';
 };
 

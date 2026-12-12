@@ -1,5 +1,5 @@
 // A player's look: which piece they wear in each slot of the scavenger, and the dyes of its robe, its hood and cape,
-// and its wraps. Chosen on the main menu (src/lookView.ts), kept in this browser (src/profile.ts), sent with every join
+// and its wraps. Chosen on the main menu (src/ui/lookView.ts), kept in this browser (src/profile.ts), sent with every join
 // ('hello') and to everyone with the player (PlayerSnap.look), drawn by src/models/scavenger.ts setLook. Packed in one
 // number, slot by slot (mixed radix, the first slot lowest); 0 is the first choice everywhere: the scavenger as it always looked.
 // The pieces are meshes in public/models/scavenger.glb (tools/models/scavenger.py LOOK_MESH).

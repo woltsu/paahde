@@ -1,5 +1,5 @@
 // The landing page (no world in the URL) and the end screens over the game (game over, unknown world), in views:
-// the start (Join, Create, Character, Options); Character, your look (src/lookView.ts); Join, with tabs for the games this browser joined (kept in localStorage when the
+// the start (Join, Create, Character, Options); Character, your look (src/ui/lookView.ts); Join, with tabs for the games this browser joined (kept in localStorage when the
 // server says hello, with how each is doing, your name there and how long you've played) and the public games
 // (sortable), and in both a box to join a game by its code; Create, a new game's settings (name, public or private,
 // most players, a password: server/index.ts /api/worlds), then straight to its lobby. Every
@@ -15,8 +15,8 @@ import { TEXT } from '../shared/text.ts';
 import { WORLD_ID, WORLD_ID_RE } from '../shared/world.ts';
 import { HAZE_PARAM, haze } from './haze';
 import { lobbyView } from './lobby';
-import { lookView } from './lookView';
-import { MENU_CSS, bindOptions, bindTips, optionsHtml } from './options';
+import { lookView } from './ui/lookView';
+import { MENU_CSS, bindOptions, bindTips, optionsHtml } from './ui/options';
 import { getBrowserId, setWorldKey } from './profile';
 
 export const LANDING_CSS = `
@@ -276,8 +276,8 @@ export function leave() {
   shown = null;
 }
 
-/** The start: Join, Create, Character (src/lookView.ts), Options. Over an ended game (the end screens) Join and Create,
- *  and Main menu: the start screen as its own page, the game behind gone (as the Esc menu's, src/menu.ts). */
+/** The start: Join, Create, Character (src/ui/lookView.ts), Options. Over an ended game (the end screens) Join and Create,
+ *  and Main menu: the start screen as its own page, the game behind gone (as the Esc menu's, src/ui/menu.ts). */
 function intro(why?: string): HTMLElement {
   const buttons = document.createElement('div');
   buttons.className = 'buttons';
@@ -387,7 +387,7 @@ export const dot = () => {
   return el;
 };
 
-/** A bit of text with a hover tip (bindTips, src/options.ts: the Esc menu's own). */
+/** A bit of text with a hover tip (bindTips, src/ui/options.ts: the Esc menu's own). */
 function tipped(text: string, tip: string, cls = ''): HTMLElement {
   const el = document.createElement('span');
   el.textContent = text;
@@ -611,7 +611,7 @@ function make(back: () => void): HTMLElement {
   return form;
 }
 
-/** The options over the main menu, to set up before joining: the Esc menu's own view (src/options.ts). */
+/** The options over the main menu, to set up before joining: the Esc menu's own view (src/ui/options.ts). */
 function options() {
   if (!document.getElementById('menuStyle')) {
     const style = document.createElement('style');

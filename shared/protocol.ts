@@ -201,7 +201,7 @@ export type ClientMsg =
   | { t: 'siteDone'; id: string; i: number }
   | { t: 'siteTake'; id: string; i: number }
   | { t: 'siteScrap'; id: string }
-  // A chat line (Enter, src/chat.ts). The server trims it to CHAT_MAX, drops empty ones and rate-limits, then sends
+  // A chat line (Enter, src/ui/chat.ts). The server trims it to CHAT_MAX, drops empty ones and rate-limits, then sends
   // it to everyone as 'chat'.
   | { t: 'chat'; text: string }
   // Loaded: visible to others and mortal from now on (src/name.ts). Sent again after every 'welcome'.
@@ -419,7 +419,7 @@ export type ServerMsg =
   // a player's to everyone when they join or name themselves.
   | { t: 'names'; names: [number, string][]; reset?: boolean }
   // Player `id` (`color` their avatar's) died of `cause` at `at` (ms since epoch), to everyone: a line in chat that
-  // stays (src/chat.ts says how). Deaths are kept in the world's DB; 'obituaries' sends the last OBITUARY_KEEP on join.
+  // stays (src/ui/chat.ts says how). Deaths are kept in the world's DB; 'obituaries' sends the last OBITUARY_KEEP on join.
   | Obituary
   | { t: 'obituaries'; list: Obituary[] }
   // Player `id`'s shield plate (shared/gear.ts) took a killing blow at (x, y, z) and broke; `push` the blow's (m/s),

@@ -4,7 +4,7 @@
 // into the bag. A UV lamp aimed at a bed snaps over it (and a bed under a lone lamp).
 //
 // The buildings (shared/crafting.ts BUILDS) are put up with the wrench: with it in hand the right mouse opens the build
-// menu (src/buildMenu.ts), and the building picked there is previewed the same way, out on the sand (or, for the work
+// menu (src/ui/buildMenu.ts), and the building picked there is previewed the same way, out on the sand (or, for the work
 // stations and the chest, on the floor of the shelter you stand in: shared/placed.ts placeFloor), and goes up from the
 // base materials in the bag (red, too, when they're short). With the wrench, G takes a building down. By your own parked
 // cart the menu also offers its next level (shared/cart.ts), raised as soon as it's picked.
@@ -19,8 +19,8 @@ import { inReach, parked, vehicles } from '../shared/vehicles.ts';
 import { yawFromQ } from '../shared/sim.ts';
 import { isBound, kbd } from './input/bindings';
 import { actionHeld, ui, useHeld } from './input/input';
-import type { BuildMenu } from './buildMenu';
-import { itemLabel } from './inventory';
+import type { BuildMenu } from './ui/buildMenu';
+import { itemLabel } from './ui/inventory';
 import type { Net } from './net';
 import type { PlacedView } from './world/placed';
 import { TEXT } from '../shared/text.ts';

@@ -60,7 +60,7 @@ saying less, never by clipping the grammar.
 
 ## Not in the registry
 
-- Dev-only text: the F3 debug menu (`src/debugMenu.ts`), the models lab, the stats line.
+- Dev-only text: the F3 debug menu (`src/ui/debugMenu.ts`), the models lab, the stats line.
 - Numbers, units and symbols composed in code: `42%`, `31°C`, `×3`, `▲`.
 - Player-written text (names, chat).
 - Generated data whose labels aren't shown (`shared/crashKinds.ts`), and designer notes (`GEAR` `better`).

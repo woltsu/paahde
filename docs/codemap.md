@@ -14,15 +14,15 @@ when you find it stale.
 - `src/input/gamepad.ts` — gamepad (third-person shooter layout): presses the keys bound to each action as synthetic key
   events, so rebinding and every key reader just work; right stick → `FirstPersonCamera.look`; layout in its header. In
   the inventory a drawn cursor (`src/input/padCursor.ts`) sends synthetic pointer events, so it works as with the mouse.
-  `src/uiNavigation.ts` handles keyboard and controller focus, sliders, back actions and controller text entry on
-  the landing page and all menus; `src/uiFocus.ts` chooses neighbours from their screen bounds at any UI scale.
+  `src/ui/uiNavigation.ts` handles keyboard and controller focus, sliders, back actions and controller text entry on
+  the landing page and all menus; `src/ui/uiFocus.ts` chooses neighbours from their screen bounds at any UI scale.
   `src/input/padMap.ts` — the pad's buttons (read by the pad code and by the hints). Control hints:
   `src/input/bindings.ts` `kbd`/`ctl`/`hintKeys` name keys or pad buttons for the device last used (docs/text.md)
-- `src/uiScale.ts` — the menus' and inventory's size: `--ui`, from the window's size times Options → Interface size,
+- `src/ui/uiScale.ts` — the menus' and inventory's size: `--ui`, from the window's size times Options → Interface size,
   taken as CSS `zoom` by the panels it lists. In a zoomed panel write `calc(100vw / var(--ui))` for viewport units,
   and convert pointer px to `left`/`top` with `uiScale()`
 - `src/input/comfort.ts` — validated, persisted camera/input and readability settings: independent mouse/stick axes,
-  inverted look, FOV, motion, glare/grain, HUD and subtitle presentation; edited in `src/options.ts`.
+  inverted look, FOV, motion, glare/grain, HUD and subtitle presentation; edited in `src/ui/options.ts`.
 
 - `desktop/` — the desktop app (Electron; docs/desktop.md): the web build in a window, the first step towards Steam.
   `desktop/update.mjs` keeps its game files at the server's build, from `dist/manifest.json` (`tools/manifest.ts`).
@@ -97,12 +97,12 @@ when you find it stale.
 
 - `shared/world.ts` — worlds: each game is its own world at its own URL (`?w=<id>`, made on the landing page,
   `src/landing.ts`), with a seed from its id, its own players and DB (`data/worlds/<id>.db`; the old world is
-  `?w=main`), and 10 shared lives (`src/lives.ts`; +10 per boss kind beaten); at 0 the game is over. Games are public
+  `?w=main`), and 10 shared lives (`src/ui/lives.ts`; +10 per boss kind beaten); at 0 the game is over. Games are public
   (in the main menu's browser) or private (link or code), with a max of players and maybe a password
   (`server/registry.ts`, `data/registry.db`); a game's URL opens its lobby first (`src/lobby.ts`)
 - `shared/look.ts` — a player's look: the piece in each slot of the scavenger (hood, eyes, mask, scarf, cape, shoulder,
   gloves, boots), the dyes of the robe, hood and wraps and the body (human, dwarf, gnome: `bodyScale`, docs/character.md), packed in one number. Chosen on the main menu's Character view
-  (`src/lookView.ts`, its own little renderer), kept in the browser (`src/profile.ts`), sent in `hello`, relayed in
+  (`src/ui/lookView.ts`, its own little renderer), kept in the browser (`src/profile.ts`), sent in `hello`, relayed in
   `PlayerSnap.look`; drawn by `src/models/scavenger.ts` `setLook` (the chosen pieces merged with the body, one mesh per
   material; the pieces are meshes in scavenger.glb, `tools/models/scavenger.py` LOOK_MESH; the dyed cloth is baked pale)
 - `shared/names.ts` — names others see (game names, player names): allowed characters and the slur/swear filter
@@ -253,7 +253,7 @@ Everything built is shared, and anyone can take a building down.
   their owners or moved out onto the sand, players and vehicles in it to the spawn)
 - Buildings — the windmill, the battery station, the power pole, the beacon, the light pole and the well, anywhere on
   the sand: put up with the wrench (made by hand; right mouse with it in
-  hand opens the build menu, `src/buildMenu.ts`, placing in `src/placing.ts`)
+  hand opens the build menu, `src/ui/buildMenu.ts`, placing in `src/placing.ts`)
   from base materials only (scrap, cloth, wiring: `shared/tables.ts` BUILD_TABLE, `shared/crafting.ts` BUILDS), used up
   as it goes up and all given back when it's dismantled (G with the wrench); never carried as items. The workbench, the
   dismantling bench and the chest are no longer built (the cart's workshop and box replaced them, docs/cart.md); ones
@@ -263,7 +263,7 @@ Everything built is shared, and anyone can take a building down.
   and motor, batteries fitted after), placed via `shared/placed.ts` (`sand` kinds: `gap` between them,
   `STRUCTURE_GAP` from the shelters' huts, `POD_GAP` (0.8 m) off a crashed pod's hull (`nearPod`); where it goes by where you stand, `placeFloor`: the `floor` kinds also on a shelter's room floor,
   `shelterRoomClear` in shared/shelters.ts; collision in shared/capsules.ts); while standing, the item is in box
-  `bld<id>`, whose parts are swapped in place (F, `src/inventory.ts` `part:<box>`); drawn by `src/world/placed.ts` (lit
+  `bld<id>`, whose parts are swapped in place (F, `src/ui/inventory.ts` `part:<box>`); drawn by `src/world/placed.ts` (lit
   by the sky or a shelter's fill, by where it stands; materials `src/world/glbMaterial.ts`), models
   `tools/blender/placeables.py`
 - Net terminals (docs/terminals.md), reusable client-only dressing. `src/world/netTerminal.ts`: `NetTerminal` (an old
@@ -371,7 +371,7 @@ Everything built is shared, and anyone can take a building down.
   shared wind (`windSpeed`: day cycle, weather, gusts, storms), windmill output (½ρAv³·Cp·η by bearings/motor,
   furling) and rotor speed, battery stations (per-battery kWh by tier, a Scrap battery = a car battery, 0.6 kWh; coils
   = the charger) and charging; `server/power.ts` runs each grid (what is wired together) each second, keeps each
-  battery's charge live and saves it in the battery itself (its ItemData `charge`, fitted in the station), catches up the time the world slept; the panel shows W / kWh (`src/inventory.ts`),
+  battery's charge live and saves it in the battery itself (its ItemData `charge`, fitted in the station), catches up the time the world slept; the panel shows W / kWh (`src/ui/inventory.ts`),
   cells' lamps the charge
 - `shared/wires.ts` — power lines: connectors (`CONNECTORS`, a socket ~3.2 m up on each electric thing; the power
   pole, scrap, is one up at 4.5 m), a wire per wiring coil (used up; its tier is its reach, `COIL_REACH`), `grids()`;
@@ -390,7 +390,7 @@ Everything built is shared, and anyone can take a building down.
 - `server/itemMigrations.ts` — items saved by older versions made current as their box loads (`migrateBox`);
   `server/grants.ts` — one-off gifts to players from before a change (the backpack, the rifle)
 - `server/items.ts` — item stacks in boxes (bag, equipment, workbench, bike, chests: `shared/items.ts`,
-  `shared/storage.ts`), Tab overlay in `src/inventory.ts`. Box ids and each kind's traits (own or shared, grows,
+  `shared/storage.ts`), Tab overlay in `src/ui/inventory.ts`. Box ids and each kind's traits (own or shared, grows,
   fitted, take-only) are in `shared/boxes.ts` (`BOX_KINDS`); what depends on the world (size, label, shape) is a
   `Record<BoxKind, ...>` in `shared/storage.ts` and `shared/gear.ts`, so a new kind of box is added in those places
 - `shared/effects.ts` — gear effects: modifiers an item puts on whoever has it, in hand (`held`) or anywhere in the bag
@@ -398,7 +398,7 @@ Everything built is shared, and anyone can take a building down.
   `speed`, `noJump`, `noSlide`), `ITEM_EFFECTS` (kind → its effects: the piercer is `bulky` in hand). The server sets
   shared/sim.ts `PlayerState.effects` (a bit per effect) each tick from bag and hand (server/world.ts simulate:
   `effectsOf`); step() reads it on foot through `moveOf`; the snapshot carries it to prediction. Shown as chips in the
-  item tooltip (src/inventory.ts `effectChips`). A new effect: an entry in `EFFECTS` (and in `moveOf` if it changes
+  item tooltip (src/ui/inventory.ts `effectChips`). A new effect: an entry in `EFFECTS` (and in `moveOf` if it changes
   something new), named on items in `ITEM_EFFECTS`.
 - `shared/gear.ts` — gear found broken and repaired with parts at the workbench (part slots, quality, what each does);
   `shared/moves.ts` the move and repair rules for client and server (tryMove, fitPart, unfitPart, boxShape);
@@ -475,7 +475,7 @@ Everything built is shared, and anyone can take a building down.
 ## Bosses
 
 - `shared/bosses.ts` — bosses (one-of-a-kind giants with health, weak points to shoot that regrow, HUD bar
-  `src/bossBar.ts`): called with receivers (gear: uranium cell + an enemy's part, `RECEIVERS`/`RELICS`; `onCall` in
+  `src/ui/bossBar.ts`): called with receivers (gear: uranium cell + an enemy's part, `RECEIVERS`/`RELICS`; `onCall` in
   server/world.ts, needle `src/receiver.ts`) or F3; every kind beaten wins the world (`beaten` in server/world.ts,
   trophies `src/world/trophies.ts`). `server/bosses.ts` spawns and ticks one brain per kind, `src/bosses.ts`
   interpolates them and handles the weak points; spoils in `shared/tables.ts` BOSS_SPOILS. Shared by the brains:
@@ -509,11 +509,11 @@ Everything built is shared, and anyone can take a building down.
   (server/guardians.ts, drones.ts, jets.ts, harvesters.ts, nests.ts, bosses.ts) and sets off the blaster's `burst`
   in each of them (`GuardianServer.pointAt`: the weak points where the server reckons them); tests
   `tools/weapons.test.mjs`
-- Each gun's crosshair: `src/reticle.ts` (`Reticle`, one SVG glyph per gun drawn over a dark halo: pistol brackets,
+- Each gun's crosshair: `src/ui/reticle.ts` (`Reticle`, one SVG glyph per gun drawn over a dark halo: pistol brackets,
   rifle fine cross, blaster burst ring with a drop bar, piercer rails with a penetrator and three capacitor chevrons,
   graviton void with orbiting motes); it opens with the hip cone and fills back in with the recharge through three
   custom properties (`--g`, `--q`, `--rot`), flashes white on a hit (src/rifle.ts `strike`); the plain dot
-  (src/crosshair.ts) shows when no gun is in hand. The scopes' reticles (rifle duplex, piercer ranging chevron) are
+  (src/ui/crosshair.ts) shows when no gun is in hand. The scopes' reticles (rifle duplex, piercer ranging chevron) are
   `SCOPE` in src/rifle.ts
 - The heavy guns as fired: their feel (`FEEL` in `src/rifle.ts`: raise time, sway, kick, view jolt, shake, zoom punch,
   pad rumble); their beams are `zaps.beam` kinds (`BEAMS` in `src/world/zaps.ts`, pooled per kind); the blaster's

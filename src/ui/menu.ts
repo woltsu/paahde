@@ -1,23 +1,23 @@
 // Esc menu: opens whenever the game lets go of the mouse (Esc, alt-tab) unless the inventory or the F3
-// panel took it. Resume (or a click on the backdrop) goes back in. Options (src/options.ts: gameplay, graphics, audio,
+// panel took it. Resume (or a click on the backdrop) goes back in. Options (src/ui/options.ts: gameplay, graphics, audio,
 // controls), fullscreen, back to the main menu, credits. Over it a bubble with the game itself, laid out like its row on
 // the main menu (src/landing.ts): its name and how long it's been going; lives, bosses beaten, who's on, and everyone who
 // has played (by the name; your own time there by the hourglass); its code and invite link to copy; each mark explained on hover. The build and connection are in
-// the stats (src/statsGraph.ts). The game keeps running behind it: it's multiplayer, nothing pauses.
+// the stats (src/ui/statsGraph.ts). The game keeps running behind it: it's multiplayer, nothing pauses.
 import { copies } from './copy';
-import { WORLD_ID } from '../shared/world.ts';
-import { BOSS_KINDS } from '../shared/bosses.ts';
-import type { WorldStats } from '../shared/protocol.ts';
-import { kbd } from './input/bindings';
-import { CLOCK_SVG, GROUP_SVG, HOURGLASS_SVG as HOURGLASS } from './landing';
-import { getBrowserId } from './profile';
-import { capture, closeMenus, setFullscreen, tools, ui } from './input/input';
+import { WORLD_ID } from '../../shared/world.ts';
+import { BOSS_KINDS } from '../../shared/bosses.ts';
+import type { WorldStats } from '../../shared/protocol.ts';
+import { kbd } from '../input/bindings';
+import { CLOCK_SVG, GROUP_SVG, HOURGLASS_SVG as HOURGLASS } from '../landing';
+import { getBrowserId } from '../profile';
+import { capture, closeMenus, setFullscreen, tools, ui } from '../input/input';
 import { openMinigame } from './minigameMenu';
-import { TEXT } from '../shared/text.ts';
+import { TEXT } from '../../shared/text.ts';
 import { MENU_CSS, bindOptions, optionsHtml, statsPref } from './options';
-import { graphics, onGraphics, setGraphics } from './graphics';
+import { graphics, onGraphics, setGraphics } from '../graphics';
 import { uiScale } from './uiScale';
-import { PAGE_URL } from './desktop';
+import { PAGE_URL } from '../desktop';
 
 const css = `${MENU_CSS}
 #menu.game { flex-direction: column; gap: 10px; }
@@ -154,7 +154,7 @@ ${optionsHtml()}</div>
     addEventListener('keydown', (e) => {
       // Esc over the inventory, chest, workbench or build menu closes it and opens this menu in one press (the mouse is
       // already free); no other handler sees the press, or it would take the mouse back. The pad's synthetic Esc (B,
-      // src/input/padCursor.ts, src/uiNavigation.ts) only closes them, back into the game.
+      // src/input/padCursor.ts, src/ui/uiNavigation.ts) only closes them, back into the game.
       if (e.code === 'Escape' && ui.inventoryOpen && e.isTrusted && !e.repeat && !tools.frozen && !this.open) {
         e.stopImmediatePropagation();
         e.preventDefault();
@@ -192,7 +192,7 @@ ${optionsHtml()}</div>
     });
   }
 
-  /** The teardown minigame (src/minigameMenu.ts) over the world, which stays visible behind it. */
+  /** The teardown minigame (src/ui/minigameMenu.ts) over the world, which stays visible behind it. */
   private playMinigame() {
     this.el.style.visibility = 'hidden';
     openMinigame(() => (this.el.style.visibility = ''));
@@ -202,7 +202,7 @@ ${optionsHtml()}</div>
     return this.el.classList.contains('open');
   }
 
-  /** "Show stats" is ticked (src/statsGraph.ts is drawn). */
+  /** "Show stats" is ticked (src/ui/statsGraph.ts is drawn). */
   get statsOn() {
     return this.stats;
   }
@@ -224,7 +224,7 @@ ${optionsHtml()}</div>
     note.textContent = text;
     this.el.classList.add('closeAsked');
     const b = this.el.querySelector('.fs')!.getBoundingClientRect();
-    // The rects in screen px, the note placed in the menu's own (src/uiScale.ts).
+    // The rects in screen px, the note placed in the menu's own (src/ui/uiScale.ts).
     const z = uiScale();
     const beside = b.right + (22 + 220 + 16) * z <= innerWidth;
     note.classList.toggle('below', !beside);

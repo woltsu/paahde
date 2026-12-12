@@ -16,30 +16,30 @@
 // opens its cargo with its part slots beside it, to swap in better parts. Loot lying in reach (shared/loot.ts lootReach) shows as one more panel, On the ground: click,
 // shift-click or drag a piece into the bag to pick it up, or drag something onto the panel to drop it. Moves go through
 // Net (applied at once, the server confirms). Picking up, putting down and moving plop (src/uiSound.ts), once per item.
-import { WELL, wellSpec } from '../shared/wells.ts';
-import { buildingId, cargoId, fittedBox, takeOnly, vehicleBox, vehicleId } from '../shared/boxes.ts';
-import { bagShape, EQUIP_LABELS, EQUIP_SLOTS, fitsSlot, GEAR, isGear, partsOf, quality, repaired, slotLabel, tierOf } from '../shared/gear.ts';
-import { effectsList } from '../shared/effects.ts';
-import { type Boxes, boxShape, holdsCargo, tryMove } from '../shared/moves.ts';
-import { chargeOf, findSpot, HOTBAR, ITEMS, makeItem, partAt, scrapItem, setData, TOOLS, sizeOf, strandedAt, URANIUM, type Item, type Shape, type Slots } from '../shared/items.ts';
-import { partOf, URANIUM_LOOK } from '../shared/parts.ts';
-import { COMPONENTS, RARITY, SALVAGE, TIERS } from '../shared/salvage.ts';
-import { countMatching, HAND_RECIPES, RECIPES, type Recipe } from '../shared/crafting.ts';
-import { capacity, cells } from '../shared/power.ts';
-import type { ScrapPiece } from '../shared/scrap.ts';
+import { WELL, wellSpec } from '../../shared/wells.ts';
+import { buildingId, cargoId, fittedBox, takeOnly, vehicleBox, vehicleId } from '../../shared/boxes.ts';
+import { bagShape, EQUIP_LABELS, EQUIP_SLOTS, fitsSlot, GEAR, isGear, partsOf, quality, repaired, slotLabel, tierOf } from '../../shared/gear.ts';
+import { effectsList } from '../../shared/effects.ts';
+import { type Boxes, boxShape, holdsCargo, tryMove } from '../../shared/moves.ts';
+import { chargeOf, findSpot, HOTBAR, ITEMS, makeItem, partAt, scrapItem, setData, TOOLS, sizeOf, strandedAt, URANIUM, type Item, type Shape, type Slots } from '../../shared/items.ts';
+import { partOf, URANIUM_LOOK } from '../../shared/parts.ts';
+import { COMPONENTS, RARITY, SALVAGE, TIERS } from '../../shared/salvage.ts';
+import { countMatching, HAND_RECIPES, RECIPES, type Recipe } from '../../shared/crafting.ts';
+import { capacity, cells } from '../../shared/power.ts';
+import type { ScrapPiece } from '../../shared/scrap.ts';
 import { Hints } from './hints';
-import type { PlayerState } from '../shared/sim.ts';
-import { boxLabel, lootNear, openBoxes, reachKey } from '../shared/storage.ts';
+import type { PlayerState } from '../../shared/sim.ts';
+import { boxLabel, lootNear, openBoxes, reachKey } from '../../shared/storage.ts';
 
-import { canDropAt, type Loot } from '../shared/loot.ts';
-import { isPlaceable } from '../shared/placed.ts';
-import { vehicleById } from '../shared/vehicles.ts';
-import { ctl, hintKeys, isBound, kbd } from './input/bindings';
-import { onCloseMenus, takePickup, ui } from './input/input';
-import type { Net } from './net';
+import { canDropAt, type Loot } from '../../shared/loot.ts';
+import { isPlaceable } from '../../shared/placed.ts';
+import { vehicleById } from '../../shared/vehicles.ts';
+import { ctl, hintKeys, isBound, kbd } from '../input/bindings';
+import { onCloseMenus, takePickup, ui } from '../input/input';
+import type { Net } from '../net';
 import { uiScale } from './uiScale';
-import { uiSound } from './uiSound';
-import { TEXT } from '../shared/text.ts';
+import { uiSound } from '../uiSound';
+import { TEXT } from '../../shared/text.ts';
 
 const TOAST_MS = 1600;
 /** Pointer travel (px) before a press on a slot becomes a drag. */
@@ -318,7 +318,7 @@ export class InventoryHud {
   private hintAt = '';
   private hints = new Hints();
 
-  /** Show a one-time hint (src/hints.ts) from outside the inventory. */
+  /** Show a one-time hint (src/ui/hints.ts) from outside the inventory. */
   oneTimeHint(key: string) {
     this.hints.show(key);
   }
@@ -718,7 +718,7 @@ export class InventoryHud {
     const under = document.elementFromPoint(x, y);
     const grid = under?.closest<HTMLElement>('[data-grid]');
     if (grid) {
-      // The pointer and the rect in screen px, the grid's cells and scroll in its own (src/uiScale.ts).
+      // The pointer and the rect in screen px, the grid's cells and scroll in its own (src/ui/uiScale.ts).
       const rect = grid.getBoundingClientRect(), z = uiScale();
       const cx = Math.round((x - d.gx - rect.left) / z / (CELL + GAP));
       const cy = Math.round(((y - d.gy - rect.top) / z + grid.scrollTop) / (CELL + GAP));
@@ -775,7 +775,7 @@ export class InventoryHud {
     this.ghost.style.display = 'flex';
   }
 
-  /** The ghost held at the pointer by the point it was grabbed at (both screen px), set in its own (src/uiScale.ts). */
+  /** The ghost held at the pointer by the point it was grabbed at (both screen px), set in its own (src/ui/uiScale.ts). */
   private placeGhost(x: number, y: number, d: Drag) {
     const z = uiScale();
     this.ghost.style.left = `${(x - d.gx) / z}px`;
@@ -977,7 +977,7 @@ export class InventoryHud {
     }
     if (this.tip.style.display === 'none') return;
     // Below-right of the pointer, flipped to stay on screen.
-    // Worked out in screen px, set in the tip's own (src/uiScale.ts).
+    // Worked out in screen px, set in the tip's own (src/ui/uiScale.ts).
     const z = uiScale();
     const w = this.tip.offsetWidth * z, h = this.tip.offsetHeight * z;
     let x = this.pointer.x + 14, y = this.pointer.y + 18;

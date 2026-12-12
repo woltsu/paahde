@@ -12,7 +12,7 @@
 // because the main thread is busy building the world while this is up. The loading bar is drawn here too.
 import type { TEXT } from '../shared/text.ts';
 
-/** What the tip box can say (src/minigameMenu.ts): the kind of thing to do. */
+/** What the tip box can say (src/ui/minigameMenu.ts): the kind of thing to do. */
 export type Hint = keyof typeof TEXT.minigame.hint;
 
 export const W = 520;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { neighbour } from '../src/uiFocus.ts';
+import { neighbour } from '../src/ui/uiFocus.ts';
 
 test('directional navigation follows rows at every interface scale and across panel gaps', () => {
   for (const scale of [0.7, 1, 1.5, 3, 4.5]) {

@@ -1,5 +1,5 @@
 // Performance monitor and benchmark (docs/perf.md). Three jobs:
-//   1. Per-frame timing for the stats graphs (src/statsGraph.ts): CPU (the time our frame callback runs, the whole of it,
+//   1. Per-frame timing for the stats graphs (src/ui/statsGraph.ts): CPU (the time our frame callback runs, the whole of it,
 //      render submission included), the submit part of that, and GPU (WebGPU timestamp queries: the render passes together,
 //      shadow cascades and post included). Which of the two is the larger tells what the frame is bound by.
 //   2. User Timing marks and measures, which Chrome's Performance panel and traces show as a "dadajam" track (CPU and GPU

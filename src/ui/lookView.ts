@@ -8,10 +8,10 @@
 // Also the character creation on your first join to a game (src/lobby.ts): the same, with your name and colour
 // (src/profile.ts profileForm, the colour on the figure as you pick it), and Join in place of Save.
 import * as THREE from 'three/webgpu';
-import { bodyScale, DYE_COLORS, dyeChoice, dyeIndex, type DyeSlot, LOOK_SLOTS, type LookKey, packLook, unpackLook } from '../shared/look.ts';
-import { TEXT } from '../shared/text.ts';
-import { ScavengerModel } from './models/scavenger';
-import { myColor, myLook, profileForm, setMyLook } from './profile';
+import { bodyScale, DYE_COLORS, dyeChoice, dyeIndex, type DyeSlot, LOOK_SLOTS, type LookKey, packLook, unpackLook } from '../../shared/look.ts';
+import { TEXT } from '../../shared/text.ts';
+import { ScavengerModel } from '../models/scavenger';
+import { myColor, myLook, profileForm, setMyLook } from '../profile';
 
 const CSS = `
 #landing .lookView { display: grid; gap: 16px; justify-items: center; }

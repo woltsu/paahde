@@ -18,7 +18,7 @@ No level 3 for now. Towing slows the bike a little (below, "Towing"), the same w
 
 The level is the cart item's own state: an `ItemData` field (`shared/items.ts`), never a column. Upgrades cost base
 materials like a building does (`shared/tables.ts` BUILD_TABLE / `shared/crafting.ts` BUILDS): with the wrench in hand
-by the cart, the build menu (`src/buildMenu.ts`) offers the next level; choosing it spends the materials on the
+by the cart, the build menu (`src/ui/buildMenu.ts`) offers the next level; choosing it spends the materials on the
 cart. A level is never given back (the cart can't be taken down).
 
 ## One per world, everyone's

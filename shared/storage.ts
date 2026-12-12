@@ -5,7 +5,7 @@
 // cargo grid ('cargo<id>'), both shared and open in reach of it while nobody rides it. A building standing in the world keeps its item in a box of its own ('bld<id>',
 // shared/boxes.ts buildingBox), shared too, open within reach of it, to swap its parts. Every player also has their equipment ('equip', shared/gear.ts),
 // always open, and a slot on the workbench ('bench') for the item they are repairing, open beside any workbench. The client lists whatever is open next to the bag in the Tab
-// inventory (src/inventory.ts); the server checks the same thing, with slack, before every move.
+// inventory (src/ui/inventory.ts); the server checks the same thing, with slack, before every move.
 import { level } from './levels.ts';
 import { lootReach } from './loot.ts';
 import { corpseId, corpsesNear } from './corpse.ts';
@@ -138,7 +138,7 @@ export function lootNear<L extends { id: number; x: number; z: number }>(s: Play
   return [...loot].filter((l) => lootReach(s, l)).sort((a, b) => a.id - b.id);
 }
 
-/** Everything in reach of a player at `s` that the open inventory (src/inventory.ts) draws from: every box open to
+/** Everything in reach of a player at `s` that the open inventory (src/ui/inventory.ts) draws from: every box open to
  *  them and the loot lying in reach, as one key, whatever the view shows of it (a vehicle's repair view shows no
  *  ground). The inventory redraws when it changes and only then: kept from what one view showed, loot in reach
  *  looked new every frame, and the redraw replaced the panel under every click (the bike's Repair did nothing). */

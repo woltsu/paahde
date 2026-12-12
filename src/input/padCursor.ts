@@ -1,17 +1,17 @@
 // The gamepad in the inventory and the workbench menu (src/input/gamepad.ts hands it the pad while ui.inventoryOpen): a
 // drawn cursor that works them as the mouse does, through synthetic pointer events at its tip, so dragging, swapping,
-// splitting and the buttons all go through src/inventory.ts and src/benchMenu.ts unchanged.
+// splitting and the buttons all go through src/ui/inventory.ts and src/ui/benchMenu.ts unchanged.
 //   left stick   move the cursor                  d-pad      step to the next slot, cell or button that way
 //   A (✕)        press / release: hold and move to drag an item, tap to click a button
 //   Y (△)        the same with the right button: drag half a stack
-//   X (□)        shift-click: send the item across (src/inventory.ts shiftClick)
+//   X (□)        shift-click: send the item across (src/ui/inventory.ts shiftClick)
 //   LB / RB      turn the dragged item (the rotate key)
 //   right stick  scroll a long chest
 //   B (○)        close; View (Share) closes the inventory too
 // The mouse still works alongside: moving it hides the drawn cursor and takes it to the mouse.
 
 import { BTN, PAD_UI } from './padMap';
-import { neighbour } from '../uiFocus';
+import { neighbour } from '../ui/uiFocus';
 
 // The buttons (src/input/padMap.ts PAD_UI; the inventory's legend names them from there).
 const A = BTN[PAD_UI.drag], Y = BTN[PAD_UI.half], X = BTN[PAD_UI.send], LB = BTN[PAD_UI.turnL], RB = BTN[PAD_UI.turnR], B = BTN[PAD_UI.close];

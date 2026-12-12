@@ -20,7 +20,7 @@ import type { FirstPersonCamera } from './camera';
 import { tools, useHeld } from './input/input';
 import { jamMs, quality } from '../shared/gear.ts';
 import type { Net } from './net';
-import * as kills from './kills';
+import * as kills from './ui/kills';
 import { playerHands } from './water';
 import type { Drones } from './world/drones';
 import type { Jets } from './world/jets';

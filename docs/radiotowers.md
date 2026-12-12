@@ -105,7 +105,7 @@ The slots are spread over the tower, so fixing it means climbing it:
 
 - Only parts the game already has, so the econ simulator just sees new uses for them (`npm run econ` all the same).
 - F at each place opens the slots there (the cabinet's door, the dish deck's junction box, the top deck's feed box),
-  like a building's parts panel (`src/inventory.ts` `part:<box>`). You carry the part up yourself.
+  like a building's parts panel (`src/ui/inventory.ts` `part:<box>`). You carry the part up yourself.
 - Each world's towers are missing different things: the seed says which slots start empty (one to all five) and what
   tier the rest hold. Nearer towers miss less.
 - What you see: an empty slot shows (the cabinet hangs open and dark; the slack dish hangs pointing down; the feed

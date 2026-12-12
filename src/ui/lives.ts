@@ -1,8 +1,8 @@
 // The world's shared lives (server/world.ts): a row of marks in the top-right corner (under the weather, src/water.ts
 // #env), one put out per death, ten to a row; each boss kind's first kill adds a row (shared/bosses.ts BOSS_LIVES).
 // At 0 the game is over and the end screen comes up (src/landing.ts).
-import { BOSS_LIVES, beatenCount } from '../shared/bosses.ts';
-import { LIVES } from '../shared/world.ts';
+import { BOSS_LIVES, beatenCount } from '../../shared/bosses.ts';
+import { LIVES } from '../../shared/world.ts';
 
 const css = `
 #lives { position: fixed; top: 50px; right: 16px; display: grid; grid-template-columns: repeat(10, 7px); gap: 5px; pointer-events: none; z-index: 5; }

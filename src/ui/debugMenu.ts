@@ -21,20 +21,20 @@
 // "Scenarios" (the header's other view, dev server only): gameplay test scenarios as world-state snapshots
 // (server/snapshot.ts, docs/scenarios.md), in the test world (?w=test) only. Load replaces the whole world with one, you
 // its protagonist (the page reloads into it); Save keeps the world as it is now as one (scenarios/<id>.json).
-import { isBound } from './input/bindings';
-import { BEATS } from '../shared/levels/beginning.ts';
-import { LEVELS } from '../shared/levels.ts';
-import { onCloseMenus, ui } from './input/input';
-import { BOSS_KINDS, BOSSES, type BossKind } from '../shared/bosses.ts';
-import { isGear } from '../shared/gear.ts';
-import { CLOTH, ITEMS, RETIRED, SCRAP, stackOf, WIRING } from '../shared/items.ts';
-import { TONE_CURVES, toneControl, type ToneCurve } from './post';
-import { summonLocalStorm } from './storm';
-import { clockText, timeControl } from './world/dayNight';
-import type { Net } from './net';
-import type { SummonWhat } from '../shared/protocol.ts';
-import { labAllowed, SNAPSHOT_ID_RE, TEST, TEST_WORLD } from '../shared/world.ts';
-import type { FlyCam } from './flyCam';
+import { isBound } from '../input/bindings';
+import { BEATS } from '../../shared/levels/beginning.ts';
+import { LEVELS } from '../../shared/levels.ts';
+import { onCloseMenus, ui } from '../input/input';
+import { BOSS_KINDS, BOSSES, type BossKind } from '../../shared/bosses.ts';
+import { isGear } from '../../shared/gear.ts';
+import { CLOTH, ITEMS, RETIRED, SCRAP, stackOf, WIRING } from '../../shared/items.ts';
+import { TONE_CURVES, toneControl, type ToneCurve } from '../post';
+import { summonLocalStorm } from '../storm';
+import { clockText, timeControl } from '../world/dayNight';
+import type { Net } from '../net';
+import type { SummonWhat } from '../../shared/protocol.ts';
+import { labAllowed, SNAPSHOT_ID_RE, TEST, TEST_WORLD } from '../../shared/world.ts';
+import type { FlyCam } from '../flyCam';
 
 const PRESETS: [string, number][] = [['Dawn', 0.27], ['Noon', 0.5], ['Golden hour', 0.7], ['Dusk', 0.77], ['Midnight', 0]];
 

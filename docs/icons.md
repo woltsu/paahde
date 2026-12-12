@@ -37,7 +37,7 @@ rather than copying them.
 
 ## In the game
 
-`src/inventory.ts` `itemIcon` gives every icon as `<img class="fit">`. It is stretched over the item's cells, keeping
+`src/ui/inventory.ts` `itemIcon` gives every icon as `<img class="fit">`. It is stretched over the item's cells, keeping
 its shape, and turns with the item. The hotbar fits it into 36 px, and the build menu into 46. The file is always
 `public/icons/items/<kind>.png` (salvage: `public/icons/salvage/<kind>.png`). A new item needs only the PNG and an entry
 in `ICONS` if it isn't a part or salvage.

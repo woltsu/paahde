@@ -1,6 +1,6 @@
 // Crafting at a workbench (shared/stations.ts) and by hand: recipes, and using up their ingredients from the bag.
 // The client shows the workbench's recipes in the Tab inventory while one is in reach, the ones made by hand
-// (HAND_RECIPES) always (src/inventory.ts), and asks; the server checks reach and runs craft() on the real bag
+// (HAND_RECIPES) always (src/ui/inventory.ts), and asks; the server checks reach and runs craft() on the real bag
 // (server/items.ts).
 //
 // Ingredients match groups of item kinds, so any tier of a part will do (bearing_scrap … bearing_space,
@@ -10,7 +10,7 @@
 // as good as what went into it, and better parts can be swapped in later.
 //
 // The buildings (BUILDS, shared/tables.ts BUILD_TABLE) aren't crafted: they're put up with the wrench in hand from the
-// build menu (src/buildMenu.ts), their materials used up from the bag as they go up (useUp; server/placed.ts build).
+// build menu (src/ui/buildMenu.ts), their materials used up from the bag as they go up (useUp; server/placed.ts build).
 import { fitsSlot, GEAR } from './gear.ts';
 import { addItem, HOTBAR, ITEMS, setPart, withData, type Part, type Shape, type Slots } from './items.ts';
 import { partOf } from './parts.ts';
@@ -51,7 +51,7 @@ export const BUILDS: Record<string, Recipe> = Object.fromEntries([
   ...Object.keys(TROPHY_PLACEABLES).map((id) => [id, { makes: id, needs: [] }]),
 ]);
 /** The cart's next levels (shared/tables.ts CART_TABLE): level → what raising it to that level takes, with the wrench
- *  by the cart (src/buildMenu.ts, server/vehicles.ts upgrade). `makes` is the cart. */
+ *  by the cart (src/ui/buildMenu.ts, server/vehicles.ts upgrade). `makes` is the cart. */
 export const CART_UPGRADES: Record<number, Recipe> = Object.fromEntries(
   Object.entries(CART_TABLE).map(([level, needs]) => [Number(level), { makes: 'cart', needs: needs.map(ingredient) }]),
 );

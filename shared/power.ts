@@ -2,7 +2,7 @@
 // on the sand: shared/placed.ts). Everything wired together is one grid: what the windmills make goes into
 // the stations' batteries, as fast as each will take it; what nobody can take is lost. The server runs it
 // (server/power.ts), the clients draw it (src/world/placed.ts: the rotor, the cells' lamps; the numbers in the
-// building's panel, src/inventory.ts).
+// building's panel, src/ui/inventory.ts).
 //
 // Somewhat realistic, in game time: a game day is DAY_SECONDS of real time (shared/sun.ts), so energy adds up
 // GAME_SPEED times faster than the real clock, and watts and kilowatt-hours mean what they would over a game day.

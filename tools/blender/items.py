@@ -1335,7 +1335,7 @@ def frame_ortho(cam, objs):
     cam.data.clip_end = 10
 
 
-CELL, GAP = 54, 4  # src/inventory.ts: a grid cell and the gap between cells, CSS px
+CELL, GAP = 54, 4  # src/ui/inventory.ts: a grid cell and the gap between cells, CSS px
 
 
 def grid_px(n):

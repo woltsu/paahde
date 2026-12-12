@@ -104,7 +104,7 @@ const en = {
     ai_control: 'AI control system',
   },
   bosses: { worm: 'Worm', carrier: 'Carrier', colossus: 'Colossus', queen: 'Queen' },
-  /** The cart's levels (shared/cart.ts), as the build menu offers the next one by the cart (src/buildMenu.ts). */
+  /** The cart's levels (shared/cart.ts), as the build menu offers the next one by the cart (src/ui/buildMenu.ts). */
   cartLevels: ['Cart', 'Cart shade', 'Cart workshop'],
   /** Equipment slots (shared/gear.ts EQUIP_SLOTS). */
   equip: { back: 'Back', wrist: 'Wrist', belt: 'Belt', armor: 'Armor' },
@@ -205,7 +205,7 @@ const en = {
     empty: 'Empty',
     aimAtFloor: 'Aim at the floor',
     aimAtGround: 'Aim at the ground',
-    /** Putting up a building with the wrench (src/placing.ts): "Build windmill"; the build menu (src/buildMenu.ts). */
+    /** Putting up a building with the wrench (src/placing.ts): "Build windmill"; the build menu (src/ui/buildMenu.ts). */
     build: (what: string) => `Build ${lower(what)}`,
     buildMenu: 'Build',
     /** Taking a building down with the wrench: its materials and parts come back. */
@@ -306,7 +306,7 @@ const en = {
     needs: (slots: string[]) => `Needs ${slots.join(', ')}`,
     needsA: (slot: string) => `Needs ${/^[aeiou]/i.test(slot) ? 'an' : 'a'} ${lower(slot)}`,
     hotbarBroken: (what: string) => `${what} (broken)`,
-    /** The controls under the overlay (src/inventory.ts), after their keys or buttons. */
+    /** The controls under the overlay (src/ui/inventory.ts), after their keys or buttons. */
     move: 'Move',
     sendAcross: 'Send across',
     half: 'Half',
@@ -375,9 +375,9 @@ const en = {
     custom: 'Custom',
     goWindowed: 'Go windowed',
     goFullscreen: 'Go fullscreen',
-    /** Under Go fullscreen after Ctrl+W made the browser ask before closing the tab (src/menu.ts). */
+    /** Under Go fullscreen after Ctrl+W made the browser ask before closing the tab (src/ui/menu.ts). */
     ctrlWNote: 'Ctrl+W is the browser shortcut for closing the tab. Fullscreen turns it off.',
-    /** The same box after Esc failed again and again to get back in while windowed (src/menu.ts). */
+    /** The same box after Esc failed again and again to get back in while windowed (src/ui/menu.ts). */
     escNote: 'In a window the browser gives the mouse back only on a click: click Resume. In fullscreen Esc works.',
     mainMenu: 'Main menu',
     display: 'Display',
@@ -490,7 +490,7 @@ const en = {
     mouse: (n: number) => `Mouse ${n}`,
     numpad: (key: string) => `Num ${key}`,
   },
-  /** The character view on the main menu (src/lookView.ts): each slot of the look (shared/look.ts), by its key. */
+  /** The character view on the main menu (src/ui/lookView.ts): each slot of the look (shared/look.ts), by its key. */
   look: {
     slots: {
       hood: 'Hood', eyes: 'Eyes', face: 'Mask', scarf: 'Scarf', cape: 'Cape', shoulder: 'Shoulder', gloves: 'Gloves',
@@ -549,7 +549,7 @@ const en = {
     yourName: 'Your name',
     colour: 'Colour',
     randomColour: '🎲',
-    /** The start screen's button to the character view (src/lookView.ts). */
+    /** The start screen's button to the character view (src/ui/lookView.ts). */
     character: 'Character',
     /** Why a name won't do (shared/names.ts). */
     nameWhy: { short: 'Too short', long: 'Too long', chars: 'Letters, numbers and simple punctuation only', banned: 'Pick another name' },
@@ -580,7 +580,7 @@ const en = {
     time: 'Forty-one years after the last rain',
   },
 
-  // ---- The teardown minigame (src/minigameMenu.ts, src/loadingRunner.ts) ---------------------------------------------
+  // ---- The teardown minigame (src/ui/minigameMenu.ts, src/loadingRunner.ts) ---------------------------------------------
 
   minigame: {
     title: 'Teardown',
@@ -667,7 +667,7 @@ const en = {
     endBellScrew: 'End cap screw', manifoldClamp: 'Manifold clamp', coverScrew: 'Cover screw',
   },
 
-  // ---- One-time how-to banners (src/hints.ts); `k` gives the current key names --------------------------------------
+  // ---- One-time how-to banners (src/ui/hints.ts); `k` gives the current key names --------------------------------------
 
   hints: {
     motorcycle: (k: HintKeys) => `Get on with ${k.interact}, off with ${k.bike}. The back holds cargo.`,

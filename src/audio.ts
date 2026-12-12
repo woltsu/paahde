@@ -1,5 +1,5 @@
 // Shared Web Audio output: one context, a master gain that follows the volume slider (Esc menu,
-// src/menu.ts; remembered per browser), and a limiter in front of the speakers. Every sound connects to `audio.out`,
+// src/ui/menu.ts; remembered per browser), and a limiter in front of the speakers. Every sound connects to `audio.out`,
 // which goes through a muffle low-pass (`setMuffled`: dull and quieter while you lie dead) to the master; music
 // connects to `audio.music`, a gain under its own slider that feeds the master directly, so it is never muffled.
 //

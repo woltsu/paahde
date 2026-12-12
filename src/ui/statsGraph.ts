@@ -1,4 +1,4 @@
-// The stats display ("Show stats" in the Esc menu, src/menu.ts): the last five seconds as graphs instead of a line of numbers that flicker too fast to read.
+// The stats display ("Show stats" in the Esc menu, src/ui/menu.ts): the last five seconds as graphs instead of a line of numbers that flicker too fast to read.
 //   - frame time, one bar per frame (ms, with the 60 and 120 fps budgets drawn in), coloured by how far over budget it was: a stutter or an every-other-frame
 //     zigzag shows as a pattern, and the numbers above are averaged over half a second (and the slowest 1 % of frames) so they hold still;
 //   - draw calls and thousands of triangles per frame as lines;

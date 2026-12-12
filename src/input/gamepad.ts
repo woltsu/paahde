@@ -89,7 +89,7 @@ export function pollPad(dt: number, view: FirstPersonCamera, canvas: HTMLElement
     return;
   }
   hidePadCursor();
-  if (pressed(MENU)) return document.exitPointerLock(); // the Esc menu opens (src/menu.ts)
+  if (pressed(MENU)) return document.exitPointerLock(); // the Esc menu opens (src/ui/menu.ts)
 
   const want = new Set<string>();
   for (const [b, a] of HOLD) if (down[b]) want.add(code(a));

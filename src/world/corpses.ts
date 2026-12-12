@@ -1,10 +1,10 @@
 // The packs dead players leave (shared/corpse.ts): a tied canvas bundle on the sand, and beside it a stick pushed in
 // at a slant with a rag of the dead player's colour flapping from it, so it can be found again from a way off. The
-// locator bar (src/locator.ts) shows each one as a flag; so does the spyglass (src/telescope.ts).
+// locator bar (src/ui/locator.ts) shows each one as a flag; so does the spyglass (src/telescope.ts).
 import * as THREE from 'three/webgpu';
 import { CORPSES, type Corpse } from '../../shared/corpse.ts';
 import { heightAt } from '../../shared/terrain.ts';
-import type { LocatorTarget } from '../locator';
+import type { LocatorTarget } from '../ui/locator';
 
 /** Drawn within this distance (m). */
 const VIEW = 700;

@@ -9,9 +9,9 @@
 // wheels under a bar in your colour, however far, and the world's cart (everyone's) a box on one wheel with its tongue,
 // the same way, in a neutral colour.
 import type * as THREE from 'three/webgpu';
-import { LAB_SPAWN } from '../shared/lab.ts';
-import { heightAt } from '../shared/terrain.ts';
-import { ARRIVAL } from '../shared/podSpot.ts';
+import { LAB_SPAWN } from '../../shared/lab.ts';
+import { heightAt } from '../../shared/terrain.ts';
+import { ARRIVAL } from '../../shared/podSpot.ts';
 
 const NEAR = 25; // m: closer than this, no dot (fades in over the next FADE metres)
 const FADE = 10;

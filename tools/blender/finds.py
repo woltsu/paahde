@@ -76,7 +76,7 @@ CELLS = {
     'jammer': (2, 1), 'grinder': (2, 1), 'shield': (2, 2), 'receiver_carrier': (2, 1), 'receiver_queen': (2, 1), 'receiver_colossus': (2, 1),
     'receiver_worm': (2, 1), 'pod_console': (3, 2), 'pod_powerbox': (2, 2),
 }
-CELL, GAP = 54, 4  # src/inventory.ts
+CELL, GAP = 54, 4  # src/ui/inventory.ts
 
 
 def span(n):

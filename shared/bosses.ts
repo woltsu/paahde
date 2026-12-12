@@ -4,7 +4,7 @@
 //
 // Every boss is fought the same way for now: it carries glowing weak points (BOSSES[kind].points); a rifle or pistol
 // hit on one (the shooter's client finds the hit against what it draws, the server checks the shot ended near the
-// boss) breaks it and takes a hit off the boss's health (BOSSES[kind].hp, the HUD's bar: src/bossBar.ts). A broken
+// boss) breaks it and takes a hit off the boss's health (BOSSES[kind].hp, the HUD's bar: src/ui/bossBar.ts). A broken
 // point regrows after REGROW_MS, so it can't be shot again at once: the fight goes round the points. At 0 health it
 // dies and drops parts (shared/tables.ts BOSS_SPOILS). What it does to you and
 // to the sand is its own: the worm swallows, the colossus stomps, the carrier bombs, the queen tramples, and all of

@@ -958,7 +958,7 @@ function clearToWake(x: number, z: number, nearY: number): boolean {
   return c.x === x && c.z === z && top <= y + STEP_UP;
 }
 
-/** Tell `p` which bedroll is their spawn point (its lantern, the locator's home: src/world/placed.ts, src/locator.ts), or none. */
+/** Tell `p` which bedroll is their spawn point (its lantern, the locator's home: src/world/placed.ts, src/ui/locator.ts), or none. */
 function sendSpawn(p: Player) {
   const b = placedThings.spawnOf(p.browserId);
   send(p.ws, { t: 'spawn', id: b?.id ?? null, at: b ? { x: b.x, y: b.y, z: b.z } : null });

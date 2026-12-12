@@ -27,7 +27,7 @@ const NO_HAZE = params.get('nohaze') === '1';
 const FIXED_TOD = params.has('tod') ? Number(params.get('tod')) : null;
 const DAY_LEN = Number(params.get('day') ?? DAY_SECONDS);
 
-/** Set by the debug menu (src/debugMenu.ts): a time of day in [0, 1) to hold instead of the shared clock. */
+/** Set by the debug menu (src/ui/debugMenu.ts): a time of day in [0, 1) to hold instead of the shared clock. */
 export const timeControl = { override: null as number | null };
 
 /** Time of day in [0, 1) as drawn: the shared clock unless ?tod, ?day or the debug menu override it. */

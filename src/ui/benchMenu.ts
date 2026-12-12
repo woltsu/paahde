@@ -1,8 +1,8 @@
 // The disassembly table's menu (F at the table): with a machine on it, scrap it (click twice); with the table
 // free, every machine carried in the bag to put on it. The mouse is freed like the inventory (ui.inventoryOpen).
-import { onCloseMenus, ui } from './input/input';
-import { ctl, isBound } from './input/bindings';
-import { TEXT } from '../shared/text.ts';
+import { onCloseMenus, ui } from '../input/input';
+import { ctl, isBound } from '../input/bindings';
+import { TEXT } from '../../shared/text.ts';
 
 const SURE_MS = 3000;
 

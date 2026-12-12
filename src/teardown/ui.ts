@@ -1,5 +1,5 @@
 // DOM for the disassembly mode: a full-screen overlay that takes the pointer (so clicks never reach the game
-// canvas and re-capture the mouse). On it, styled like the Esc menu (src/menu.ts):
+// canvas and re-capture the mouse). On it, styled like the Esc menu (src/ui/menu.ts):
 //   top panel    the machine, its rarity, steps and parts progress, Scrap (the table: click twice), Leave;
 //                "3 on another side" when stuck
 //   tip          next to the pointer: what is under it and a terse action ("×3", "circle"),

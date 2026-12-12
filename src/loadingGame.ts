@@ -19,7 +19,7 @@ let off: (() => void) | null = null;
 let progress: (p: number) => void = () => {};
 let finishNow: () => void = () => {};
 
-/** On the loading cover (no arguments), or inside `host` without the loading bar (played from the Esc menu, src/minigameMenu.ts)
+/** On the loading cover (no arguments), or inside `host` without the loading bar (played from the Esc menu, src/ui/minigameMenu.ts)
  *  in a `mode`, which calls `onFinish` when the run is over and `onHint` when the tip to show changes. */
 function start(host?: HTMLElement, mode: Mode = 'free', onFinish: (r: RunResult) => void = () => {}, onHint: (k: Hint | null) => void = () => {}) {
   const cover = host ?? document.getElementById('cover');

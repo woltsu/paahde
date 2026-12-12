@@ -8,7 +8,7 @@
 // back in at home.
 //
 // The server owns the numbers; this only plays the actions and asks. Keys 1–5 take out what's in that
-// hotbar slot or put it away; items can be rearranged in the Tab inventory (src/inventory.ts). With it out, holding left mouse / E for DRINK_MS drinks one sip
+// hotbar slot or put it away; items can be rearranged in the Tab inventory (src/ui/inventory.ts). With it out, holding left mouse / E for DRINK_MS drinks one sip
 // and F at a pump (some shelters have one) or a running electric well refills it.
 import { DRINK_MS, HEAT_HIGH, HEAT_MAX, STROKE_RECOVER, STROKE_S } from '../shared/water.ts';
 import { equipped, repaired, tierOf } from '../shared/gear.ts';
@@ -21,7 +21,7 @@ import { MACE } from '../shared/mace.ts';
 import { HOTBAR_ACTIONS, isBound, kbd } from './input/bindings';
 import { aimHeld, stepSlot, tools, useHeld } from './input/input';
 import { rumble } from './input/gamepad';
-import { chargeBar, itemIcon, itemLabel } from './inventory';
+import { chargeBar, itemIcon, itemLabel } from './ui/inventory';
 import type { Net } from './net';
 import { DOWN_MS } from '../shared/ragdoll.ts';
 import type { DeathCause } from '../shared/protocol.ts';

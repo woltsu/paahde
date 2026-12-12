@@ -30,7 +30,7 @@ import { play } from './sounds';
 import { tyreDust } from './tyreDust';
 import { zaps } from './world/zaps';
 import type { Net } from './net';
-import { claim } from './kills';
+import { claim } from './ui/kills';
 import { Runners } from './world/runner';
 import { Wardens } from './world/warden';
 import { WARDEN_CHARGE_MS } from '../shared/warden.ts';
@@ -105,12 +105,12 @@ export class GuardianFx {
   private lunging = new Set<number>();
   /** A harvester charging within RAM_NEAR m of us. */
   private rammed = false;
-  /** Enemies alive last frame and this frame (src/kills.ts keys), to catch the moment one dies. */
+  /** Enemies alive last frame and this frame (src/ui/kills.ts keys), to catch the moment one dies. */
   private living = new Set<string>();
   private alive = new Set<string>();
   /** One turned on us: a walker started hunting us, a drone's light locked on, a harvester is charging at us. */
   onAggro: (kind: Aggro) => void = () => {};
-  /** One we hit lately (src/kills.ts) just died. */
+  /** One we hit lately (src/ui/kills.ts) just died. */
   onKill: (kind: Kill) => void = () => {};
   private bitAt = 0;
   private ear = new THREE.Vector3();

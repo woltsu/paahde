@@ -1,6 +1,6 @@
 // A button that copies something to the clipboard (the game's code in the lobby, the code and invite link in the Esc menu), says so for a
 // moment, then shows its label again.
-import { TEXT } from '../shared/text.ts';
+import { TEXT } from '../../shared/text.ts';
 
 /** Copy `value`; resolves false if the browser wouldn't. */
 export async function copyText(value: string): Promise<boolean> {

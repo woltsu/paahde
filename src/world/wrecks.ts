@@ -9,7 +9,7 @@ import { crashListeners, crashTaken } from '../../shared/crash.ts';
 import { SALVAGE, type SalvageId } from '../../shared/salvage.ts';
 import { heightAt } from '../../shared/terrain.ts';
 import { WRECK_REACH, wrecksNear, type Wreck } from '../../shared/wrecks.ts';
-import type { LocatorTarget } from '../locator';
+import type { LocatorTarget } from '../ui/locator';
 
 /** Models are drawn out to here (they are small: a few thousand triangles each). */
 const SHOW_R = 450;

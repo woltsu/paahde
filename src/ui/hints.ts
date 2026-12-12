@@ -1,14 +1,14 @@
 // One-time hints: a short banner the first time you do something new (repair a piece of gear, craft a thing,
 // carry home your first machine) saying how to use it, then never again on this browser (localStorage). The texts are
 // shared/text.ts `hints`, keyed by the gear or recipe (or 'part', 'broken', 'machine').
-// Fed from the inventory's box updates (src/inventory.ts).
-import { hintKeys } from './input/bindings';
-import { COMPONENTS, SALVAGE } from '../shared/salvage.ts';
-import { isGear, repaired } from '../shared/gear.ts';
-import { partOf } from '../shared/parts.ts';
-import { RECIPES } from '../shared/crafting.ts';
-import type { Slots } from '../shared/items.ts';
-import { TEXT } from '../shared/text.ts';
+// Fed from the inventory's box updates (src/ui/inventory.ts).
+import { hintKeys } from '../input/bindings';
+import { COMPONENTS, SALVAGE } from '../../shared/salvage.ts';
+import { isGear, repaired } from '../../shared/gear.ts';
+import { partOf } from '../../shared/parts.ts';
+import { RECIPES } from '../../shared/crafting.ts';
+import type { Slots } from '../../shared/items.ts';
+import { TEXT } from '../../shared/text.ts';
 
 const KEY = 'dadajam.hints';
 const SHOW_MS = 7000;

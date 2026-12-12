@@ -86,7 +86,7 @@ export const ITEMS: Record<string, { label: string; stack: number; tier?: Tier; 
   trophy_carrier: { label: TEXT.items.trophy_carrier, stack: 1 },
   trophy_colossus: { label: TEXT.items.trophy_colossus, stack: 1 },
   trophy_queen: { label: TEXT.items.trophy_queen, stack: 1 },
-  // The build tool (crafted by hand): with it in hand, the right mouse opens the build menu (src/buildMenu.ts).
+  // The build tool (crafted by hand): with it in hand, the right mouse opens the build menu (src/ui/buildMenu.ts).
   wrench: { label: TEXT.items.wrench, stack: 1 },
   // The beginning's relay (shared/levels/beginning.ts, server/tutorial.ts): out of its dead cabinet, into the pod's panel.
   // Of that level only (`levelOnly`: its key): never in a loot table, taken back on leaving it.

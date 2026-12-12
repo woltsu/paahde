@@ -1,7 +1,7 @@
 # The character: how the scavenger looks
 
 Design notes for the player character (`tools/models/scavenger.py` → `public/models/scavenger.glb`) and the looks a
-player can choose for it (shared/look.ts, the main menu's Character view: src/lookView.ts). What we're going for, what
+player can choose for it (shared/look.ts, the main menu's Character view: src/ui/lookView.ts). What we're going for, what
 was tried and dropped and why, and how to add a piece.
 
 ## The direction

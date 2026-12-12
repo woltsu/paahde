@@ -1,9 +1,9 @@
 // One focus model for the landing page, options and game overlays. Inventory transfers keep their own rules;
 // the pad's free cursor remains available there, with directional movement based on actual element bounds.
-import { isBound, setDevice, slots } from './input/bindings';
-import { BTN, padStyle } from './input/padMap';
-import { hidePadCursor, padCursor } from './input/padCursor';
-import { TEXT } from '../shared/text.ts';
+import { isBound, setDevice, slots } from '../input/bindings';
+import { BTN, padStyle } from '../input/padMap';
+import { hidePadCursor, padCursor } from '../input/padCursor';
+import { TEXT } from '../../shared/text.ts';
 import { neighbour } from './uiFocus';
 
 const ROOTS = ['#graphicsRecovery', '#uiKeyboard', '#landing.over', '#menu.open', '#buildMenu.open', '#benchMenu.open', '#invOverlay.open', '#landing'];
@@ -123,7 +123,7 @@ function openKeyboard(input: HTMLInputElement | HTMLTextAreaElement) {
 }
 
 // Capture on window before gameplay listeners: Tab belongs to the open menu and moves focus there, except that the
-// inventory's own key (Tab by default) closes the inventory again (src/inventory.ts toggles it, ignoring repeats).
+// inventory's own key (Tab by default) closes the inventory again (src/ui/inventory.ts toggles it, ignoring repeats).
 window.addEventListener('keydown', (e) => {
   if (dispatching) return;
   const root = menuRoot();

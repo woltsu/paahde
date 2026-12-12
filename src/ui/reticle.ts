@@ -1,4 +1,4 @@
-// Each gun's own crosshair (src/rifle.ts draws it while a gun is in hand, in place of the dot of src/crosshair.ts):
+// Each gun's own crosshair (src/rifle.ts draws it while a gun is in hand, in place of the dot of src/ui/crosshair.ts):
 // its shape is the gun's character, it opens with the hip-fire cone, its cell's recharge fills it back in, and a hit
 // flashes it white. No numbers, no bars: the one HUD element a gun gets carries all of it.
 // - pistol: small open brackets either side, a pip and a front-post tick below; the brackets redraw as it recharges.
@@ -12,7 +12,7 @@
 // SVG, one per gun, drawn as `<use>` copies of the gun's glyph: a dark halo under it (reads on bright sand and at
 // night), the glyph, and the hit flash. Per frame only three custom properties change on the shown one (`--g` the gap
 // in px, `--q` the charge 0..1, `--rot` the graviton's turn), so no layout. Sized with the comfort HUD scale.
-import { comfort } from './input/comfort';
+import { comfort } from '../input/comfort';
 
 export type ReticleGun = 'rifle' | 'pistol' | 'blaster' | 'piercer' | 'graviton';
 

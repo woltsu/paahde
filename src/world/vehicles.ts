@@ -4,7 +4,7 @@
 // along its edges in the colour of its parts' tier like broken gear on the sand (src/world/loot.ts); a working one
 // stands on its wheels, pitched along the slope and leaning a little on its stand. While someone rides it, it isn't
 // drawn here: src/main.ts draws it under its rider (src/bike.ts Bike). Your own ones are on the locator bar
-// (src/locator.ts), however far, as a little bike in your colour; and each one standing within sight has a small green
+// (src/ui/locator.ts), however far, as a little bike in your colour; and each one standing within sight has a small green
 // standby lamp on its dash, breathing slowly like a parked thing left armed, to tell it from everyone else's on the
 // sand, by day or night. Others' bikes never show it.
 import * as THREE from 'three/webgpu';
@@ -14,7 +14,7 @@ import { slopeAt } from '../../shared/sim.ts';
 import { parked, vehicles, type Vehicle } from '../../shared/vehicles.ts';
 import { HITCH, loadBikeModel, towBar } from '../bike';
 import { loadQuadModel } from '../quad';
-import type { LocatorTarget } from '../locator';
+import type { LocatorTarget } from '../ui/locator';
 import { applyTier } from '../tierLook';
 import { nightLevel, time } from './env';
 import { addRims, glowColor, RIM_VIEW } from './loot';

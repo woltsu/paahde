@@ -1,14 +1,14 @@
 // The options (Esc menu → Options, and the main menu's Options before joining): tabs for gameplay, graphics, audio and
 // the controls (src/input/rebind.ts). Shared
 // markup and wiring: the page that hosts it provides a `#menu` element (the styles are scoped to it, `MENU_CSS`) and the Back button.
-import { setCounts, setMarkers, tdPrefs } from './teardown/prefs.ts';
-import { audio } from './audio';
-import { TEXT } from '../shared/text.ts';
-import { FPS_LIMITS, PRESET_NAMES, SHADOW_DISTANCE_RANGE, SHADOW_QUALITY, applyGraphicsPreset, currentGraphicsPreset, graphics, needsReload, onGraphics, setGraphics } from './graphics';
-import { setFullscreen } from './input/input';
-import { bindRebind, controlsHtml } from './input/rebind';
+import { setCounts, setMarkers, tdPrefs } from '../teardown/prefs.ts';
+import { audio } from '../audio';
+import { TEXT } from '../../shared/text.ts';
+import { FPS_LIMITS, PRESET_NAMES, SHADOW_DISTANCE_RANGE, SHADOW_QUALITY, applyGraphicsPreset, currentGraphicsPreset, graphics, needsReload, onGraphics, setGraphics } from '../graphics';
+import { setFullscreen } from '../input/input';
+import { bindRebind, controlsHtml } from '../input/rebind';
 import { UI_SIZE_RANGE, setUiSize, uiScale, uiSize } from './uiScale';
-import { comfort, COMFORT_RANGES, onComfort, setComfort, type Comfort } from './input/comfort';
+import { comfort, COMFORT_RANGES, onComfort, setComfort, type Comfort } from '../input/comfort';
 import './uiNavigation';
 
 const STATS_KEY = 'dadajam.stats';
@@ -293,7 +293,7 @@ export function bindTips(root: HTMLElement) {
     tip.style.display = row ? 'block' : 'none';
     if (!row) return;
     tip.textContent = row.dataset.tip!;
-    // Worked out in screen px, set in the menu's own (src/uiScale.ts).
+    // Worked out in screen px, set in the menu's own (src/ui/uiScale.ts).
     const z = uiScale();
     const w = Math.min(260 * z, innerWidth - 16);
     tip.style.width = `${w / z}px`;

@@ -1,14 +1,14 @@
-// The teardown minigame as a thing to play from the Esc menu (src/menu.ts), over the world, which stays visible behind
+// The teardown minigame as a thing to play from the Esc menu (src/ui/menu.ts), over the world, which stays visible behind
 // a see-through backdrop. Four games, each with its own leaderboard (server/minigame.ts):
 //   5 / 10 / 20 machines    a speedrun: the time to take that many apart, lowest wins
 //   Endless                 as many machines as you can in one go, scored by how many
 // Pick one and see its records (and your best) before starting; play it (src/loadingGame.ts runs the game), then put
 // your name to the result and see where it ranks.
 // Esc steps back: out of a run to the records, out of the records and the result to the choice, out of the choice to the menu.
-import { NAME_MAX } from '../shared/protocol.ts';
-import { loading } from './loadingGame';
-import type { Hint, Mode, RunResult } from './loadingRunner';
-import { TEXT } from '../shared/text.ts';
+import { NAME_MAX } from '../../shared/protocol.ts';
+import { loading } from '../loadingGame';
+import type { Hint, Mode, RunResult } from '../loadingRunner';
+import { TEXT } from '../../shared/text.ts';
 
 const NAME_KEY = 'dadajam.name'; // the same name as in the games (src/profile.ts)
 const TIPS_KEY = 'dadajam.mini.tips'; // '0' once tips are hidden

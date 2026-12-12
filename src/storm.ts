@@ -3,7 +3,7 @@
 // src/world/wind.ts, and through it the dust, grains, haze and wind sound), and the storm columns the post
 // pass draws (src/post.ts). The heat is the server's (server/water.ts); the HUD just shows the felt °C.
 //
-// In the dust you lose the locator bar (src/locator.ts): no bearings on home or the others.
+// In the dust you lose the locator bar (src/ui/locator.ts): no bearings on home or the others.
 //
 // Mega-storm fronts: drawn as a wall of dust (post.ts, stormFront), roaring up as it nears; in the lee of rock
 // the grit and the wind ease off, and out in the open the view closes in as you choke (the server's tally,

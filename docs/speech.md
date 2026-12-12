@@ -46,7 +46,7 @@ rate and punctuation pauses at the top of `src/speech.ts`), so a remark is heard
   are (`SpeechState`). Events: `see` (a find in reach), `near` (a crash-site machine or wreck in reach), `got` (an
   item newly in the bag: picked up, crafted, repaired, taken out of a machine), `bagFull`, `respawn`, `aggro` (an enemy
   turning on us, by kind: `GuardianFx.onAggro`), `killed` (an enemy we shot or jammed in the last 20 s dying, by kind,
-  bosses as one: `src/kills.ts`), and `tick` (polled, for state: riding, at a pump, in a shelter, overheating, storms,
+  bosses as one: `src/ui/kills.ts`), and `tick` (polled, for state: riding, at a pump, in a shelter, overheating, storms,
   a boss near, night). If the condition
   doesn't hold, the line isn't said. Example: the water bottle remark needs a bottle in sight and *none in the
   bag, working or broken*, and it's worded by whether the sun is up.
@@ -80,6 +80,6 @@ Ideas, not built yet (most need a new event or state field):
 - The first drone searchlight at night; the first jet overhead; being shot at for the first time.
 - A shield plate breaking ("That was close."); a line per boss kind beaten, and the last one (the world won).
 - Lost: far from home (the bedroll, the pods) for a long time with no wrist computer.
-- Lives running low for the world (src/lives.ts).
+- Lives running low for the world (src/ui/lives.ts).
 - Another player nearby for the first time; a dead player's pack ("Whoever this was, they won't mind.").
 - Sand sifting into a shelter during a storm; a plant bed growing up, and the first harvest.

@@ -43,7 +43,7 @@ import type { Brood } from './world/brood';
 import { bossFx } from './bosses';
 import { MINION } from '../shared/bosses.ts';
 import { zaps } from './world/zaps';
-import * as kills from './kills';
+import * as kills from './ui/kills';
 import { rifleSound } from './rifleSound';
 import { rumble } from './input/gamepad';
 import { tyreDust } from './tyreDust';
@@ -53,7 +53,7 @@ import { heightAt, normalAt, shotGround } from '../shared/terrain.ts';
 import { groundAt, onFlat, solidAt } from './ground.ts';
 import { blasts } from './world/blasts';
 import { gunSound } from './gunSound';
-import { Reticle } from './reticle';
+import { Reticle } from './ui/reticle';
 
 /** In a level with flat floors (src/ground.ts): how far along the shot a floor or a wall (the level's solids) is, or
  *  `range`. Every 0.25 m from `from` m on (as shared/terrain.ts shotGround: 0 for a bolt's later stretches), and at
@@ -167,7 +167,7 @@ export class Rifle {
   private svg: SVGSVGElement;
   private zoomEl: HTMLElement;
   private cellEl: HTMLElement;
-  /** The gun's own crosshair (src/reticle.ts): the cone, the recharge and hits (unscoped; the scope has its own). */
+  /** The gun's own crosshair (src/ui/reticle.ts): the cone, the recharge and hits (unscoped; the scope has its own). */
   private reticle = new Reticle();
   private charge = 1;
   private zoom = ZOOM;

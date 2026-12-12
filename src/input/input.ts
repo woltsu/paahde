@@ -8,13 +8,13 @@ let pickupPressed = false;
  *  frozen: the disassembly mode (src/teardown) owns the keyboard and mouse, so the player stands still. */
 export const tools = { frozen: false, slot: -1, getOff: false, grab: false, engaged: false, spinning: false };
 /* engaged: the crosshair is on something the disassembly (src/teardown) works, so the use button is its, not the hand's. */
-/** The Tab inventory is open (src/inventory.ts): it frees the mouse but we stay fullscreen with the keyboard locked. */
-/** `debugFreed`: the F3 panel just freed the mouse (src/debugMenu.ts), so losing it doesn't open the Esc menu (src/menu.ts). */
-/** `escClosedAt`: when Esc last closed the inventory/chest/workbench, so the same press (or the lock change after it) doesn't open the Esc menu (src/menu.ts). */
+/** The Tab inventory is open (src/ui/inventory.ts): it frees the mouse but we stay fullscreen with the keyboard locked. */
+/** `debugFreed`: the F3 panel just freed the mouse (src/ui/debugMenu.ts), so losing it doesn't open the Esc menu (src/ui/menu.ts). */
+/** `escClosedAt`: when Esc last closed the inventory/chest/workbench, so the same press (or the lock change after it) doesn't open the Esc menu (src/ui/menu.ts). */
 /** `closeAsked`: the browser just asked before closing the tab (Ctrl+W while windowed), so the Esc menu says why. */
 export const ui = { inventoryOpen: false, debugFreed: false, escClosedAt: -Infinity, closeAsked: false };
 /** Every overlay over the game (inventory, chest, workbench, build menu, chat, F3 panel) closes itself here, quietly
- *  (not taking the mouse back): the Esc menu (src/menu.ts) closes them all as it opens. */
+ *  (not taking the mouse back): the Esc menu (src/ui/menu.ts) closes them all as it opens. */
 const closers: (() => void)[] = [];
 export const onCloseMenus = (close: () => void) => void closers.push(close);
 export const closeMenus = () => closers.forEach((close) => close());

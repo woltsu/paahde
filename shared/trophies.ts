@@ -4,7 +4,7 @@
 // standing on edge, the queen's thorax nose-up with a leg arching out each side.
 //
 // A trophy is a building like the others (shared/placed.ts, kinds `trophy_<boss>`): it appears in the wrench's build menu
-// (src/buildMenu.ts) once its kind is beaten and while it isn't standing anywhere (trophyFree: one per kind per world),
+// (src/ui/buildMenu.ts) once its kind is beaten and while it isn't standing anywhere (trophyFree: one per kind per world),
 // costs nothing (shared/crafting.ts BUILDS), and anyone can take it down with the wrench and put it up again elsewhere.
 // It's never lost: taken down, it's back in the menu. Winning (server/world.ts `beaten`) doesn't depend on it standing.
 // Its footprint and what of it blocks (its boxes) come from POSTS, recentred on the footprint's middle (CENTRE), so the

@@ -4,12 +4,12 @@
 // up; picking it again puts the wrench back to just a wrench. By the parked cart it offers the cart's next level
 // first (shared/crafting.ts CART_UPGRADES): picking that raises it there and then. The mouse is freed like the inventory
 // (ui.inventoryOpen).
-import { BUILDS, CART_UPGRADES, countMatching, type Recipe } from '../shared/crafting.ts';
-import type { Slots } from '../shared/items.ts';
-import { ctl, isBound } from './input/bindings';
-import { onCloseMenus, ui } from './input/input';
+import { BUILDS, CART_UPGRADES, countMatching, type Recipe } from '../../shared/crafting.ts';
+import type { Slots } from '../../shared/items.ts';
+import { ctl, isBound } from '../input/bindings';
+import { onCloseMenus, ui } from '../input/input';
 import { itemIcon, itemLabel } from './inventory';
-import { TEXT } from '../shared/text.ts';
+import { TEXT } from '../../shared/text.ts';
 
 const css = `
 #buildMenu { position: fixed; inset: 0; z-index: 7; display: none; align-items: center; justify-content: center;
