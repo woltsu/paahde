@@ -596,9 +596,10 @@ export class Sim {
   private shieldSaves(): boolean {
     const s = this.carried('shield');
     if (!s) return false;
-    s.worn = (s.worn ?? 0) + 1;
-    if (s.worn >= shieldSaves(tierOf(s))) {
-      s.worn = 0;
+    const data = (s.data ??= {});
+    data.worn = (data.worn ?? 0) + 1;
+    if (data.worn >= shieldSaves(tierOf(s))) {
+      data.worn = 0;
       s.parts = s.parts!.map((p, i) => ([1, 2].includes(i) ? null : p)); // (SHIELD_BREAKS: the cell and the plate)
       this.needCache = null;
     }

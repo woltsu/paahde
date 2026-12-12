@@ -21,7 +21,7 @@ import { wrecksNear } from '../../shared/wrecks.ts';
 // Where players arrive (this file also runs against older commits, cli.ts --base: what they may not have is looked up,
 // not imported): the crashed pods (shared/pods.ts: their middle, their machines, POD_LOOT), or in a commit from before
 // them the crashed ship (shared/ship.ts SHIP_AT, shipSites, SHIP_LOOT), or neither (the bunker).
-type Arrival = { at: { x: number; z: number } | null; sites: () => { kind: string; seed: number }[] };
+type Arrival = { at: { x: number; z: number } | null; sites: () => { kind: JunkKind; seed: number }[] };
 const podsMod = (await import('../../shared/pods.ts' as string).catch(() => null)) as { ARRIVAL: Arrival['at']; podSites: Arrival['sites'] } | null;
 const shipMod = podsMod ? null : (await import('../../shared/ship.ts' as string).catch(() => null)) as { SHIP_AT: Arrival['at']; shipSites: Arrival['sites'] } | null;
 const ARRIVE: Arrival = podsMod ? { at: podsMod.ARRIVAL, sites: podsMod.podSites } : shipMod ? { at: shipMod.SHIP_AT, sites: shipMod.shipSites } : { at: null, sites: () => [] };
