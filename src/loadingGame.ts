@@ -26,7 +26,7 @@ function start(host?: HTMLElement, mode: Mode = 'free', onFinish: (r: RunResult)
   if (!cover || canvas) return;
   const bar = !host;
   const c = (canvas = document.createElement('canvas'));
-  c.dataset.nofs = '1'; // clicks on it don't go fullscreen (src/input.ts)
+  c.dataset.nofs = '1'; // clicks on it don't go fullscreen (src/input/input.ts)
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   c.style.cssText = `width:min(${W}px,94vw);aspect-ratio:${W}/${H};touch-action:none;user-select:none;`;
   cover.prepend(c);

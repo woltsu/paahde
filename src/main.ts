@@ -17,9 +17,9 @@ import { ShieldFx } from './shieldFx';
 import { InventoryHud, itemLabel } from './inventory';
 import { stormAt } from '../shared/storm.ts';
 import { addItem, debrisItem, SCRAP } from '../shared/items.ts';
-import { isBound, kbd } from './bindings';
-import { readInput, takePickup, ui } from './input';
-import { pollPad } from './gamepad';
+import { isBound, kbd } from './input/bindings';
+import { readInput, takePickup, ui } from './input/input';
+import { pollPad } from './input/gamepad';
 import { LocatorBar } from './locator';
 import { Menu } from './menu';
 import { StatsGraph } from './statsGraph';
@@ -113,7 +113,7 @@ import { darkAt, windSpeed } from '../shared/power.ts';
 import { Chat } from './chat';
 import { nameGate } from './name';
 import { prologue } from './prologue';
-import { tools } from './input';
+import { tools } from './input/input';
 import { Trophies } from './world/trophies';
 import { nearPod } from '../shared/podSpot.ts';
 import { isTrophy, trophyFree } from '../shared/trophies.ts';
@@ -916,7 +916,7 @@ renderer.setAnimationLoop((time) => {
   if (interact && ladderPrompt && (climbing || fPrompt === ladderPrompt)) tools.grab = true;
   else if (interact && levelAct) levelAct.act();
   else if (interact && atDoor) net.enter();
-  else if (interact && onBike) tools.getOff = true; // (src/input.ts: the bike key's input, one tick)
+  else if (interact && onBike) tools.getOff = true; // (src/input/input.ts: the bike key's input, one tick)
   else if (interact && piecePrompt) {
     if (teardown.holding) teardown.putDown();
     else teardown.hold(pieceHere!.piece);

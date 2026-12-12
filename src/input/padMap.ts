@@ -1,5 +1,5 @@
-// The gamepad's layout in one place: which button does what (src/gamepad.ts in the game, src/padCursor.ts in the
-// inventory read it from here) and so what every control hint names while the pad is in use (src/bindings.ts
+// The gamepad's layout in one place: which button does what (src/input/gamepad.ts in the game, src/input/padCursor.ts in the
+// inventory read it from here) and so what every control hint names while the pad is in use (src/input/bindings.ts
 // promptKey). Change a button here and the game and its hints follow.
 import type { Action, Prompt } from './bindings';
 
@@ -11,14 +11,14 @@ export type PadButton = keyof typeof BTN;
 /** What a hint can show: a button, or a stick. */
 export type PadGlyph = PadButton | 'stickL' | 'stickR';
 
-/** In the game: the button that holds each action's key down (src/gamepad.ts). */
+/** In the game: the button that holds each action's key down (src/input/gamepad.ts). */
 export const PAD_HOLD: Partial<Record<Action, PadButton>> = {
   jump: 'a', crouch: 'b', interact: 'x', bike: 'y', aim: 'lt', use: 'rt', inventory: 'view', thirdPerson: 'rs',
   rotate: 'left', pickPlaced: 'right',
 };
-/** In the game, worked by src/gamepad.ts itself: L3 sprints (latched), LB / RB step the hotbar, the d-pad zooms. */
+/** In the game, worked by src/input/gamepad.ts itself: L3 sprints (latched), LB / RB step the hotbar, the d-pad zooms. */
 export const PAD_GAME = { sprint: 'ls', hotbarPrev: 'lb', hotbarNext: 'rb', zoomIn: 'up', zoomOut: 'down', menu: 'menu' } as const;
-/** In the inventory and the workbench menu (src/padCursor.ts). */
+/** In the inventory and the workbench menu (src/input/padCursor.ts). */
 export const PAD_UI = { drag: 'a', half: 'y', send: 'x', turnL: 'lb', turnR: 'rb', close: 'b' } as const;
 
 /** What each prompt names on the pad; none: it has no button there (its hint hides). */

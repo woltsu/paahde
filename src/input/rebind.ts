@@ -1,7 +1,7 @@
 // The controls: Options → Controls (src/options.ts), in the Esc menu and on the main menu. A row per action with its two
-// keys or buttons; click one, press the new key (Esc cancels, Backspace clears). Bindings live in src/bindings.ts.
+// keys or buttons; click one, press the new key (Esc cancels, Backspace clears). Bindings live in src/input/bindings.ts.
 import { ACTIONS, bind, keyName, onChange, resetAll, slots } from './bindings';
-import { TEXT } from '../shared/text.ts';
+import { TEXT } from '../../shared/text.ts';
 
 /** The Controls tab's pane. */
 export function controlsHtml(): string {

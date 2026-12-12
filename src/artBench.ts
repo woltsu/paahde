@@ -9,7 +9,7 @@
 // shot, "Copy shots" copies the list as code for SHOTS below. The look and edited shots are kept in this browser.
 import * as THREE from 'three/webgpu';
 import { heightAt } from '../shared/terrain.ts';
-import { ui } from './input';
+import { ui } from './input/input';
 import type { FlyCam } from './flyCam';
 import type { BlownSand } from './blownSand';
 import { grade, TONE_CURVES, toneControl, type Post, type ToneCurve } from './post';

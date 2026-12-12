@@ -1,12 +1,12 @@
 // The beginning's key hints, only for someone stuck (docs/levels/tutorial.md "Control hints"): the world asks first; at an
-// obstacle for STUCK_S without getting past it, its one key comes up, terse, at the bottom of the screen (src/bindings.ts
+// obstacle for STUCK_S without getting past it, its one key comes up, terse, at the bottom of the screen (src/input/bindings.ts
 // ctl: rebinding and the pad followed), and goes as soon as you are past. Each at most once in a world (localStorage,
 // under the world's id): the "can't be played without it" case, a new player can't guess there is an air jump.
 import { BLAST, FALLEN, GAP, TRAY } from '../../../shared/levels/beginning.ts';
 import type { PlayerState } from '../../../shared/sim.ts';
 import { TEXT } from '../../../shared/text.ts';
 import { WORLD_ID } from '../../../shared/world.ts';
-import { ctl, type Prompt } from '../../bindings';
+import { ctl, type Prompt } from '../../input/bindings';
 
 /** Seconds at an obstacle before its key shows. */
 const STUCK_S = 8;

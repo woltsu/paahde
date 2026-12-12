@@ -1,7 +1,7 @@
 // Post-processing: heat haze → sandstorm dust and poison gas → bloom → sun glare / lens flare → eye adaptation → grade → tone map →
 // vignette + grain. One scene pass, a half-res bloom chain, and a single full-screen composite.
 import * as THREE from 'three/webgpu';
-import { comfort } from './comfort.ts';
+import { comfort } from './input/comfort.ts';
 import { graphics } from './graphics.ts';
 import {
   Fn, abs, atan, cos, dot, exp, float, length, max, mix, mx_noise_float, pass, pow, renderOutput, saturate,

@@ -16,7 +16,7 @@ import { heightAt } from '../shared/terrain.ts';
 import { groundAt } from './ground.ts';
 import { wrecksNear } from '../shared/wrecks.ts';
 import type { FirstPersonCamera } from './camera';
-import { aimHeld } from './input';
+import { aimHeld } from './input/input';
 import type { LocatorTarget } from './locator';
 import { playerHands } from './water';
 

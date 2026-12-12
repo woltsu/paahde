@@ -34,8 +34,8 @@ import { boxLabel, lootNear, openBoxes, reachKey } from '../shared/storage.ts';
 import { canDropAt, type Loot } from '../shared/loot.ts';
 import { isPlaceable } from '../shared/placed.ts';
 import { vehicleById } from '../shared/vehicles.ts';
-import { ctl, hintKeys, isBound, kbd } from './bindings';
-import { onCloseMenus, takePickup, ui } from './input';
+import { ctl, hintKeys, isBound, kbd } from './input/bindings';
+import { onCloseMenus, takePickup, ui } from './input/input';
 import type { Net } from './net';
 import { uiScale } from './uiScale';
 import { uiSound } from './uiSound';
@@ -333,7 +333,7 @@ export class InventoryHud {
     this.toasts.id = 'toasts';
     this.overlay.id = 'invOverlay';
     this.boxesEl.className = 'boxes';
-    // The moves that aren't plain drags (and, with the pad, the cursor's buttons: src/padCursor.ts).
+    // The moves that aren't plain drags (and, with the pad, the cursor's buttons: src/input/padCursor.ts).
     const legend = document.createElement('div');
     legend.className = 'legend';
     legend.innerHTML = ctl('uiDrag', TEXT.inventory.move) + ctl('uiSend', TEXT.inventory.sendAcross) + ctl('uiHalf', TEXT.inventory.half)
@@ -423,7 +423,7 @@ export class InventoryHud {
     onCloseMenus(() => this.toggle(false, false));
   }
 
-  /** Open: free the mouse (staying fullscreen, see src/input.ts) and draw. Close: capture it again. */
+  /** Open: free the mouse (staying fullscreen, see src/input/input.ts) and draw. Close: capture it again. */
   private toggle(open: boolean, relock = true) {
     if (open === ui.inventoryOpen) return;
     ui.inventoryOpen = open;

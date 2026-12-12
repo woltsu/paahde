@@ -12,7 +12,7 @@
 // SVG, one per gun, drawn as `<use>` copies of the gun's glyph: a dark halo under it (reads on bright sand and at
 // night), the glyph, and the hit flash. Per frame only three custom properties change on the shown one (`--g` the gap
 // in px, `--q` the charge 0..1, `--rot` the graviton's turn), so no layout. Sized with the comfort HUD scale.
-import { comfort } from './comfort';
+import { comfort } from './input/comfort';
 
 export type ReticleGun = 'rifle' | 'pistol' | 'blaster' | 'piercer' | 'graviton';
 

@@ -34,7 +34,7 @@ import { bagShape } from '../shared/gear.ts';
 import { boxShape, fitPart, holdsCargo, tryMove, unfitPart } from '../shared/moves.ts';
 import { debrisItem, HOTBAR, roomFor, scrapItem, sortItems, type Slots } from '../shared/items.ts';
 import type { Loot } from '../shared/loot.ts';
-import { tools } from './input';
+import { tools } from './input/input';
 import { scrapChanged, scrapKey, scrapPiece, scrapTaken, type ScrapPiece } from '../shared/scrap.ts';
 import { crashChanged, crashSpent, crashTaken, crashVisited } from '../shared/crash.ts';
 import { setJetCrashes } from '../shared/jetcrash.ts';

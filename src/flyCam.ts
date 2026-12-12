@@ -4,7 +4,7 @@
 // The world streams in around the camera (main.ts uses it as the focus); the sand still can't be flown under.
 // "Hide HUD" (body.clean) hides everything on screen but the picture, name tags included.
 import * as THREE from 'three/webgpu';
-import { actionHeld } from './input';
+import { actionHeld } from './input/input';
 import { groundAt, onFlat } from './ground.ts';
 import { sandHidden } from '../shared/shelters.ts';
 

@@ -6,8 +6,8 @@
 // to itself, so typing doesn't walk or open menus.
 import { CHAT_MAX, type DeathCause, type Obituary } from '../shared/protocol.ts';
 import type { Net } from './net';
-import { isBound } from './bindings';
-import { onCloseMenus, tools, ui } from './input';
+import { isBound } from './input/bindings';
+import { onCloseMenus, tools, ui } from './input/input';
 import { TEXT } from '../shared/text.ts';
 
 /** How long a line stays up (ms), fading out over the last second. */

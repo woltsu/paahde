@@ -2,7 +2,7 @@
 // carry home your first machine) saying how to use it, then never again on this browser (localStorage). The texts are
 // shared/text.ts `hints`, keyed by the gear or recipe (or 'part', 'broken', 'machine').
 // Fed from the inventory's box updates (src/inventory.ts).
-import { hintKeys } from './bindings';
+import { hintKeys } from './input/bindings';
 import { COMPONENTS, SALVAGE } from '../shared/salvage.ts';
 import { isGear, repaired } from '../shared/gear.ts';
 import { partOf } from '../shared/parts.ts';

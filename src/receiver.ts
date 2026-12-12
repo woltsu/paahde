@@ -11,7 +11,7 @@ import { quality, receiverWobble, repaired } from '../shared/gear.ts';
 import type { Item } from '../shared/items.ts';
 import { defineSynth, play } from './sounds';
 import type { FirstPersonCamera } from './camera';
-import { useHeld } from './input';
+import { useHeld } from './input/input';
 import type { Net } from './net';
 import { playerHands } from './water';
 

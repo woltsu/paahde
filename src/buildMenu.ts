@@ -6,8 +6,8 @@
 // (ui.inventoryOpen).
 import { BUILDS, CART_UPGRADES, countMatching, type Recipe } from '../shared/crafting.ts';
 import type { Slots } from '../shared/items.ts';
-import { ctl, isBound } from './bindings';
-import { onCloseMenus, ui } from './input';
+import { ctl, isBound } from './input/bindings';
+import { onCloseMenus, ui } from './input/input';
 import { itemIcon, itemLabel } from './inventory';
 import { TEXT } from '../shared/text.ts';
 
@@ -115,7 +115,7 @@ export class BuildMenu {
       });
       grid.append(b);
     }
-    // The pad's way out (src/padCursor.ts); the keys' (Esc, F) go unsaid.
+    // The pad's way out (src/input/padCursor.ts); the keys' (Esc, F) go unsaid.
     p.insertAdjacentHTML('beforeend', `<div class="legend">${ctl('uiClose', TEXT.inventory.close)}</div>`);
     ui.inventoryOpen = true;
     this.el.classList.add('open');

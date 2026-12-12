@@ -8,7 +8,7 @@
 //   tags         a label over every part that is free to take
 //   message      a short line for events ("Bag full"), fading out
 //   fly          "+ Motor · Quality" flying from the part to the hotbar when a part is taken
-import { kbd } from '../bindings';
+import { kbd } from '../input/bindings';
 import { UNTIERED } from '../../shared/parts.ts';
 import { RARITY, type PartId, type Tier } from '../../shared/salvage.ts';
 import { TEXT } from '../../shared/text.ts';

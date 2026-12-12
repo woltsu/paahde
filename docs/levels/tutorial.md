@@ -80,7 +80,7 @@ something matters, pointing at what to do without explaining rules):
 ### Control hints
 
 The world asks first; a key only if it doesn't work. If you stand at a beat's obstacle for 8 s without doing the
-thing, the one key for it appears, terse, at the bottom of the screen, through `src/bindings.ts` (`ctl`/`hintKeys`,
+thing, the one key for it appears, terse, at the bottom of the screen, through `src/input/bindings.ts` (`ctl`/`hintKeys`,
 `TEXT.tutorial.stuck.crouch(k)` and so on), and goes as soon as you do it. Never shown again in that world. This is
 the "can't be played without it" case: a new player can't guess that there is an air jump.
 
@@ -136,7 +136,7 @@ site id per player (`tut:cabinet:<public id>`) so nothing else in the machine co
 ### Set pieces (client-only, from progress)
 
 - **Rumble:** camera shake, a low roar, and light flicker, scaled by the beat. Cosmetic: never in the sim, so the
-  prediction is untouched. The camera shake respects the comfort options (`src/comfort.ts` motion setting: reduced
+  prediction is untouched. The camera shake respects the comfort options (`src/input/comfort.ts` motion setting: reduced
   motion → no shake, only sound).
 - **Lights out (3):** the hall's fixture rows switch off behind you, through the light pool's per-fixture weights (no
   shader rebuilds).

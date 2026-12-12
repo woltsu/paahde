@@ -4,9 +4,9 @@
 // that would leave the other empty), and the last key of an action can't be cleared. Saved in localStorage.
 // Not rebindable: Esc (the browser frees the mouse with it; also cancels a rebind) and Meta keys.
 // Also the registry of control hints: every key or button shown to the player comes from promptKey / kbd / ctl (or
-// hintKeys inside a sentence), for the device last used: the keyboard and mouse, or the gamepad (src/padMap.ts
+// hintKeys inside a sentence), for the device last used: the keyboard and mouse, or the gamepad (src/input/padMap.ts
 // names its buttons). Switching device relabels every hint on screen.
-import { TEXT, type HintKeys } from '../shared/text.ts';
+import { TEXT, type HintKeys } from '../../shared/text.ts';
 import { PAD_PROMPT, type PadGlyph } from './padMap';
 
 export type Action =
@@ -112,7 +112,7 @@ function changed() {
 export type Device = 'keys' | 'xbox' | 'playstation';
 let device: Device = 'keys';
 
-/** The keyboard or mouse (src/input.ts) or the gamepad (src/gamepad.ts) was just used: hints follow it. */
+/** The keyboard or mouse (src/input/input.ts) or the gamepad (src/input/gamepad.ts) was just used: hints follow it. */
 export function setDevice(d: Device) {
   if (d === device) return;
   device = d;

@@ -2,7 +2,7 @@
 // (a machine, scrap, a wreck, a shelter's concrete) it throws sparks and sings (src/grinderSound.ts: the motor spools up, sags under load); on sand it only runs. Where it touches is
 // `playerHands.grindAt`, which the disassembly reads (src/teardown) to cut the seams of a machine's shell.
 import * as THREE from 'three/webgpu';
-import { actionHeld } from './input.ts';
+import { actionHeld } from './input/input.ts';
 import { grinderSound } from './grinderSound.ts';
 import { playerHands } from './water.ts';
 

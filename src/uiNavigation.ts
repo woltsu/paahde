@@ -1,8 +1,8 @@
 // One focus model for the landing page, options and game overlays. Inventory transfers keep their own rules;
 // the pad's free cursor remains available there, with directional movement based on actual element bounds.
-import { isBound, setDevice, slots } from './bindings';
-import { BTN, padStyle } from './padMap';
-import { hidePadCursor, padCursor } from './padCursor';
+import { isBound, setDevice, slots } from './input/bindings';
+import { BTN, padStyle } from './input/padMap';
+import { hidePadCursor, padCursor } from './input/padCursor';
 import { TEXT } from '../shared/text.ts';
 import { neighbour } from './uiFocus';
 

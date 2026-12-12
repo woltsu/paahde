@@ -18,9 +18,9 @@ import { JAMMER } from '../shared/jammer.ts';
 import { receiverBoss, type BossKind } from '../shared/bosses.ts';
 import { THROWABLE } from '../shared/throw.ts';
 import { MACE } from '../shared/mace.ts';
-import { HOTBAR_ACTIONS, isBound, kbd } from './bindings';
-import { aimHeld, stepSlot, tools, useHeld } from './input';
-import { rumble } from './gamepad';
+import { HOTBAR_ACTIONS, isBound, kbd } from './input/bindings';
+import { aimHeld, stepSlot, tools, useHeld } from './input/input';
+import { rumble } from './input/gamepad';
 import { chargeBar, itemIcon, itemLabel } from './inventory';
 import type { Net } from './net';
 import { DOWN_MS } from '../shared/ragdoll.ts';
@@ -238,7 +238,7 @@ export class Survival {
       this.slots.push(s);
       hotbar.append(s);
     }
-    // The pad steps through it (src/gamepad.ts); the keys' numbers are on the slots.
+    // The pad steps through it (src/input/gamepad.ts); the keys' numbers are on the slots.
     hotbar.insertAdjacentHTML('afterbegin', kbd('hotbarPrev'));
     hotbar.insertAdjacentHTML('beforeend', kbd('hotbarNext'));
     this.root.append(hotbar);

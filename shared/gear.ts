@@ -27,7 +27,7 @@ export type GearSpec = {
   equip?: EquipSlot;
   /** What better parts do, and how to use it, for the tooltip. */
   better: string;
-  /** Given the current key or button names (src/bindings.ts hintKeys). */
+  /** Given the current key or button names (src/input/bindings.ts hintKeys). */
   use: (k: HintKeys) => string;
   /** A building: put up with the wrench from base materials (shared/crafting.ts BUILDS) with its slots empty, never
    *  found or carried; its parts are fitted where it stands, like on the workbench (buildingBox). */

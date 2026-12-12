@@ -9,7 +9,7 @@ test('comfort preferences restore safely, clamp to their ranges and persist with
   } });
   globalThis.document = { documentElement: { style: { setProperty: (key, value) => css.set(key, value) } },
     createElement: () => ({}), head: { append() {} } };
-  const { comfort, setComfort, onComfort } = await import('../src/comfort.ts');
+  const { comfort, setComfort, onComfort } = await import('../src/input/comfort.ts');
   assert.equal(comfort.mouseX, 2);
   assert.equal(comfort.mouseY, 1);
   assert.equal(comfort.fov, 100);

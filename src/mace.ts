@@ -7,11 +7,11 @@
 // checks it (server/world.ts onSwing) and shows the blow to everyone near ('swing'): a clank on metal, a thump on sand.
 import * as THREE from 'three/webgpu';
 import type { FirstPersonCamera } from './camera';
-import { tools, useHeld } from './input';
+import { tools, useHeld } from './input/input';
 import { playerHands } from './water';
 import type { Net } from './net';
 import { rifleSound } from './rifleSound';
-import { rumble } from './gamepad';
+import { rumble } from './input/gamepad';
 import { tyreDust } from './tyreDust';
 import { zaps } from './world/zaps';
 import type { Guardians } from './world/guardians';

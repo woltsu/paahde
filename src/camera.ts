@@ -11,9 +11,9 @@
 // Holding Alt (Option) looks around freely: the mouse turns only the view (freeYaw / freePitch on top of yaw / pitch),
 // so you keep running or sliding the way you were going; letting go swings the view back.
 import * as THREE from 'three/webgpu';
-import { isBound } from './bindings';
-import { tools } from './input';
-import { comfort, COMFORT_RANGES } from './comfort';
+import { isBound } from './input/bindings';
+import { tools } from './input/input';
+import { comfort, COMFORT_RANGES } from './input/comfort';
 import { groundAt, onFlat, solidAt } from './ground.ts';
 import { canvasYAt, tarpRigs } from '../shared/tarp.ts';
 import { WALK_SPEED, SPRINT_SPEED, CROUCH_SPEED, slopeAt } from '../shared/sim.ts';
@@ -148,7 +148,7 @@ export class FirstPersonCamera {
     });
   }
 
-  /** Turn the view by (dx, dy) radians at no zoom, right and down: the mouse, or the gamepad's stick (src/gamepad.ts). */
+  /** Turn the view by (dx, dy) radians at no zoom, right and down: the mouse, or the gamepad's stick (src/input/gamepad.ts). */
   look(dx: number, dy: number) {
     if (tools.spinning) return; // (turning a machine or a piece in the hand with the mouse: the view stays)
     if (comfort.invertY) dy = -dy;

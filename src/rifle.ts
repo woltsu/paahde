@@ -29,7 +29,7 @@
 //   at once, and the server is told (Net.fire), checks it, and shows everyone near the beam ('zap').
 import * as THREE from 'three/webgpu';
 import type { FirstPersonCamera } from './camera';
-import { aimDown, breathHeld, tools, useHeld } from './input';
+import { aimDown, breathHeld, tools, useHeld } from './input/input';
 import { playerHands } from './water';
 import type { Net } from './net';
 import type { ServerMsg } from '../shared/protocol.ts';
@@ -45,7 +45,7 @@ import { MINION } from '../shared/bosses.ts';
 import { zaps } from './world/zaps';
 import * as kills from './kills';
 import { rifleSound } from './rifleSound';
-import { rumble } from './gamepad';
+import { rumble } from './input/gamepad';
 import { tyreDust } from './tyreDust';
 import { BLASTER, GRAVITON, GUNS, PIERCER, PISTOL, PLASMA_SPEED, plasmaAt, RIFLE } from '../shared/rifle.ts';
 import { gunCooldown, quality } from '../shared/gear.ts';

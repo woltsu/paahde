@@ -5,7 +5,7 @@
 // from there. Off a drone it bounces with a clank and sparks; on the sand it thumps down and lies there as loot.
 import * as THREE from 'three/webgpu';
 import type { FirstPersonCamera } from './camera';
-import { tools, useHeld } from './input';
+import { tools, useHeld } from './input/input';
 import { playerHands } from './water';
 import type { Net } from './net';
 import { rifleSound } from './rifleSound';

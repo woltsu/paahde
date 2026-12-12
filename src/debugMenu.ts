@@ -21,10 +21,10 @@
 // "Scenarios" (the header's other view, dev server only): gameplay test scenarios as world-state snapshots
 // (server/snapshot.ts, docs/scenarios.md), in the test world (?w=test) only. Load replaces the whole world with one, you
 // its protagonist (the page reloads into it); Save keeps the world as it is now as one (scenarios/<id>.json).
-import { isBound } from './bindings';
+import { isBound } from './input/bindings';
 import { BEATS } from '../shared/levels/beginning.ts';
 import { LEVELS } from '../shared/levels.ts';
-import { onCloseMenus, ui } from './input';
+import { onCloseMenus, ui } from './input/input';
 import { BOSS_KINDS, BOSSES, type BossKind } from '../shared/bosses.ts';
 import { isGear } from '../shared/gear.ts';
 import { CLOTH, ITEMS, RETIRED, SCRAP, stackOf, WIRING } from '../shared/items.ts';

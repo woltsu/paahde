@@ -166,7 +166,7 @@ export const CROUCH = 32; // Ctrl / C: crouch
 // 64 and 128 were dig and pile (no digging now): free.
 export const SLIDE = 256; // Shift: speed slide
 export const BIKE = 512; // Z / 9 (or F while riding): get off the motorcycle
-export const GRAB = 1024; // F at a ladder: grab it; on it, F again steps off at a deck or lets go (one tick, src/input.ts)
+export const GRAB = 1024; // F at a ladder: grab it; on it, F again steps off at a deck or lets go (one tick, src/input/input.ts)
 export const INPUT_MASK = 2047;
 
 // Camera yaw is sent with every input, quantized to 16 bits so client and server agree exactly.

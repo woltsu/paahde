@@ -42,7 +42,7 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { FirstPersonCamera } from './camera';
-import { comfort } from './comfort';
+import { comfort } from './input/comfort';
 import { materialColor } from 'three/tsl';
 import { handShade, updateHandShade } from './world/materialLighting.ts';
 import { playerHands, type Held } from './water';

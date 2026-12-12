@@ -7,7 +7,7 @@
 // after punctuation; the rest of the line is laid out hidden, so the box doesn't grow as it types.
 import { LINES, type Line, type SpeechEvents, type SpeechState } from './speechLines';
 import { speechSound } from './speechSound';
-import { comfort } from './comfort';
+import { comfort } from './input/comfort';
 
 const KEY = 'dadajam.said';
 /** This world's id (the page's `?w=`), for remarks said once per world. */

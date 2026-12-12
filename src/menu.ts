@@ -8,10 +8,10 @@ import { copies } from './copy';
 import { WORLD_ID } from '../shared/world.ts';
 import { BOSS_KINDS } from '../shared/bosses.ts';
 import type { WorldStats } from '../shared/protocol.ts';
-import { kbd } from './bindings';
+import { kbd } from './input/bindings';
 import { CLOCK_SVG, GROUP_SVG, HOURGLASS_SVG as HOURGLASS } from './landing';
 import { getBrowserId } from './profile';
-import { capture, closeMenus, setFullscreen, tools, ui } from './input';
+import { capture, closeMenus, setFullscreen, tools, ui } from './input/input';
 import { openMinigame } from './minigameMenu';
 import { TEXT } from '../shared/text.ts';
 import { MENU_CSS, bindOptions, optionsHtml, statsPref } from './options';
@@ -154,7 +154,7 @@ ${optionsHtml()}</div>
     addEventListener('keydown', (e) => {
       // Esc over the inventory, chest, workbench or build menu closes it and opens this menu in one press (the mouse is
       // already free); no other handler sees the press, or it would take the mouse back. The pad's synthetic Esc (B,
-      // src/padCursor.ts, src/uiNavigation.ts) only closes them, back into the game.
+      // src/input/padCursor.ts, src/uiNavigation.ts) only closes them, back into the game.
       if (e.code === 'Escape' && ui.inventoryOpen && e.isTrusted && !e.repeat && !tools.frozen && !this.open) {
         e.stopImmediatePropagation();
         e.preventDefault();
@@ -211,7 +211,7 @@ ${optionsHtml()}</div>
     if (open) closeMenus(); // nothing stays open under it
     if (open && !this.open) void this.showServer();
     this.el.classList.toggle('open', open);
-    // Opened by the leave-site prompt (src/input.ts): say why it came and how fullscreen avoids it, this once.
+    // Opened by the leave-site prompt (src/input/input.ts): say why it came and how fullscreen avoids it, this once.
     this.el.classList.remove('closeAsked');
     if (open && ui.closeAsked) this.showFsNote(TEXT.menu.ctrlWNote);
     if (!open) ui.closeAsked = false;

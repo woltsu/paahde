@@ -7,17 +7,17 @@
 //   L3           sprint / slide: clicked, it stays on until the stick lets go
 //   R3           third person
 //   d-pad ↑ / ↓  zoom the scope or spyglass   d-pad ← rotate (placing, the table)   d-pad → pick up a placed thing
-//   View (Share) inventory (worked with a cursor: src/padCursor.ts)   Menu (Options) Esc menu; again (or B) back into the game
-// The buttons are set in src/padMap.ts (the hints read them there too); using the pad switches every hint to its
-// buttons (src/bindings.ts setDevice). The pad doesn't drive the game itself: it presses the keys bound to each action (src/bindings.ts), as synthetic
+//   View (Share) inventory (worked with a cursor: src/input/padCursor.ts)   Menu (Options) Esc menu; again (or B) back into the game
+// The buttons are set in src/input/padMap.ts (the hints read them there too); using the pad switches every hint to its
+// buttons (src/input/bindings.ts setDevice). The pad doesn't drive the game itself: it presses the keys bound to each action (src/input/bindings.ts), as synthetic
 // key events, so everything that reads keys (held or on keydown) works the same and follows rebinding. Only the
-// look is its own: the camera's (src/camera.ts look) and the mouse travel the disassembly reads (src/input.ts).
+// look is its own: the camera's (src/camera.ts look) and the mouse travel the disassembly reads (src/input/input.ts).
 // The stick moves on the same digital bits as WASD (shared/sim.ts input is a bitmask): eight ways, full speed.
 // The game must have the mouse captured, as with the keyboard: a click starts it (browsers don't let a pad do that).
 import { HOTBAR_ACTIONS, setDevice, slots, usingPad, type Action } from './bindings';
 import { BTN, PAD_GAME, PAD_HOLD, padStyle } from './padMap';
 import { addMouse, aimDown, stepSlot, tools } from './input';
-import type { FirstPersonCamera } from './camera';
+import type { FirstPersonCamera } from '../camera';
 import { hidePadCursor } from './padCursor';
 import { comfort } from './comfort';
 
@@ -55,7 +55,7 @@ const send = (type: 'keydown' | 'keyup', c: string) => dispatchEvent(new Keyboar
 const tap = (c: string) => (send('keydown', c), send('keyup', c));
 const captured = () => !!document.pointerLockElement;
 
-// Everything held is let go when the keyboard's keys are (src/input.ts clears them): pressed again on the next poll if
+// Everything held is let go when the keyboard's keys are (src/input/input.ts clears them): pressed again on the next poll if
 // still down and in the game.
 const release = () => held.clear();
 addEventListener('blur', release);
@@ -103,7 +103,7 @@ export function pollPad(dt: number, view: FirstPersonCamera, canvas: HTMLElement
     if (lx / m < -SECTOR) want.add(code('left'));
     if (lx / m > SECTOR) want.add(code('right'));
   }
-  // Sprint: L3 turns it on until the stick comes back; held, it also holds your breath while aiming (src/input.ts breathHeld).
+  // Sprint: L3 turns it on until the stick comes back; held, it also holds your breath while aiming (src/input/input.ts breathHeld).
   if (pressed(L3)) sprintLatch = !sprintLatch;
   if (m <= MOVE_DEAD) sprintLatch = false;
   if (down[L3] || (sprintLatch && !aimDown())) want.add(code('sprint'));

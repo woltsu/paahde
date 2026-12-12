@@ -118,7 +118,7 @@ const en = {
     bulky: 'Bulky',
   },
   /** How each piece of gear is used, under its tooltip once it works (shared/gear.ts GEAR); `k` gives the current
-   *  key or button names (src/bindings.ts hintKeys). */
+   *  key or button names (src/input/bindings.ts hintKeys). */
   gearUse: {
     motorcycle: (k: HintKeys) => `Get on with ${k.interact}, off with ${k.bike}.`,
     quad: (k: HintKeys) => `Get on with ${k.interact}, off with ${k.bike}. Room for two.`,
@@ -451,7 +451,7 @@ const en = {
     needsKey: 'needs a key',
     onlyKey: (key: string, action: string) => `${key} is ${action}'s only key`,
     takenFrom: (key: string, action: string) => `${key} taken from ${action}`,
-    /** Action names (src/bindings.ts ACTIONS). */
+    /** Action names (src/input/bindings.ts ACTIONS). */
     actions: {
       forward: 'forward', back: 'back', left: 'left', right: 'right', jump: 'jump', sprint: 'slide · hold breath',
       crouch: 'crouch', use: 'use · throw', aim: 'aim', spyglass: 'telescope', interact: 'pick up · interact',
@@ -466,7 +466,7 @@ const en = {
       Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB',
     } as Record<string, string>,
     noKey: '—',
-    /** The wheel, in hints (src/bindings.ts promptKey 'zoom'). */
+    /** The wheel, in hints (src/input/bindings.ts promptKey 'zoom'). */
     wheel: 'Wheel',
     /** Shift-click in hints: modifier and button. */
     combo: (mod: string, key: string) => `${mod}+${key}`,
@@ -476,7 +476,7 @@ const en = {
       wheel: 'the mouse wheel',
       dpad: 'the d-pad',
     },
-    /** Gamepad button names (src/padMap.ts), by the pad's make. */
+    /** Gamepad button names (src/input/padMap.ts), by the pad's make. */
     pad: {
       xbox: {
         a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', ls: 'LS', rs: 'RS', view: 'View', menu: 'Menu',
@@ -727,7 +727,7 @@ const en = {
   tutorial: {
     /** The station's screens: its state, one word or two, in capitals, by how far you are. No numbers. */
     screens: { nominal: 'NOMINAL', decay: 'ORBIT DECAY', attitude: 'ATTITUDE LOST', entry: 'ENTRY' },
-    /** Shown with the key (src/bindings.ts ctl) after standing stuck at an obstacle a while; never again in that world. */
+    /** Shown with the key (src/input/bindings.ts ctl) after standing stuck at an obstacle a while; never again in that world. */
     stuck: { crouch: 'Crouch', jump: 'Jump', airJump: 'Jump, then again in the air', slide: 'Slide', getOff: 'Get off' },
     /** The labels on the collapsed aisle's rack rows. */
     cities: ['LAGOS', 'LIMA', 'DHAKA', 'CAIRO', 'TEHRAN', 'KARACHI', 'PERTH', 'PHOENIX'],
@@ -880,7 +880,7 @@ const en = {
   },
 };
 
-/** Key or button names a hint can mention, as currently bound and for the device in use (src/bindings.ts hintKeys). */
+/** Key or button names a hint can mention, as currently bound and for the device in use (src/input/bindings.ts hintKeys). */
 export type HintKeys = { inventory: string; interact: string; bike: string; use: string; aim: string; zoom: string };
 
 /** The shape of the texts: what a translation fills in. */

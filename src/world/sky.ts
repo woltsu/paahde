@@ -9,7 +9,7 @@
 // 200 m shadow. Terrain casts too. Biases are set per cascade in world units, scaled to its texel size.
 import * as THREE from 'three/webgpu';
 import { cameraPosition, fog, min, normalize, positionWorld, vec3 } from 'three/tsl';
-import { comfort } from '../comfort.ts';
+import { comfort } from '../input/comfort.ts';
 import { SHADOW_QUALITY, cascadeEnds, graphics, onGraphics, startup } from '../graphics.ts';
 import { CascadedShadows, FIRST_CACHED } from './cascades.ts';
 import { ShadowLod, SHADOW_LOD_FIRST, lodLayer } from './shadowLod.ts';

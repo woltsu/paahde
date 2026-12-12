@@ -27,12 +27,12 @@ writes player-facing words inline. Two reasons:
 - **Keys are stable names for the meaning**, not the English words: `notice.cantWear`, not `notice.cantWearIt`
   copied from the text. Item, part and machine sections are keyed by their item kind ids.
 - **Keys and buttons are never written in words.** A hint names a control through the registry in
-  `src/bindings.ts`: `kbd(prompt)` for a key cap, `ctl(prompt, label)` for a key cap with its label (hidden as a whole
+  `src/input/bindings.ts`: `kbd(prompt)` for a key cap, `ctl(prompt, label)` for a key cap with its label (hidden as a whole
   where the device has none), and inside a sentence the names from `hintKeys()` (`TEXT.hints`, `TEXT.gearUse`:
   "Hold ${k.use} to drink." reads "the left mouse button" or "RT"). They follow rebinding and the device in use: the
-  keyboard and mouse, or the gamepad (Xbox or PlayStation names, `TEXT.controls.pad`; buttons in `src/padMap.ts`).
+  keyboard and mouse, or the gamepad (Xbox or PlayStation names, `TEXT.controls.pad`; buttons in `src/input/padMap.ts`).
   A control with no action of its own (the pad's hotbar steps, the wheel's zoom, the inventory's mouse moves) is a
-  `Prompt` in `src/bindings.ts`, named for each device in `promptKey`.
+  `Prompt` in `src/input/bindings.ts`, named for each device in `promptKey`.
 - **The voice:** labels (prompts, notices, menu items, step names, names of things) are terse: sentence case, a few
   words, no explanations or tutorials (CLAUDE.md "Game design"). The character's speech has its own guide:
   `docs/speech.md`.

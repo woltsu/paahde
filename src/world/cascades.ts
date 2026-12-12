@@ -14,7 +14,7 @@
 // the grid is re-snapped about an anchor near the camera (moved in coarse steps), so a turn slides
 // nearby casters by only (distance from the anchor) x angle.
 import * as THREE from 'three/webgpu';
-import { comfort } from '../comfort.ts';
+import { comfort } from '../input/comfort.ts';
 import { graphics } from '../graphics.ts';
 import { Fn, float, mix, positionView, saturate, step, uniform, vec3, vec4, viewZToOrthographicDepth } from 'three/tsl';
 import { CSMShadowNode, type CSMShadowNodeData } from 'three/addons/csm/CSMShadowNode.js';

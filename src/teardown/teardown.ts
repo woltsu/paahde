@@ -11,8 +11,8 @@
 // physics is plain frame-time maths: it is only cosmetic.
 import * as THREE from 'three/webgpu';
 import { type JunkKind, type PartId, type Tier } from '../../shared/salvage.ts';
-import { actionHeld, keyHeld, takeMouse, tools, ui } from '../input.ts';
-import { isBound } from '../bindings.ts';
+import { actionHeld, keyHeld, takeMouse, tools, ui } from '../input/input.ts';
+import { isBound } from '../input/bindings.ts';
 import { tdPrefs } from './prefs.ts';
 import { teardownSound } from '../teardownSound.ts';
 import { Rope } from './rope.ts';

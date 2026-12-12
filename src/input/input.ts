@@ -1,6 +1,6 @@
 import { isBound, norm, setDevice, slots, type Action } from './bindings';
-import { graphics } from './graphics';
-import { BACK, BIKE, CROUCH, FORWARD, GRAB, JUMP, LEFT, RIGHT, SLIDE } from '../shared/sim.ts';
+import { graphics } from '../graphics';
+import { BACK, BIKE, CROUCH, FORWARD, GRAB, JUMP, LEFT, RIGHT, SLIDE } from '../../shared/sim.ts';
 
 const keys = new Set<string>();
 let pickupPressed = false;
@@ -69,7 +69,7 @@ function lock(canvas: HTMLElement): Promise<boolean> {
   Promise.resolve(canvas.requestPointerLock()).catch(() => {});
   return got;
 }
-// Real keys and mouse (not the gamepad's synthetic events, src/gamepad.ts) put the hints back on the keyboard's names.
+// Real keys and mouse (not the gamepad's synthetic events, src/input/gamepad.ts) put the hints back on the keyboard's names.
 const keysUsed = (e: Event) => e.isTrusted && setDevice('keys');
 addEventListener('mousedown', keysUsed);
 addEventListener('wheel', keysUsed, { passive: true });
@@ -107,7 +107,7 @@ addEventListener('mousemove', (e) => {
   mdx += e.movementX;
   mdy += e.movementY;
 });
-/** Mouse travel from the gamepad's right stick (src/gamepad.ts), for the same gestures. */
+/** Mouse travel from the gamepad's right stick (src/input/gamepad.ts), for the same gestures. */
 export function addMouse(dx: number, dy: number) {
   mdx += dx;
   mdy += dy;

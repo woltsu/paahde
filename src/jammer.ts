@@ -17,7 +17,7 @@ import { EYE_HEIGHT } from '../shared/dig.ts';
 import { audio } from './audio';
 import { defineSynth, play } from './sounds';
 import type { FirstPersonCamera } from './camera';
-import { tools, useHeld } from './input';
+import { tools, useHeld } from './input/input';
 import { jamMs, quality } from '../shared/gear.ts';
 import type { Net } from './net';
 import * as kills from './kills';
