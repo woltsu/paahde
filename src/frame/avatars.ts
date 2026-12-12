@@ -8,7 +8,7 @@ import { Bike } from '../vehicles/bike';
 import { Quad } from '../vehicles/quad';
 import { Tug } from '../vehicles/tug';
 import { ScavengerModel } from '../models/scavenger';
-import { tools } from '../input';
+import { tools } from '../input/input';
 import { playerHands } from '../water';
 import type { FirstPersonCamera } from '../camera';
 import type { FlyCam } from '../flyCam';
