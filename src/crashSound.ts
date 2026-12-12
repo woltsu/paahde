@@ -7,6 +7,7 @@
 // Plays through the shared output in src/audio.ts (volume slider, limiter); every level change is ramped.
 import { audio } from './audio';
 import { CrashVoice } from './crashSynth';
+import { setEar } from './sounds';
 import { beaconPos, crashSitesNear, type CrashSite } from '../shared/crashsites.ts';
 import { crashSpent } from '../shared/crash.ts';
 
@@ -36,16 +37,17 @@ export class CrashSound {
   /** Also moves the Web Audio listener (every positional sound's ear), so it runs every frame; `voices` false (in a
    *  level, where the desert's crash sites aren't) fades the beacons out and starts none. */
   update(cam: { x: number; y: number; z: number }, yaw: number, rotation?: { x: number; y: number; z: number; w: number }, voices = true) {
-    const ctx = audio.ctx, out = audio.ambience;
-    if (!ctx || !out || !audio.running) return;
-    const now = ctx.currentTime;
-    const l = ctx.listener;
     let fx = -Math.sin(yaw), fy = 0, fz = -Math.cos(yaw), ux = 0, uy = 1, uz = 0;
     if (rotation) {
       const { x, y, z, w } = rotation;
       fx = -2 * (x * z + w * y); fy = -2 * (y * z - w * x); fz = -1 + 2 * (x * x + y * y);
       ux = 2 * (x * y - w * z); uy = 1 - 2 * (x * x + z * z); uz = 2 * (y * z + w * x);
     }
+    setEar(cam, fx, fz);
+    const ctx = audio.ctx, out = audio.ambience;
+    if (!ctx || !out || !audio.running) return;
+    const now = ctx.currentTime;
+    const l = ctx.listener;
     if (l.positionX) {
       const set = (p: AudioParam, v: number) => p.setTargetAtTime(v, now, 0.03);
       set(l.positionX, cam.x);

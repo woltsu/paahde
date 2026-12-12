@@ -772,9 +772,6 @@ renderer.setAnimationLoop((time) => {
   engineSound.updateRemotes(frameDt, others, orbit.camera.position, s);
   drinkSound.remotes(others, orbit.camera.position);
   grinderSound.remotes(frameDt, others, orbit.camera.position);
-  footsteps.listener(orbit.camera.position, orbit.viewYaw);
-  bikeLandSound.listener(orbit.camera.position, orbit.viewYaw);
-  cartSound.listener(orbit.camera.position, orbit.viewYaw);
   audio.setMuffled(survival.dead); // the world goes dull while you lie dead; the music doesn't
   const cam = orbit.camera.position;
   music.update(frameDt, {

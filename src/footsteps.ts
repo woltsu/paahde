@@ -14,7 +14,7 @@ import { audio } from './audio';
 import { reflect } from './acoustics';
 import { event, sample, sampleId, trimGain, type EventId } from './audioConfig';
 import { atEar } from './echo';
-import { sampleBuffer, spread } from './sounds';
+import { earOf, panOf, sampleBuffer, spread } from './sounds';
 
 export type Surface = 'sand' | 'concrete';
 
@@ -29,24 +29,13 @@ const HEAVY_PITCH = 0.8, HEAVY_LEVEL = 1.3, THUD = 0.9;
 
 class Footsteps {
   private last = -1;
-  private lx = 0;
-  private lz = 0;
-  private yaw = 0;
-
-  /** Where the ears are. `yaw` is the camera yaw (three.js: forward = (−sin, −cos)). */
-  listener(p: { x: number; z: number }, yaw: number) {
-    this.lx = p.x;
-    this.lz = p.z;
-    this.yaw = yaw;
-  }
-
   /** A foot planted at (x, z) on `surface`, moving at `speed` m/s; `heavy`: carrying a heavy gun. */
   step(x: number, z: number, speed: number, surface: Surface = 'sand', heavy = false) {
     const e = event(STEPS[surface]), id = sampleId(e.sounds[0]), slices = sample(id).slices;
     const ctx = audio.ctx, buf = sampleBuffer(id);
     if (!ctx || !buf || !slices || !audio.out || !audio.running) return;
     const near = e.ref ?? 2.5, far = e.hear ?? 30;
-    const dx = x - this.lx, dz = z - this.lz;
+    const ear = earOf(), dx = x - ear.x, dz = z - ear.z;
     const d = Math.hypot(dx, dz);
     if (d > far) return;
     // Faster is heavier, a bit; distance falls off as 1/d with a fade to nothing at far (over its last sixth).
@@ -64,8 +53,7 @@ class Footsteps {
     gain.gain.value = level * spread(e.jitter);
     // Pan by which side of the listener it is on; steps under your own feet stay centred.
     const pan = ctx.createStereoPanner();
-    const right = dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw);
-    pan.pan.value = Math.max(-1, Math.min(1, right / Math.max(d, near))) * 0.7;
+    pan.pan.value = panOf(dx, dz, near);
     src.connect(gain).connect(pan).connect(audio.out);
     reflect(gain, d < near ? null : atEar(x, z), gain.gain.value, ECHO_HEAR, ECHO);
     src.start(ctx.currentTime, i * slot, slot);

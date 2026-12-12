@@ -167,7 +167,7 @@ export class AudioBench {
   private playEvent(id: EventId) {
     const go = () => {
       const { at, ear } = this.spot(), e = event(id), route = this.route || e.route;
-      // The bespoke ones, as the game plays them (they keep their own listener: where you are).
+      // The bespoke ones, as the game plays them (heard from the listener, src/sounds.ts earOf: where you are).
       if (route === 'panned' && (id === 'footstep.sand' || id === 'footstep.concrete')) {
         const p = at ?? ear;
         footsteps.step(p.x, p.z, 6, id === 'footstep.sand' ? 'sand' : 'concrete');

@@ -104,10 +104,24 @@ export function pickIndex(key: string, n: number) {
 /** 1 ± `v` at random. */
 export const spread = (v = 0) => 1 - v + Math.random() * 2 * v;
 
-/** Left/right pan (−1..1, at most `width`) of a sound `dx`, `dz` m off, by where the Web Audio listener faces
- *  (src/crashSound.ts turns it with the camera); within `near` m it stays centred. */
-export function panOf(ctx: AudioContext, dx: number, dz: number, near: number, width = 0.7) {
-  const l = ctx.listener, fx = l.forwardX?.value ?? 0, fz = l.forwardZ?.value ?? -1, f = Math.hypot(fx, fz);
+/** The ears: where the Web Audio listener stands and faces, as src/crashSound.ts last set it (kept here, not read back
+ *  from the listener: older Firefox can only set it). */
+const ear = { x: 0, y: 0, z: 0, fx: 0, fz: -1 };
+
+/** The listener moved (src/crashSound.ts, every frame): at `p`, facing (`fx`, ·, `fz`). */
+export function setEar(p: P, fx: number, fz: number) {
+  ear.x = p.x; ear.y = p.y; ear.z = p.z; ear.fx = fx; ear.fz = fz;
+}
+
+/** Where the listener (every positional sound's ear) stands. */
+export function earOf(): P {
+  return { x: ear.x, y: ear.y, z: ear.z };
+}
+
+/** Left/right pan (−1..1, at most `width`) of a sound `dx`, `dz` m off, by where the listener faces; within `near` m it
+ *  stays centred. */
+export function panOf(dx: number, dz: number, near: number, width = 0.7) {
+  const fx = ear.fx, fz = ear.fz, f = Math.hypot(fx, fz);
   if (f < 1e-3) return 0; // (looking straight up or down)
   const right = (-dx * fz + dz * fx) / f, d = Math.hypot(dx, dz);
   return Math.max(-1, Math.min(1, right / Math.max(d, near))) * width;
@@ -207,7 +221,7 @@ export function playSound(r: SoundRef, o: SoundOptions): Voice | null {
   else if (o.route === 'spatial' && at) {
     // A plain Web Audio panner at `at` (the listener follows the camera): equal-power, 1/d from `ref`; nothing past
     // `hear` (from `ear`, or the listener).
-    const l = ctx.listener, e = ear ?? { x: l.positionX?.value ?? 0, y: l.positionY?.value ?? 0, z: l.positionZ?.value ?? 0 };
+    const e = ear ?? earOf();
     if (o.hear !== undefined && Math.hypot(at.x - e.x, at.y - e.y, at.z - e.z) > o.hear) return null;
     const p = ctx.createPanner();
     p.panningModel = 'equalpower';
@@ -227,7 +241,7 @@ export function playSound(r: SoundRef, o: SoundOptions): Voice | null {
       const dx = at.x - ear.x, dz = at.z - ear.z, d = Math.hypot(dx, dz), ref = o.ref ?? 2.5, hear = o.hear ?? 30;
       if (d > hear) return null;
       level *= Math.min(1, ref / d) * Math.min(1, (hear - d) / (hear / 6));
-      pan.pan.value = panOf(ctx, dx, dz, ref);
+      pan.pan.value = panOf(dx, dz, ref);
     }
   }
   if (!out) return null;

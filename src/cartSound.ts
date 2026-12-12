@@ -6,6 +6,7 @@
 // Loudness (docs/audio.md): an unfold and a pack rendered by renderCartFold into an OfflineAudioContext at GAIN (right by
 // it, full volume) measure −23.6 LUFS integrated, true peak −9.2 dBTP (headless Chrome, ffmpeg ebur128, Nov 2026).
 import { audio } from './audio';
+import { earOf, panOf } from './sounds';
 import { UNFOLD_S } from '../shared/cart.ts';
 
 /** Level at full slider volume, right by the cart. */
@@ -67,26 +68,14 @@ export function renderCartFold(ctx: BaseAudioContext, dest: AudioNode, at: numbe
 }
 
 class CartSound {
-  private lx = 0;
-  private lz = 0;
-  private yaw = 0;
-
-  /** Where the ears are. `yaw` is the camera yaw (three.js: forward = (−sin, −cos)). */
-  listener(p: { x: number; z: number }, yaw: number) {
-    this.lx = p.x;
-    this.lz = p.z;
-    this.yaw = yaw;
-  }
-
   /** A cart at (x, z) starts unfolding (or `packing`). */
   play(x: number, z: number, packing: boolean) {
     const ctx = audio.ctx;
     if (!ctx || !audio.out || !audio.running) return;
-    const dx = x - this.lx, dz = z - this.lz, d = Math.hypot(dx, dz);
+    const ear = earOf(), dx = x - ear.x, dz = z - ear.z, d = Math.hypot(dx, dz);
     if (d > FAR) return;
     const pan = ctx.createStereoPanner();
-    const right = dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw);
-    pan.pan.value = Math.max(-1, Math.min(1, right / Math.max(d, NEAR))) * 0.7;
+    pan.pan.value = panOf(dx, dz, NEAR);
     pan.connect(audio.out);
     renderCartFold(ctx, pan, ctx.currentTime + 0.02, GAIN * Math.min(1, NEAR / Math.max(d, 0.01)) * Math.min(1, (FAR - d) / 10), packing);
   }

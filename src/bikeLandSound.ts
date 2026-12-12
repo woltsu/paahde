@@ -10,7 +10,7 @@ import { audio } from './audio';
 import { reflect } from './acoustics';
 import { atEar } from './echo';
 import { event, sampleId, trimGain } from './audioConfig';
-import { sampleBuffer, spread } from './sounds';
+import { earOf, panOf, sampleBuffer, spread } from './sounds';
 import { BIKE_HARD_LANDING } from '../shared/sim.ts';
 
 // Its level at full slider volume (for a hard landing under your own wheels), spread and reach (full level within
@@ -27,24 +27,13 @@ const HOLD = 0.2;
 const ECHO_HEAR = 2000;
 
 class BikeLandSound {
-  private lx = 0;
-  private lz = 0;
-  private yaw = 0;
-
-  /** Where the ears are. `yaw` is the camera yaw (three.js: forward = (−sin, −cos)). */
-  listener(p: { x: number; z: number }, yaw: number) {
-    this.lx = p.x;
-    this.lz = p.z;
-    this.yaw = yaw;
-  }
-
   /** A bike landed at (x, z), hitting the sand at `impact` m/s (across the slope, as shared/sim.ts stepBike). */
   play(x: number, z: number, impact: number) {
     const e = event('bike.land'), id = sampleId(e.sounds[0]);
     const ctx = audio.ctx, buf = sampleBuffer(id);
     if (!ctx || !buf || !audio.out || !audio.running) return;
     const near = e.ref ?? 4, far = e.hear ?? 60;
-    const dx = x - this.lx, dz = z - this.lz;
+    const ear = earOf(), dx = x - ear.x, dz = z - ear.z;
     const d = Math.hypot(dx, dz);
     if (d > far) return;
     const rough = Math.min(1, Math.max(0, (impact - SOFT) / (BIKE_HARD_LANDING - SOFT)));
@@ -69,8 +58,7 @@ class BikeLandSound {
     gain.gain.setValueAtTime(g, now + HOLD);
     gain.gain.setTargetAtTime(0, now + HOLD, tail);
     const pan = ctx.createStereoPanner();
-    const right = dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw);
-    pan.pan.value = Math.max(-1, Math.min(1, right / Math.max(d, near))) * 0.7;
+    pan.pan.value = panOf(dx, dz, near);
     src.connect(tone).connect(gain).connect(pan).connect(audio.out);
     reflect(gain, d < near ? null : atEar(x, z), g, ECHO_HEAR);
     src.start(now);
