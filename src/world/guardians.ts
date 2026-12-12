@@ -43,6 +43,8 @@ import { heightAt, normalAt } from '../../shared/terrain.ts';
 import { GUARDIAN_POINT_HP, HIT_PAD, kills, weakPoints, WRECK_S, WRECK_SINK, type Gun, type WeakPoint } from '../../shared/rifle.ts';
 import type { GuardianFrame } from '../bots/frames.ts';
 import { zaps } from './zaps.ts';
+import { pointAlong } from './pointAlong.ts';
+import { rayCapsule, raySphere } from './hitTest.ts';
 
 /** Drawn within this distance (m), by kind. Lengths and times below are for scale 1; a walker of scale s uses
  *  lengths × s and times × √s (dynamic similarity: small legs swing quicker). */
@@ -241,44 +243,6 @@ const _d = new THREE.Vector3(), _p = new THREE.Vector3(), _x = new THREE.Vector3
 const _z = new THREE.Vector3(), _n = { x: 0, y: 1, z: 0 }, _m = new THREE.Matrix4(), _r = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 const _w = new THREE.Vector3(), _o = new THREE.Vector3();
-
-/** Point `o` along +Z from `from` to `to`, its +Y towards `pole` (perpendicular part), at `from`. */
-function aim(o: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3, pole: THREE.Vector3) {
-  _z.subVectors(to, from).normalize();
-  _x.crossVectors(pole, _z);
-  if (_x.lengthSq() < 1e-6) _x.set(1, 0, 0);
-  _x.normalize();
-  _y.crossVectors(_z, _x);
-  _m.makeBasis(_x, _y, _z);
-  o.quaternion.setFromRotationMatrix(_m);
-  o.position.copy(from);
-}
-
-/** Distance along unit ray (o, d) to sphere (c, r), or null if it misses (0 if o is inside). */
-function sphere(o: THREE.Vector3, d: THREE.Vector3, c: THREE.Vector3, r: number): number | null {
-  const ox = o.x - c.x, oy = o.y - c.y, oz = o.z - c.z;
-  const b = ox * d.x + oy * d.y + oz * d.z, cc = ox * ox + oy * oy + oz * oz - r * r;
-  const disc = b * b - cc;
-  if (disc < 0) return null;
-  const t = -b - Math.sqrt(disc);
-  return t >= 0 ? t : cc < 0 ? 0 : null;
-}
-
-const _ca = new THREE.Vector3(), _cb = new THREE.Vector3();
-/** Distance along unit ray (o, d) to the capsule a–b of radius r (where it passes closest, stepped back), or null. */
-function capsule(o: THREE.Vector3, d: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, r: number): number | null {
-  // Closest points between the ray and the segment.
-  const u = _ca.subVectors(b, a), w = _cb.subVectors(o, a);
-  const uu = u.dot(u), ud = u.dot(d), uw = u.dot(w), dw = d.dot(w);
-  const den = uu - ud * ud;
-  let sc = den > 1e-6 ? (uw - ud * dw) / den : 0;
-  sc = Math.max(0, Math.min(1, sc));
-  const tc = Math.max(0, sc * ud - dw);
-  const px = a.x + u.x * sc - (o.x + d.x * tc), py = a.y + u.y * sc - (o.y + d.y * tc), pz = a.z + u.z * sc - (o.z + d.z * tc);
-  const miss = Math.hypot(px, py, pz);
-  if (miss > r) return null;
-  return Math.max(0, tc - Math.sqrt(r * r - miss * miss));
-}
 
 class Walker {
   root = new THREE.Group();
@@ -514,15 +478,15 @@ class Walker {
       const r = t.wp.r * this.s;
       lee = Math.max(lee, 3 * r * pad);
       // Hits the padded sphere: lands on the drawn one's surface (or its nearest point).
-      const along = sphere(o, d, _w, r * pad);
-      if (along !== null) take(Math.max(0, sphere(o, d, _w, r) ?? along), i, _w.x, _w.y, _w.z);
+      const along = raySphere(o, d, _w, r * pad);
+      if (along !== null) take(Math.max(0, raySphere(o, d, _w, r) ?? along), i, _w.x, _w.y, _w.z);
     });
     // The hull and the legs: metal (sparks, no harm).
-    const hull = sphere(o, d, _w.set(this.x, this.y + 0.8 * this.s, this.z), 3.6 * this.s);
+    const hull = raySphere(o, d, _w.set(this.x, this.y + 0.8 * this.s, this.z), 3.6 * this.s);
     if (hull !== null) take(hull, -1, this.x, this.y + 0.8 * this.s, this.z);
     for (const leg of this.legs) {
       for (const [a, b, r] of [[leg.femur, leg.tibia, 1], [leg.tibia, leg.footObj, 0.7]] as const) {
-        const hit = capsule(o, d, a.position, _k.copy(b.position).addScaledVector(UP, b === leg.footObj ? ANKLE * this.s : 0), r * this.s);
+        const hit = rayCapsule(o, d, a.position, _k.copy(b.position).addScaledVector(UP, b === leg.footObj ? ANKLE * this.s : 0), r * this.s);
         if (hit !== null) {
           _p.copy(o).addScaledVector(d, hit);
           const t = Math.max(0, Math.min(1, _a.subVectors(_p, a.position).dot(_r.subVectors(_k, a.position)) / _r.lengthSq()));
@@ -866,8 +830,8 @@ class Walker {
     // Out-of-reach ankle: the tibia points at it from the knee anyway.
     leg.hip.position.copy(_h);
     leg.hip.rotation.set(this.pitch * 0.5, Math.atan2(_d.x, _d.z), 0, 'YXZ');
-    aim(leg.femur, _h, _k, _r);
-    aim(leg.tibia, _k, _a, _r);
+    pointAlong(leg.femur, _h, _k, _r);
+    pointAlong(leg.tibia, _k, _a, _r);
   }
 
   dispose() {

@@ -41,6 +41,8 @@ import { play } from '../sounds';
 import { BLASTS, blasts } from './blasts';
 import { weakPoint, type BossCtx, type BossFxMsg, type BossView } from './bossParts';
 import { zaps } from './zaps';
+import { pointAlong } from './pointAlong.ts';
+import { rayCapsule } from './hitTest.ts';
 
 /** A normal step's lift (m): LIFT plus LIFT_K per metre of step. */
 const LIFT = 3, LIFT_K = 0.13;
@@ -186,26 +188,14 @@ type Leg = {
 };
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _h = new THREE.Vector3(), _k = new THREE.Vector3();
-const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _p = new THREE.Vector3();
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _e = new THREE.Euler();
+const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _p = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 const _n = { x: 0, y: 1, z: 0 };
 const UP = new THREE.Vector3(0, 1, 0);
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
 /** Toe and heel contact points, foot-local (origin at the ankle). */
 const TOE = new THREE.Vector3(0, -ANKLE_H, 7.0), HEEL = new THREE.Vector3(0, -ANKLE_H, -3.4);
-
-/** Point `o` along +Z from `from` to `to`, its +Y towards `pole` (the perpendicular part), at `from`. */
-function aim(o: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3, pole: THREE.Vector3) {
-  _z.subVectors(to, from).normalize();
-  _x.crossVectors(pole, _z);
-  if (_x.lengthSq() < 1e-6) _x.set(1, 0, 0);
-  _x.normalize();
-  _y.crossVectors(_z, _x);
-  _m.makeBasis(_x, _y, _z);
-  o.quaternion.setFromRotationMatrix(_m);
-  o.position.copy(from);
-}
 
 export class ColossusView implements BossView {
   readonly points: THREE.Object3D[] = [];
@@ -657,10 +647,10 @@ export class ColossusView implements BossView {
     const along = (F * F - L * L + len * len) / (2 * len);
     const up = Math.sqrt(Math.max(0, F * F - along * along));
     _k.copy(_h).addScaledVector(_v, along).addScaledVector(_x, up);
-    aim(leg.thigh, _h, _k, _p);
+    pointAlong(leg.thigh, _h, _k, _p);
     // Out of reach: the shin still points at the ankle (the foot hangs below it).
     _y.copy(_a);
-    aim(leg.shin, _k, _y, _p);
+    pointAlong(leg.shin, _k, _y, _p);
   }
 
   /**
@@ -854,7 +844,7 @@ export class ColossusView implements BossView {
   hull(o: THREE.Vector3, d: THREE.Vector3, max: number): number | null {
     let best: number | null = null;
     const test = (a: THREE.Vector3, b: THREE.Vector3, r: number) => {
-      const t = capsule(o, d, a, b, r);
+      const t = rayCapsule(o, d, a, b, r);
       if (t !== null && t <= max && (best === null || t < best)) best = t;
     };
     const T = this.parts.torso, P = this.parts.pelvis;
@@ -886,21 +876,3 @@ export class ColossusView implements BossView {
     colossusSound.engine(0, 0, 0, null, 0, false, true);
   }
 }
-
-const _c1 = new THREE.Vector3(), _c2 = new THREE.Vector3(), _c3 = new THREE.Vector3();
-/** Distance along ray (o, unit d) to a capsule (a–b, radius r), or null: the ray's closest approach to the segment
- *  within r, entering r before it (good enough for sparks). */
-function capsule(o: THREE.Vector3, d: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, r: number): number | null {
-  const u = _c1.subVectors(b, a), w = _c2.subVectors(o, a);
-  const uu = u.dot(u), ud = u.dot(d), uw = u.dot(w), dw = d.dot(w);
-  const den = uu - ud * ud;
-  const s = Math.max(0, Math.min(1, den > 1e-6 ? (uw - ud * dw) / den : 0)); // along the segment, 0..1
-  // Closest point on the segment to the ray, then on the ray to that point.
-  const p = _c3.copy(a).addScaledVector(u, s);
-  const t = Math.max(0, (p.x - o.x) * d.x + (p.y - o.y) * d.y + (p.z - o.z) * d.z);
-  const dx = o.x + d.x * t - p.x, dy = o.y + d.y * t - p.y, dz = o.z + d.z * t - p.z;
-  const m2 = dx * dx + dy * dy + dz * dz;
-  if (m2 > r * r) return null;
-  return Math.max(0, t - Math.sqrt(r * r - m2));
-}
-

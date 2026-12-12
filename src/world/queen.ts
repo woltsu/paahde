@@ -31,6 +31,8 @@ import { rifleSound } from '../rifleSound';
 import { weakPoint, type BossCtx, type BossView } from './bossParts';
 import { Brood } from './brood';
 import { zaps } from './zaps';
+import { pointAlong } from './pointAlong.ts';
+import { rayCapsule, raySphere } from './hitTest.ts';
 
 /** Hidden past this distance (m). */
 const SHOW_R = 2200;
@@ -141,22 +143,9 @@ type Leg = {
 };
 
 const UP = new THREE.Vector3(0, 1, 0);
-const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4();
 const _h = new THREE.Vector3(), _a = new THREE.Vector3(), _k = new THREE.Vector3(), _v = new THREE.Vector3();
 const _o = new THREE.Vector3(), _pl = new THREE.Vector3(), _q = new THREE.Vector3(), _r = new THREE.Vector3();
 const _w = new THREE.Vector3(), _p2 = { x: 0, z: 0 };
-
-/** Point o's +Z from `from` to `to`, its +Y towards `pole`, at `from`. */
-function aim(o: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3, pole: THREE.Vector3) {
-  _z.subVectors(to, from).normalize();
-  _x.crossVectors(pole, _z);
-  if (_x.lengthSq() < 1e-6) _x.set(1, 0, 0);
-  _x.normalize();
-  _y.crossVectors(_z, _x);
-  _m.makeBasis(_x, _y, _z);
-  o.quaternion.setFromRotationMatrix(_m);
-  o.position.copy(from);
-}
 
 /** A servo giving up: three quick jerks with holds between, 0..1. */
 function jerky(x: number) {
@@ -166,27 +155,6 @@ function jerky(x: number) {
   return (k + f * f * (3 - 2 * f)) / n;
 }
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-
-/** Distance along unit ray (o, d) to sphere (c, r), or null. */
-function sphere(o: THREE.Vector3, d: THREE.Vector3, c: THREE.Vector3, r: number): number | null {
-  const ox = o.x - c.x, oy = o.y - c.y, oz = o.z - c.z;
-  const b = ox * d.x + oy * d.y + oz * d.z, cc = ox * ox + oy * oy + oz * oz - r * r;
-  const disc = b * b - cc;
-  if (disc < 0) return null;
-  const t = -b - Math.sqrt(disc);
-  return t >= 0 ? t : cc < 0 ? 0 : null;
-}
-
-/** Distance along unit ray (o, d) to the capsule a–b of radius r, or null. */
-function capsule(o: THREE.Vector3, d: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, r: number): number | null {
-  const u = _q.subVectors(b, a), w = _r.subVectors(o, a);
-  const uu = u.dot(u), ud = u.dot(d), uw = u.dot(w), dw = d.dot(w);
-  const den = uu - ud * ud;
-  const sc = Math.max(0, Math.min(1, den > 1e-6 ? (uw - ud * dw) / den : 0));
-  const tc = Math.max(0, sc * ud - dw);
-  const miss = Math.hypot(a.x + u.x * sc - (o.x + d.x * tc), a.y + u.y * sc - (o.y + d.y * tc), a.z + u.z * sc - (o.z + d.z * tc));
-  return miss > r ? null : Math.max(0, tc - Math.sqrt(r * r - miss * miss));
-}
 
 export class QueenView implements BossView {
   readonly points: THREE.Object3D[] = [];
@@ -481,10 +449,10 @@ export class QueenView implements BossView {
     const up = Math.sqrt(Math.max(0, FEMUR * FEMUR - along * along));
     _k.copy(_h).addScaledVector(_v, along).addScaledVector(_q, up);
     _w.copy(_h).add(_o);
-    aim(l.coxa, _h, _w, UP);
-    aim(l.femur, _h, _k, _r);
-    aim(l.tibia, _k, _a, _r);
-    aim(l.tarsus, _a, _pl, _o);
+    pointAlong(l.coxa, _h, _w, UP);
+    pointAlong(l.femur, _h, _k, _r);
+    pointAlong(l.tibia, _k, _a, _r);
+    pointAlong(l.tarsus, _a, _pl, _o);
   }
 
   /** The head, world (for sounds). */
@@ -596,12 +564,12 @@ export class QueenView implements BossView {
     const take = (t: number | null) => {
       if (t !== null && t <= max && (best === null || t < best)) best = t;
     };
-    take(sphere(o, d, _w.set(0, 0, 0.5).applyMatrix4(this.body.matrixWorld), 4.6));
-    take(sphere(o, d, _w.set(0, 0, 7).applyMatrix4(this.body.matrixWorld), 2.4));
-    for (const z of [-5, -10, -14.5]) take(sphere(o, d, _w.set(0, 0.4, z).applyMatrix4(this.sacFrame[0].matrixWorld), z === -10 ? 4.6 : 3.8));
+    take(raySphere(o, d, _w.set(0, 0, 0.5).applyMatrix4(this.body.matrixWorld), 4.6));
+    take(raySphere(o, d, _w.set(0, 0, 7).applyMatrix4(this.body.matrixWorld), 2.4));
+    for (const z of [-5, -10, -14.5]) take(raySphere(o, d, _w.set(0, 0.4, z).applyMatrix4(this.sacFrame[0].matrixWorld), z === -10 ? 4.6 : 3.8));
     for (const l of this.legs) {
-      take(capsule(o, d, l.femur.position, l.tibia.position, 0.65));
-      take(capsule(o, d, l.tibia.position, l.tarsus.position, 0.5));
+      take(rayCapsule(o, d, l.femur.position, l.tibia.position, 0.65));
+      take(rayCapsule(o, d, l.tibia.position, l.tarsus.position, 0.5));
     }
     return best;
   }
