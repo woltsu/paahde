@@ -1,7 +1,7 @@
-// Heat haze over the main menu's title (src/shell/landing.ts): the title shimmers as if seen through hot air. The haze is
+// Heat haze over the main menu's title (src/shell/landing/landing.ts): the title shimmers as if seen through hot air. The haze is
 // fixed to the page, not to the title: a still WebGL canvas over the whole page draws the title (rendered once into a
 // texture, with its glow) wherever the title element is now, bent by noise taken at each pixel's place on the page,
-// so when the title moves (stage(), src/shell/landing.ts) it moves through the heat. The texture is sampled smoothly, so the
+// so when the title moves (stage(), src/shell/landing/landing.ts) it moves through the heat. The texture is sampled smoothly, so the
 // bent edges stay anti-aliased. The title element itself stays for the layout and its moves, unseen. Without WebGL, or
 // with reduced motion, the plain title shows.
 
@@ -17,7 +17,7 @@ export const HAZE_PARAM = 'haze';
 const KEYS = ['size', 'strength', 'squish', 'speed'] as const;
 /** Room round the title's box in the texture, for its glow (px). */
 const PAD = 52;
-/** The title's glow, as its CSS text-shadow (src/shell/landing.ts): offset y, blur, colour. */
+/** The title's glow, as its CSS text-shadow (src/shell/landing/landing.ts): offset y, blur, colour. */
 const GLOW: [number, number, string][] = [
   [0, 40, 'rgba(255, 179, 71, .45)'],
   [0, 12, 'rgba(140, 50, 10, .5)'],

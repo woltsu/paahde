@@ -1,4 +1,4 @@
-// A game's lobby, a view of the main menu (src/shell/landing.ts): what a game's link (?w=<id>) opens, and where picking a
+// A game's lobby, a view of the main menu (src/shell/landing/landing.ts): what a game's link (?w=<id>) opens, and where picking a
 // game in the lists or typing its code leads, without loading a page. Its name, lives left, bosses beaten and who's on,
 // its code (click to copy, to share), your name and colour there once you've joined it (src/profile.ts, locked: they're
 // yours there for good), and the password if it has one and this browser has no key for it yet (server/index.ts
@@ -10,7 +10,8 @@ import type { WorldStats } from '../../shared/protocol.ts';
 import { TEXT } from '../../shared/text.ts';
 import { WORLD_ID } from '../../shared/world.ts';
 import { copies } from '../ui/copy';
-import { crowdEl, dot, leave, lockMark, playedEl, statsLine, uptimeEl } from './landing';
+import { leave } from './landing/landing';
+import { crowdEl, dot, lockMark, playedEl, statsLine, uptimeEl } from './landing/worldList';
 import { lookView } from '../ui/lookView';
 import { getBrowserId, profileForm, setWorldKey, worldKey } from '../profile';
 

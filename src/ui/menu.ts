@@ -1,7 +1,7 @@
 // Esc menu: opens whenever the game lets go of the mouse (Esc, alt-tab) unless the inventory or the F3
 // panel took it. Resume (or a click on the backdrop) goes back in. Options (src/ui/options.ts: gameplay, graphics, audio,
 // controls), fullscreen, back to the main menu, credits. Over it a bubble with the game itself, laid out like its row on
-// the main menu (src/shell/landing.ts): its name and how long it's been going; lives, bosses beaten, who's on, and everyone who
+// the main menu (src/shell/landing/landing.ts): its name and how long it's been going; lives, bosses beaten, who's on, and everyone who
 // has played (by the name; your own time there by the hourglass); its code and invite link to copy; each mark explained on hover. The build and connection are in
 // the stats (src/ui/statsGraph.ts). The game keeps running behind it: it's multiplayer, nothing pauses.
 import { copies } from './copy';
@@ -9,7 +9,7 @@ import { WORLD_ID } from '../../shared/world.ts';
 import { BOSS_KINDS } from '../../shared/bosses.ts';
 import type { WorldStats } from '../../shared/protocol.ts';
 import { kbd } from '../input/bindings';
-import { CLOCK_SVG, GROUP_SVG, HOURGLASS_SVG as HOURGLASS } from '../shell/landing';
+import { CLOCK_SVG, GROUP_SVG, HOURGLASS_SVG as HOURGLASS } from '../shell/landing/worldList';
 import { getBrowserId } from '../profile';
 import { capture, closeMenus, setFullscreen, tools, ui } from '../input/input';
 import { openMinigame } from './minigameMenu';

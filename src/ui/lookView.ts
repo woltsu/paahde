@@ -1,4 +1,4 @@
-// The character view on the main menu (src/shell/landing.ts): your scavenger turning slowly in the warm light in the middle,
+// The character view on the main menu (src/shell/landing/landing.ts): your scavenger turning slowly in the warm light in the middle,
 // the body (human, dwarf, gnome) to its left, and to its right a row per slot of the look (shared/look.ts): arrows step
 // through a slot's pieces, swatches pick a dye. Every change
 // shows on the figure at once; Save keeps it (src/profile.ts setMyLook) for your next join and goes back, Back goes back

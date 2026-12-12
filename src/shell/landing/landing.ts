@@ -6,108 +6,18 @@
 // game's link opens its lobby (src/shell/lobby.ts), whose Join goes through character creation on your first time there. Also the victory screen (every boss beaten), which goes away again: the world plays on. The landing
 // page plays the desert guitar (the game's outdoor music, src/music.ts) once the browser lets it, after the first
 // click or key.
-import { audio } from '../audio';
-import { event, sample, sampleId, sampleUrl, trimGain } from '../audioConfig';
-import { BOSS_KINDS } from '../../shared/bosses.ts';
-import { checkName, GAME_NAME, MAX_PLAYERS } from '../../shared/names.ts';
-import type { WorldStats } from '../../shared/protocol.ts';
-import { TEXT } from '../../shared/text.ts';
-import { WORLD_ID, WORLD_ID_RE } from '../../shared/world.ts';
-import { HAZE_PARAM, haze } from './haze';
-import { lobbyView } from './lobby';
-import { lookView } from '../ui/lookView';
-import { MENU_CSS, bindOptions, bindTips, optionsHtml } from '../ui/options';
-import { getBrowserId, setWorldKey } from '../profile';
-
-export const LANDING_CSS = `
-#landing { position: fixed; inset: 0; z-index: 40; display: block; color: #e8d2ae;
-  background: #4a2414; font-family: var(--mono); overflow: hidden auto; }
-#landing { user-select: none; -webkit-user-select: none; } /* a menu, not a page to copy from: only the boxes take a selection */
-#landing input { user-select: text; -webkit-user-select: text; }
-#landing .bg { position: fixed; inset: -3%; background: url(./landing.svg) 72% bottom / cover; animation: landing-drift 60s ease-in-out infinite alternate; }
-#landing .shade { position: fixed; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse 80% 70% at 50% 55%, transparent 60%, rgba(30, 14, 8, .45) 100%); }
-#landing.over .bg, #landing.over .shade { display: none; }
-#landing.over { background: rgba(17, 10, 6, 0.82); }
-/* The title and what's under it are placed by stage() (transforms, not the layout): only the title moves between views,
-   the rest fades in where it belongs. */
-#landing h1 { position: absolute; top: 0; left: 0; right: 0; margin: 0; padding-left: .3em; text-align: center; will-change: transform;
-  font: clamp(40px, 7vw, 88px) var(--title); letter-spacing: .3em; color: #fff4d0;
-  text-shadow: 0 0 40px rgba(255, 179, 71, .45), 0 0 12px rgba(140, 50, 10, .5), 0 2px 3px rgba(60, 20, 5, .45); }
-#landing .haze { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
-#landing .below { position: absolute; top: 0; left: 0; right: 0; display: grid; justify-items: center; gap: 22px;
-  padding: 0 16px 24px; text-align: center; }
-#landing p { margin: 0; font: 14px var(--title); letter-spacing: .2em; color: #fff4d0; text-shadow: 0 1px 2px rgba(60, 20, 5, .6); }
-#landing .link, #landing .row { display: flex; gap: 0; }
-#landing input:not([type=color]) { font: 14px var(--mono); width: min(64vw, 380px); padding: 12px 14px; border: 1px solid rgba(255, 244, 208, .5);
-  border-radius: 2px; color: #2a120a; background: rgba(255, 244, 208, .92); outline: none; box-sizing: border-box; }
-#landing .link input, #landing .row input:not([type=color]) { border-right: 0; border-radius: 2px 0 0 2px; }
-#landing input.bad { border-color: #ff8a6a; box-shadow: inset 0 0 0 1px #ff8a6a; }
-#landing input[type=color] { width: 46px; height: auto; padding: 4px; border: 1px solid rgba(255, 244, 208, .5); border-right: 0;
-  background: rgba(42, 18, 10, .55); cursor: pointer; }
-#landing .link button, #landing .row button { border-radius: 0 2px 2px 0; padding: 12px 18px; }
-#landing button { font: 13px var(--mono); padding: 12px 30px; color: #fff4d0; background: rgba(42, 18, 10, .55);
-  border: 1px solid rgba(255, 244, 208, .45); border-radius: 2px; cursor: pointer; letter-spacing: .3em;
-  text-transform: uppercase; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  transition: background .25s, border-color .25s, color .25s; }
-#landing button:hover, #landing button.on { background: rgba(255, 244, 208, .92); border-color: #fff4d0; color: #2a120a; }
-#landing button:disabled { opacity: .5; cursor: default; }
-#landing button:disabled:hover { background: rgba(42, 18, 10, .55); color: #fff4d0; }
-#landing .profile { display: grid; gap: 6px; justify-items: center; }
-#landing .profile .swatches { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-#landing .profile .swatches button { width: 22px; height: 22px; padding: 0; border-radius: 2px; border: 1px solid rgba(255, 244, 208, .35);
-  backdrop-filter: none; -webkit-backdrop-filter: none; }
-#landing .profile .swatches button.on, #landing .profile .swatches button:hover { border: 2px solid #fff4d0; }
-#landing .codeChip { padding: 6px 14px; font-size: 12px; letter-spacing: .15em; text-transform: none; }
-#landing .profile.locked input { cursor: default; background: rgba(255, 244, 208, .7); border-right: 1px solid rgba(255, 244, 208, .5); }
-#landing .profile.locked input[type=color] { border-radius: 0 2px 2px 0; }
-#landing .why { min-height: 1em; font: 12px var(--mono); color: #ffb39a; text-shadow: 0 1px 2px rgba(60, 20, 5, .6); }
-#landing .buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-#landing .make { display: grid; gap: 10px; justify-items: center; }
-#landing .seg { display: flex; gap: 8px; align-items: center; justify-content: center; }
-#landing .seg button { padding: 10px 18px; }
-#landing .seg .n { min-width: 2.5em; font: 15px var(--mono); color: #fff4d0; }
-#landing .seg .label { font: 12px var(--mono); letter-spacing: .15em; text-transform: uppercase; opacity: .85; }
-#landing .games { display: grid; gap: 8px; width: min(88vw, 440px); }
-#landing .view, #landing .joinView { display: grid; gap: 16px; justify-items: center; }
-#landing .tabs button { padding: 10px 22px; }
-#landing .sorts button { padding: 4px 12px; font-size: 11px; letter-spacing: .15em; }
-#landing .sorts[hidden] { display: none; }
-#landing .games .none { font: 12px var(--mono); opacity: .7; padding: 12px 0; }
-#landing .games ol { display: grid; gap: 6px; margin: 0; padding: 0 2px; list-style: none; max-height: 44vh; overflow-y: auto; }
-#landing .games a { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 10px 14px; text-align: left;
-  color: #fff4d0; text-decoration: none; background: rgba(42, 18, 10, .55); border: 1px solid rgba(255, 244, 208, .25);
-  border-radius: 2px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: background .25s, border-color .25s, color .25s; }
-#landing .games a:hover { background: rgba(255, 244, 208, .92); border-color: #fff4d0; color: #2a120a; }
-#landing .games a.dead { opacity: .55; }
-#landing .games .id { font: 14px var(--mono); letter-spacing: .1em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#landing .games a { grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; }
-#landing .games .stats, #landing .games .you { font: 12px var(--mono); opacity: .8; grid-column: 1; }
-#landing .up, #landing .crowd, #landing .mine { display: inline-flex; gap: 5px; align-items: center; justify-content: flex-end; font: 12px var(--mono); opacity: .8; }
-#landing .games .crowd { grid-column: 2; grid-row: 2 / span 2; align-self: end; justify-self: end; }
-#landing .dot { margin: 0 .5em; }
-#landing .games .you { display: flex; align-items: center; }
-#landing .games .you .mine { opacity: 1; }
-#landing .on { color: #9fe39a; }
-#landing .tip { position: fixed; z-index: 60; display: none; padding: 6px 8px; border-radius: 5px; pointer-events: none; font: 11px/1.4 var(--mono);
-  letter-spacing: 0; text-transform: none; text-align: left; color: #fff4d0;
-  background: rgba(20, 10, 4, 0.96); box-shadow: 0 0 0 1px rgba(255, 240, 220, 0.2), 0 6px 18px rgba(0, 0, 0, 0.5); }
-#landing p.stats { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; }
-#landing p.stats .up, #landing p.stats .crowd, #landing p.stats .mine { font: inherit; opacity: 1; }
-#landing p.stats svg { width: 15px; height: 15px; }
-#landing .games a:hover .on { color: #2f6b2a; }
-@keyframes landing-drift { from { transform: scale(1) translateX(0); } to { transform: scale(1.06) translateX(-1.5%); } }
-@media (prefers-reduced-motion: reduce) { #landing .bg { animation: none; } #landing h1, #landing .below { transition: none !important; } }
-`;
-
-/** The page's style, once. */
-export function landingStyle() {
-  if (document.getElementById('landingStyle')) return;
-  const style = document.createElement('style');
-  style.id = 'landingStyle';
-  style.textContent = LANDING_CSS;
-  document.head.appendChild(style);
-}
+import { audio } from '../../audio';
+import { event, sample, sampleId, sampleUrl, trimGain } from '../../audioConfig';
+import { checkName, GAME_NAME, MAX_PLAYERS } from '../../../shared/names.ts';
+import { TEXT } from '../../../shared/text.ts';
+import { WORLD_ID, WORLD_ID_RE } from '../../../shared/world.ts';
+import { HAZE_PARAM, haze } from '../haze';
+import { lobbyView } from '../lobby';
+import { lookView } from '../../ui/lookView';
+import { MENU_CSS, bindOptions, bindTips, optionsHtml } from '../../ui/options';
+import { setWorldKey } from '../../profile';
+import { landingStyle } from './style';
+import { browse, recent } from './worldList';
 
 /** The menu's views, as history.state holds them: the browser's Back and Forward walk them, and moving between them
  *  never loads a page (the background and title stay put). `from`: the lobby was reached from another view. */
@@ -308,8 +218,9 @@ function joinView(start: 'mine' | 'pub', back: () => void): HTMLElement {
     sorts.replaceChildren();
     sorts.hidden = t !== 'pub';
     box.replaceChildren();
-    if (t === 'pub') browse(box, sorts);
-    else recent(box);
+    const open = (id: string) => nav({ v: 'lobby', id, from: true });
+    if (t === 'pub') browse(box, sorts, open);
+    else recent(box, open, !!shown?.why);
     if (shown && !shown.why) history.replaceState({ v: 'join', tab: t } satisfies View, '', location.href);
   };
   mine.addEventListener('click', () => tab('mine'));
@@ -317,207 +228,6 @@ function joinView(start: 'mine' | 'pub', back: () => void): HTMLElement {
   el.querySelector('.back')!.addEventListener('click', back);
   tab(start);
   return el;
-}
-
-const RECENT_KEY = 'dadajam.recent';
-/** Worlds kept in the list. */
-const RECENT_MAX = 8;
-type Joined = { id: string; at: number };
-
-function joined(): Joined[] {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
-    return Array.isArray(list) ? list.filter((j) => typeof j?.id === 'string' && typeof j.at === 'number') : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveJoined(list: Joined[]) {
-  try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX)));
-  } catch {}
-}
-
-/** This browser joined the world: to the top of the landing page's list. */
-export function rememberWorld(id: string) {
-  saveJoined([{ id, at: Date.now() }, ...joined().filter((j) => j.id !== id)]);
-}
-
-export const CLOCK_SVG = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>`;
-export const HOURGLASS_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/></svg>';
-export const GROUP_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2z"/><g opacity=".65"><circle cx="16.8" cy="8.8" r="2.7"/><path d="M15 14c.6-.2 1.2-.3 1.8-.3 2.9 0 4.7 2.2 4.7 5.3h-4.6c-.2-2-.8-3.7-1.9-5z"/></g></svg>`;
-
-/** How long the game has been going, by a clock. */
-export function uptimeEl(s: WorldStats): HTMLElement {
-  const el = document.createElement('span');
-  el.className = 'up';
-  el.dataset.tip = TEXT.landing.tipUptime;
-  el.innerHTML = CLOCK_SVG;
-  el.append(TEXT.landing.uptime(Math.max(0, Math.floor((Date.now() - s.created) / 60_000))));
-  return el;
-}
-
-/** Everyone who has ever played the game: a group and the number, like the clock. */
-export function crowdEl(s: WorldStats): HTMLElement {
-  const el = document.createElement('span');
-  el.className = 'crowd';
-  el.dataset.tip = TEXT.landing.players(s.players);
-  el.innerHTML = GROUP_SVG;
-  el.append(String(s.players));
-  return el;
-}
-
-/** Your own time played in the game, by the hourglass (as in the Esc menu); exact on hover. */
-export function playedEl(ms: number): HTMLElement {
-  const min = Math.floor(ms / 60_000);
-  const el = document.createElement('span');
-  el.className = 'mine';
-  el.dataset.tip = TEXT.menu.server.playedTip(min);
-  el.innerHTML = HOURGLASS_SVG;
-  el.append(TEXT.menu.server.played(min));
-  return el;
-}
-
-/** The dot between marks on a line. */
-export const dot = () => {
-  const el = document.createElement('span');
-  el.className = 'dot';
-  el.textContent = '·';
-  return el;
-};
-
-/** A bit of text with a hover tip (bindTips, src/ui/options.ts: the Esc menu's own). */
-function tipped(text: string, tip: string, cls = ''): HTMLElement {
-  const el = document.createElement('span');
-  el.textContent = text;
-  el.dataset.tip = tip;
-  if (cls) el.className = cls;
-  return el;
-}
-
-/** The lock by a game with a password. */
-export const lockMark = () => tipped(TEXT.landing.lockedMark, TEXT.landing.tipLocked, 'lock');
-
-/** Lives, bosses beaten and online now / max (lit when someone's on), each with its hover tip. */
-export function statsLine(s: WorldStats, into: HTMLElement) {
-  const n = BOSS_KINDS.filter((_, i) => s.beaten & (1 << i)).length;
-  const life = s.lives > 0 ? tipped(TEXT.landing.lives(s.lives), TEXT.menu.server.lives(s.lives)) : tipped(TEXT.landing.gameOver, TEXT.landing.gameOver);
-  const bosses = tipped('◆'.repeat(n) + '◇'.repeat(BOSS_KINDS.length - n), TEXT.menu.server.bosses(n, BOSS_KINDS.length));
-  const seats = tipped(TEXT.landing.seats(s.online, s.max), TEXT.landing.tipSeats, s.online ? 'on' : '');
-  into.replaceChildren(life, dot(), bosses, dot(), seats);
-}
-
-/** A game in one of the lists: name and how long it's been going; lives, bosses and who's on; with `mine` your name
- *  and time there (the hourglass); in the corner everyone who has played it. */
-function gameRow(s: WorldStats, mine = false): HTMLLIElement {
-  const li = document.createElement('li');
-  const a = document.createElement('a');
-  a.href = `?w=${encodeURIComponent(s.id)}`;
-  if (s.lives <= 0) a.className = 'dead';
-  a.innerHTML = `<span class="id"></span><span class="stats"></span>`;
-  const [id, line] = a.querySelectorAll('span');
-  id.textContent = s.name;
-  if (s.locked) id.append(' ', lockMark());
-  id.after(uptimeEl(s));
-  // Into its lobby in place; a new tab (Ctrl, middle click) still opens its link.
-  a.addEventListener('click', (e) => {
-    if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    nav({ v: 'lobby', id: s.id, from: true });
-  });
-  statsLine(s, line);
-  a.append(crowdEl(s));
-  if (mine && (s.you || s.played)) {
-    const y = document.createElement('span');
-    y.className = 'you';
-    if (s.you) y.append(s.you, dot());
-    y.append(playedEl(s.played ?? 0));
-    a.append(y);
-  }
-  li.append(a);
-  return li;
-}
-
-/** A list of games, or `empty` if there are none. */
-function gameList(box: HTMLElement, rows: HTMLLIElement[], empty: string) {
-  if (!rows.length) {
-    const none = document.createElement('div');
-    none.className = 'none';
-    none.textContent = empty;
-    return box.replaceChildren(none);
-  }
-  const ol = document.createElement('ol');
-  ol.append(...rows);
-  box.replaceChildren(ol);
-}
-
-/** The games this browser joined before, once the server says how they're doing; worlds that are gone drop out. */
-async function recent(box: HTMLElement) {
-  const list = joined().filter((j) => j.id !== WORLD_ID || !shown?.why); // not the game you're in
-  if (!list.length) return gameList(box, [], TEXT.landing.noMine);
-  let stats: WorldStats[];
-  try {
-    // Posted: the browser id (who you are in each world, for your name and play time there) stays out of URLs.
-    const res = await fetch('api/worlds/mine', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ids: list.map((j) => j.id), browserId: getBrowserId() }),
-    });
-    if (!res.ok) return;
-    stats = await res.json();
-  } catch {
-    return;
-  }
-  const byId = new Map(stats.map((s) => [s.id, s]));
-  saveJoined(joined().filter((j) => j.id === WORLD_ID || byId.has(j.id)));
-  const rows = list.filter((j) => byId.has(j.id));
-  if (!box.isConnected) return;
-  gameList(
-    box,
-    rows.map((j) => {
-      return gameRow(byId.get(j.id)!, true);
-    }),
-    TEXT.landing.noMine,
-  );
-}
-
-type Sort = keyof typeof TEXT.landing.sortBy;
-const SORTS: Record<Sort, (a: WorldStats, b: WorldStats) => number> = {
-  online: (a, b) => b.online - a.online || b.players - a.players,
-  name: (a, b) => a.name.localeCompare(b.name),
-  lives: (a, b) => b.lives - a.lives,
-};
-let sort: Sort = 'online';
-
-/** The public games still being played (server/index.ts /api/browse), in the order picked in `sorts`. */
-async function browse(box: HTMLElement, sorts: HTMLElement) {
-  let list: WorldStats[];
-  try {
-    const res = await fetch('api/browse');
-    if (!res.ok) return;
-    list = await res.json();
-  } catch {
-    return;
-  }
-  if (!box.isConnected) return;
-  const draw = () => {
-    sorts.replaceChildren(
-      ...(Object.keys(SORTS) as Sort[]).map((k) => {
-        const b = document.createElement('button');
-        b.textContent = TEXT.landing.sortBy[k];
-        b.classList.toggle('on', k === sort);
-        b.addEventListener('click', () => ((sort = k), draw()));
-        return b;
-      }),
-    );
-    const again = document.createElement('button');
-    again.textContent = TEXT.landing.refresh;
-    again.addEventListener('click', () => browse(box, sorts));
-    sorts.append(again);
-    gameList(box, [...list].sort(SORTS[sort]).map((s) => gameRow(s)), TEXT.landing.noGames);
-  };
-  draw();
 }
 
 /** Join a game by its code (the id in its link; a whole link pasted works too): to its lobby. */

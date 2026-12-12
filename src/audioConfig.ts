@@ -319,8 +319,8 @@ export const EVENTS = {
   'teardown.bolt': { sounds: ['teardown-bolt'], gain: 0.35, vary: 0.08, route: 'direct', by: 'src/teardownSound.ts turn (rings while you circle)' },
   // Vehicles: how rough the landing was filters it (src/bikeLandSound.ts).
   'bike.land': { sounds: ['bike-crash'], gain: 0.45, vary: 0.05, jitter: 0.1, route: 'panned', ref: 4, hear: 60, by: 'src/bikeLandSound.ts play' },
-  // Music (src/music.ts states; the landing page plays the ambience too, src/shell/landing.ts).
-  'music.ambient': { sounds: ['desert-ambience'], gain: 0.45, route: 'music', by: 'src/music.ts (out on the surface, sunrise), src/shell/landing.ts' },
+  // Music (src/music.ts states; the landing page plays the ambience too, src/shell/landing/landing.ts).
+  'music.ambient': { sounds: ['desert-ambience'], gain: 0.45, route: 'music', by: 'src/music.ts (out on the surface, sunrise), src/shell/landing/landing.ts' },
   'music.combat': { sounds: ['combat-drums'], gain: 0.55, route: 'music', by: 'src/music.ts (something is after you)' },
   'music.epic': { sounds: ['epic-battle'], gain: 0.7, route: 'music', by: 'src/music.ts (a boss, a guardian close by)' },
   'music.death': { sounds: ['death'], gain: 0.55, route: 'music', by: 'src/music.ts (you died)' },

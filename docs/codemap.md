@@ -100,7 +100,7 @@ when you find it stale.
 ## Worlds, server and players
 
 - `shared/world.ts` — worlds: each game is its own world at its own URL (`?w=<id>`, made on the landing page,
-  `src/shell/landing.ts`), with a seed from its id, its own players and DB (`data/worlds/<id>.db`; the old world is
+  `src/shell/landing/`: views in `landing.ts`, game lists and their marks in `worldList.ts`, look in `style.ts`), with a seed from its id, its own players and DB (`data/worlds/<id>.db`; the old world is
   `?w=main`), and 10 shared lives (`src/ui/lives.ts`; +10 per boss kind beaten); at 0 the game is over. Games are public
   (in the main menu's browser) or private (link or code), with a max of players and maybe a password
   (`server/registry.ts`, `data/registry.db`); a game's URL opens its lobby first (`src/shell/lobby.ts`)
@@ -115,7 +115,7 @@ when you find it stale.
   closes 4422). They're fixed per game after the first join (`server/world.ts` `join` keeps the stored ones)
 - `server/index.ts` — front server: static files, `POST /api/worlds` (make a game), `GET /api/browse` (public games),
   `GET /api/worlds/<id>` (lobby), `POST /api/worlds/<id>/key` (password -> key), `POST /api/worlds/mine` (the landing
-  page's list of worlds this browser joined, kept in localStorage by `src/shell/landing.ts`, with your name and play time
+  page's list of worlds this browser joined, kept in localStorage by `src/shell/landing/recent.ts`, with your name and play time
   there), passes `/ws?w=<id>&k=<key>` through to the world's process (4403 locked, 4429 full)
 - `server/world.ts` — authoritative game server for one world (forked per world, exits when empty); `server/db.ts` —
   SQLite; `server/scrap.ts` — scrap pickups, respawn

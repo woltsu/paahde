@@ -1,5 +1,5 @@
 // Page entry: a URL with a world (?w=<id>, shared/world.ts) opens its lobby (src/shell/lobby.ts), which plays it; without
-// one, the landing page (both the main menu, src/shell/landing.ts). The dev worlds (the lab, the bench, the test world), perf runs
+// one, the landing page (both the main menu, src/shell/landing/landing.ts). The dev worlds (the lab, the bench, the test world), perf runs
 // (tools/perf.ts, ?perf=) and joins from another game's lobby (&join) go straight in.
 import { BENCH, LAB, TEST, WORLD_ID, WORLD_ID_RE } from '../../shared/world.ts';
 import { prologue } from './prologue';
@@ -22,4 +22,4 @@ else if (WORLD_ID_RE.test(WORLD_ID) && q.has('join')) {
   q.delete('join');
   history.replaceState(null, '', `${location.pathname}?${q}${location.hash}`);
   play();
-} else import('./landing').then((m) => m.landing(undefined, WORLD_ID_RE.test(WORLD_ID) ? { v: 'lobby', id: WORLD_ID } : undefined, play));
+} else import('./landing/landing').then((m) => m.landing(undefined, WORLD_ID_RE.test(WORLD_ID) ? { v: 'lobby', id: WORLD_ID } : undefined, play));

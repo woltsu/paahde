@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
-  <!-- The landing page's backdrop (src/shell/landing.ts): flat layers of desert at golden hour, a crash site and
+  <!-- The landing page's backdrop (src/shell/landing/landing.ts): flat layers of desert at golden hour, a crash site and
        a walker far off. Palette from docs/look.md. -->
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">

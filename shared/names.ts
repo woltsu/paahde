@@ -1,5 +1,5 @@
 // Names people type that others see: game names (the main menu's browser, the lobby) and player names (tags, chat).
-// Checked on the client as they type (src/profile.ts, src/shell/landing.ts) and again by the server, which has the say
+// Checked on the client as they type (src/profile.ts, src/shell/landing/landing.ts) and again by the server, which has the say
 // (server/index.ts for games, server/world.ts for players). A few plain characters only, and nothing on the
 // `obscenity` English list (slurs and swears, with its leetspeak and repeated-letter transforms), checked as typed
 // and with everything but letters and digits squeezed out ("n i g ..."), plus our own list below.
