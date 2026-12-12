@@ -26,8 +26,8 @@ import {
   TARSUS_LEAN, TIBIA,
 } from '../../shared/queen.ts';
 import { heightAt } from '../../shared/terrain.ts';
-import { queenSound } from '../queenSound';
-import { rifleSound } from '../rifleSound';
+import { queenSound } from '../audio/queenSound';
+import { rifleSound } from '../audio/rifleSound';
 import { weakPoint, type BossCtx, type BossView } from './bossParts';
 import { Brood } from './brood';
 import { zaps } from './zaps';

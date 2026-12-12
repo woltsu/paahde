@@ -66,7 +66,7 @@ export const isCart = (v: { kind: string } | null | undefined) => v?.kind === CA
 
 /** The highest level (docs/cart.md "Levels"): 1 shade, 2 workshop. */
 export const CART_MAX_LEVEL = 2;
-/** Unfolding or packing takes this long (s), drawn (src/world/carts.ts) and heard (src/cartSound.ts). */
+/** Unfolding or packing takes this long (s), drawn (src/world/carts.ts) and heard (src/audio/cartSound.ts). */
 export const UNFOLD_S = 1.5;
 /** Unfolding needs sand this level: the most it may rise across the unfolded footprint (m). */
 export const CART_TILT = 0.4;

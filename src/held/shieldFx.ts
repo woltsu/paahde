@@ -7,7 +7,7 @@ import * as THREE from 'three/webgpu';
 import { abs, dot, float, normalView, positionLocal, positionViewDirection, pow, sin, uniform, vec3 } from 'three/tsl';
 import type { ServerMsg } from '../../shared/protocol.ts';
 import { groundAt } from '../ground.ts';
-import { defineSynth, play } from '../sounds';
+import { defineSynth, play } from '../audio/sounds';
 
 type Msg = Extract<ServerMsg, { t: 'shieldBreak' }>;
 type At = (id: number) => { x: number; y: number; z: number } | null;
@@ -150,7 +150,7 @@ export class ShieldFx {
   }
 }
 
-/** The blow at `level` (the events shield.hit and shield.break, src/audioConfig.ts; the plate's `tier` its pitch). */
+/** The blow at `level` (the events shield.hit and shield.break, src/audio/audioConfig.ts; the plate's `tier` its pitch). */
 function sound(level: number, tier: number, breaks: boolean) {
   if (level >= 0.02) play(breaks ? 'shield.break' : 'shield.hit', null, null, { level, arg: tier });
 }

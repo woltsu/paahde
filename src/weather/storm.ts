@@ -13,7 +13,7 @@ import { CHOKE_RECOVER, CHOKE_S, STATIC_AT, FRONT_PASS_S, FRONT_RAMP_MS, FRONT_S
 import { WIND } from '../../shared/dunes.ts';
 import { ARRIVAL } from '../../shared/podSpot.ts';
 import { heightAt } from '../../shared/terrain.ts';
-import { defineSynth, play } from '../sounds';
+import { defineSynth, play } from '../audio/sounds';
 import { choking, DARK_LIFT_S, indoorHutMax, indoorHutMin, indoorSurface, STORM_SLOTS, stormDiscs, stormCalm, stormFront, stormFrontEnv, stormGround, stormHere, stormIndoors } from '../world/env';
 import { wind } from '../world/wind';
 import { TEXT } from '../../shared/text.ts';
@@ -24,7 +24,7 @@ const BEEP_EVERY = 2.5;
 const PIP = 0.09;
 const PIP_GAP = 0.07;
 const PIP_HZ = 1760;
-// A pip's peak is the event storm.warning's gain (src/audioConfig.ts): at 0.5 and the default volume (0.4) a burst
+// A pip's peak is the event storm.warning's gain (src/audio/audioConfig.ts): at 0.5 and the default volume (0.4) a burst
 // peaks at −27.5 LUFS momentary, true peak −14 dBTP (6 dB under the −21.5 at gain 1): a quiet tell, not an alarm.
 /** How fast the felt storm follows where you are (s), so walking out of one doesn't pop. */
 const TAU = 0.8;
@@ -123,7 +123,7 @@ export class StormFx {
     for (let i = localStorms.length - 1; i >= 0; i--) if (localStorms[i].end <= now) localStorms.splice(i, 1);
     const storms = localStorms.length ? [...serverStorms, ...localStorms] : serverStorms;
     // A shelter keeps the dust out: no grit on the view and the locator works down there. But the storm still blows
-    // overhead: the wind (muffled underground, src/windSound.ts) and the columns seen out of the door (the post pass
+    // overhead: the wind (muffled underground, src/audio/windSound.ts) and the columns seen out of the door (the post pass
     // starts them where the view leaves the shelter).
     const inside = indoors(cam.x, cam.y, cam.z);
     let column = 0, roar = 0;
@@ -239,7 +239,7 @@ export class StormFx {
   }
 }
 
-/** Three short pips, like a wrist alarm (the event storm.warning, src/audioConfig.ts). */
+/** Three short pips, like a wrist alarm (the event storm.warning, src/audio/audioConfig.ts). */
 function beep() {
   play('storm.warning');
 }

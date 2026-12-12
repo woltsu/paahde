@@ -11,7 +11,7 @@
 // the raked poles' tips, then spread and pulled taut (shared/cart.ts canopyRising, src/world/tarps.ts CanopyModel),
 // ending as canopyRig, as the sim and the shade have it once it's up. At level 2 its work lamps, swung out over the
 // benches, light them from dusk to dawn (spots from the light poles' pool). Unfolding and packing are heard
-// (src/cartSound.ts).
+// (src/audio/cartSound.ts).
 // The world's one cart (it's everyone's) flies a rust-red rag dyed down by the sun: a torn strip of cloth knotted round
 // its back left corner post that hangs and stirs in the wind (streaming back a little towed), and a worn hand-painted
 // stripe of the same down the box's lid. (From a way off, it's on everyone's locator bar.)
@@ -21,7 +21,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CANOPY_ROLL, CART_BENCH_X, CART_DECK_Y, CART_HALF_TRACK, CART_LEVEL_NODES, CART_WHEEL_R, canopyRig, canopyRising, cartToWorld, COUPLER_Y, hitchPoint, HITCH_Y, isCart, TOW_LENGTH, towedPose, UNFOLD_S } from '../../shared/cart.ts';
 import { hangCart, newHang, turned, type Hang } from '../../shared/cartHang.ts';
 import { biome } from '../../shared/biomes.ts';
-import { cartSound } from '../cartSound';
+import { cartSound } from '../audio/cartSound';
 import { windDir } from './env.ts';
 import { TyreTrack } from '../footprints.ts';
 import type { Lamp } from './lightPoles.ts';

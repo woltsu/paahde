@@ -1,11 +1,11 @@
-// The audio config (src/audioConfig.ts) against the files in public/audio/, the synths the code defines and the code
-// that plays them, and the player (src/sounds.ts) it drives.
+// The audio config (src/audio/audioConfig.ts) against the files in public/audio/, the synths the code defines and the code
+// that plays them, and the player (src/audio/sounds.ts) it drives.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import test from 'node:test';
-import * as config from '../src/audioConfig.ts';
+import * as config from '../src/audio/audioConfig.ts';
 
 const { EVENTS, SAMPLES, SYNTHS, soundId } = config;
 const dir = new URL('../public/audio/', import.meta.url);
@@ -63,8 +63,8 @@ test('measured loudness and lengths match the files', { skip: !ffmpeg && 'no ffm
   }
 });
 
-// src/sounds.ts with stand-ins for the audio graph (and the real config).
-const player_ = stripTypeScriptTypes(readFileSync(new URL('../src/sounds.ts', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '').replace(/^export /gm, ''));
+// src/audio/sounds.ts with stand-ins for the audio graph (and the real config).
+const player_ = stripTypeScriptTypes(readFileSync(new URL('../src/audio/sounds.ts', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '').replace(/^export /gm, ''));
 function player() {
   const made = [], reservations = [], node = () => ({ gain: { value: 0 }, pan: { value: 0 }, connect(to) { return to; }, disconnect() {} });
   const audio = { running: true, onStart() {}, out: node(), music: node(), warning: node(), protectWarning() {}, ctx: {

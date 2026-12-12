@@ -1,9 +1,9 @@
 // The ring hall's bed (docs/levels/ring.md): "Space hall ambience" (public/audio/space-hall-ambience.mp3, by Veikko
 // Suhonen) looped whole and quietly under the datacenter's fans and the fall, for as long as you're aboard. Played through
-// its event (src/audioConfig.ts 'beginning.hall': its level is there), its source set to loop; faded in and out.
-import { audio } from '../../audio.ts';
-import { event, sampleId } from '../../audioConfig.ts';
-import { loadSample, play, type Voice } from '../../sounds.ts';
+// its event (src/audio/audioConfig.ts 'beginning.hall': its level is there), its source set to loop; faded in and out.
+import { audio } from '../../audio/audio.ts';
+import { event, sampleId } from '../../audio/audioConfig.ts';
+import { loadSample, play, type Voice } from '../../audio/sounds.ts';
 
 /** Fade in and out (s, a time constant). */
 const FADE = 1.2;

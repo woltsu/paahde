@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import test from 'node:test';
-import { AudioBudget } from '../src/audioBudget.ts';
+import { AudioBudget } from '../src/audio/audioBudget.ts';
 
-const source = stripTypeScriptTypes(readFileSync(new URL('../src/acoustics.ts', import.meta.url), 'utf8')
+const source = stripTypeScriptTypes(readFileSync(new URL('../src/audio/acoustics.ts', import.meta.url), 'utf8')
   .replace(/^import .*;\n/gm, '').replace(/^export /gm, ''));
 const build = new Function('audio', 'echoTaps', 'enclosure', 'AudioBudget', 'obstruction', `${source}\nreturn {placed,audioMetrics};`);
 const param = () => ({ value: 0, setValueAtTime() {}, setTargetAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {} });

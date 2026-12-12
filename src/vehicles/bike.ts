@@ -13,7 +13,7 @@ import { slopeAt } from '../../shared/sim.ts';
 import { heightAt } from '../../shared/terrain.ts';
 import { TyreTrack } from '../footprints.ts';
 import { tyreDust } from './tyreDust.ts';
-import { bikeLandSound } from '../bikeLandSound.ts';
+import { bikeLandSound } from '../audio/bikeLandSound.ts';
 import type { RidePose } from '../players.ts';
 import { nightLevel, SHADOW_ONLY_LAYER } from '../world/env.ts';
 import { applyTier } from '../held/tierLook.ts';

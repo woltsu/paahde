@@ -10,7 +10,7 @@ import type { FirstPersonCamera } from '../camera';
 import { tools, useHeld } from '../input/input';
 import { playerHands } from '../water';
 import type { Net } from '../net/net';
-import { rifleSound } from '../rifleSound';
+import { rifleSound } from '../audio/rifleSound';
 import { rumble } from '../input/gamepad';
 import { tyreDust } from '../vehicles/tyreDust';
 import { zaps } from '../world/zaps';

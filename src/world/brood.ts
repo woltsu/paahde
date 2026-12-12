@@ -21,7 +21,7 @@ import {
   DIE_MS, DROP_MS, LEAP_MS, REST_MS, SP_BODY_Y, SP_CROUCH, SP_DIE, SP_DROP, SP_LEAP, SP_PERCH, SP_REST, SP_RUN,
 } from '../../shared/queen.ts';
 import { heightAt } from '../../shared/terrain.ts';
-import { queenSound } from '../queenSound';
+import { queenSound } from '../audio/queenSound';
 import type { BossCtx } from './bossParts';
 import { zaps } from './zaps';
 

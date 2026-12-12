@@ -1,7 +1,7 @@
 // The hive carrier (shared/bosses.ts 'carrier'): the searchlight drones' mothership, a huge armoured hull on four
 // ducted fans hovering ~75 m up. It drifts slowly across the desert (its downwash scouring a shallow trench), turns
 // after anyone it sees out in the open and bombs them from its belly bay. Brain: server/carrier.ts; drawn by
-// src/world/carrier.ts (model tools/blender/carrier.py), heard via src/carrierSound.ts.
+// src/world/carrier.ts (model tools/blender/carrier.py), heard via src/audio/carrierSound.ts.
 //
 // Shared here: the layout (where the fans and the bay are on the hull, for the brain's list and the view), the
 // bomb's fall (the brain resolves the impact at the time this gives, the view draws the same path) and the numbers

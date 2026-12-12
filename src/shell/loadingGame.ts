@@ -3,10 +3,10 @@
 // long stretches while the world builds, so the game and the bar are drawn by a worker into an OffscreenCanvas; only
 // the pointer events come through the page. Without OffscreenCanvas it runs on the page instead.
 import { createRunner, H, W, type Hint, type Mode, type RunResult, type Sound } from './loadingRunner';
-import { teardownSound } from '../teardownSound';
-import { uiSound } from '../uiSound';
+import { teardownSound } from '../audio/teardownSound';
+import { uiSound } from '../audio/uiSound';
 
-/** The real teardown's sounds (src/teardownSound.ts) for what the game asks for; audio lives on the page, not in the worker. */
+/** The real teardown's sounds (src/audio/teardownSound.ts) for what the game asks for; audio lives on the page, not in the worker. */
 function play(s: Sound) {
   if (s === 'turn') teardownSound.turn();
   else if (s === 'stop') teardownSound.stop();

@@ -16,7 +16,7 @@ import { footsteps } from './footsteps.ts';
 import { tyreDust } from './vehicles/tyreDust.ts';
 import { climbingOn, TOWER } from '../shared/towers.ts';
 import { limbAt } from './models/climbCycle.ts';
-import { climbSound } from './climbSound.ts';
+import { climbSound } from './audio/climbSound.ts';
 import { SHADOW_ONLY_LAYER } from './world/env.ts';
 import { viewCull } from './world/viewCull.ts';
 
@@ -314,7 +314,7 @@ export class Avatar {
     }
     if (this.fall(pose, dt)) return;
     // On a radio tower's ladder (shared/sim.ts PlayerState.climb): facing its rungs, the hands and feet on them
-    // (src/models/scavenger.ts climbLadder), each landing on a rung with a clank (src/climbSound.ts).
+    // (src/models/scavenger.ts climbLadder), each landing on a rung with a clank (src/audio/climbSound.ts).
     const on = pose.climb && !pose.ride ? climbingOn(pose.x, pose.y, pose.z) : null;
     if (on) {
       this.root.position.set(pose.x, pose.y, pose.z);

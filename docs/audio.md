@@ -70,7 +70,7 @@ Before calibration, the default combat and multiplayer mixes measured **−18.5 
 graphs identified continuous rifle fire (−19.6 LUFS alone) and repeated footfalls (−22.4) as the dominant sources;
 music was −28.6, blasts −25.5 and drones −32.5. Shot gain changed from 0.75 to 0.3 and footfall gain from 1.4 to
 0.7 (blasts use those footfalls). Music, ambience and warning levels were not boosted. These gains are in
-`src/rifleSound.ts` and `src/guardianSound.ts`.
+`src/audio/rifleSound.ts` and `src/audio/guardianSound.ts`.
 
 The first and calibrated capture sets are `/tmp/dadajam-audio-20261025` and
 `/tmp/dadajam-audio-calibrated-20261025` on the review machine. They are local artifacts, not repository assets;
@@ -79,11 +79,11 @@ use the command above to regenerate them. The six-source isolation set is
 
 ## Samples, events and the workbench
 
-Every sound and every sound event that plays one is in `src/audioConfig.ts`. A sound is a sample (a file: its
+Every sound and every sound event that plays one is in `src/audio/audioConfig.ts`. A sound is a sample (a file: its
 measured loudness, `lufs`) or a synth (code); both have a `trim` (dB, applied wherever it plays). An event lists its
 sounds, `gain`, pitch and spread, route (direct, placed, spatial, panned, music), reach, the warning bus and a synth's
 `arg`. Swap an event's sound or rebalance one there, not in the module that plays it. Both kinds implement one
-interface (`src/sounds.ts`): make the sound into a node from a time, and say how long it lasts; a synth is registered
+interface (`src/audio/sounds.ts`): make the sound into a node from a time, and say how long it lasts; a synth is registered
 by its module with `defineSynth(id, { length, voice })` and built at unity-ish level, its event's gain setting it in
 the mix (the gains are the old calibrated `LEVEL`s and `*_GAIN`s, unchanged). `npm test`
 (`tools/audio-config.test.mjs`) checks every file in `public/audio/` is listed, every `lufs` against ffmpeg, every
@@ -93,15 +93,15 @@ Continuous sounds driven every frame (wind, engines, drones' buzz, missiles' and
 carrier's thrum, the grinder, the tower, the well, the levels' beds, the cart) are not events: their levels are still in
 their own modules (todo-issues.md).
 
-The audio workbench (`?debug`, F3 → "Audio workbench" at the top, `src/audioBench.ts`) plays any event or sample through
+The audio workbench (`?debug`, F3 → "Audio workbench" at the top, `src/audio/audioBench.ts`) plays any event or sample through
 the real graph (placement, reverb, echoes, buses, limiter) from a spot round you, and edits trims and event fields
 live; "Copy edits" lists the changes to carry into the config. Listening there is for balancing a sound against its
 set and its neighbours; the full-mix numbers below still come from the capture tool.
 
 ## Routing, headroom and budgets
 
-`src/audio.ts` owns the master gain, compressor, finite-sample guard and final AudioWorklet limiter. The limiter
-(`src/limiterKernel.mjs`) is stereo-linked, uses four-phase reconstruction to detect intersample peaks, looks
+`src/audio/audio.ts` owns the master gain, compressor, finite-sample guard and final AudioWorklet limiter. The limiter
+(`src/audio/limiterKernel.mjs`) is stereo-linked, uses four-phase reconstruction to detect intersample peaks, looks
 ahead about 4 ms and reserves a −1.5 dB ceiling. Pre-calibration stress captures at reference volume reached
 **−1.5 dBTP**; the calibrated captures above stay lower. `tools/audio-limiter.test.mjs` also exercises impulses,
 overload, non-finite input and quiet stereo preservation. If the worklet is unavailable, the compressor fallback
@@ -111,7 +111,7 @@ Important one-shots use the protected warning bus and briefly attenuate competin
 Crawler lunge rattles and worm tells participate in that path. Shared desert/canyon reverb always returns to the
 effects bus, even if the first sound in a context is a warning; its direct warning remains protected.
 
-`src/audioBudget.ts` bounds transient voices and discrete echoes. Reservations for rifle/pistol shots, cannons,
+`src/audio/audioBudget.ts` bounds transient voices and discrete echoes. Reservations for rifle/pistol shots, cannons,
 fireworks, footfalls and crawler warnings follow their actual source lifetimes; echo reservations add their travel
 delay. Keeping a completed half-second shot reserved for eight seconds falsely exhausted the budget: the original
 multiplayer fixture reached 80 voices and dropped 28 reservations. The calibrated fixture peaked at **15 voices,
@@ -125,7 +125,7 @@ The datacenter (docs/levels/datacenter.md) is a synthesised bed, `src/levels/dat
 any `BaseAudioContext`. It was levelled by rendering 20 s of it offline in Chrome (`OfflineAudioContext`, 48 kHz, mono
 into the BS.1770 K-weighting as two `IIRFilterNode`s, 400 ms blocks, absolute and relative gating, +3 dB for the two
 equal channels it plays on), at master volume 0.4, chatter every 4 s. With `?debug` the page exposes `dbg.dcBed`
-(`buildBed`; its levels are `BEDS.datacenter` in src/audioConfig.ts, `dbg.beds`) to repeat it. Results with the bed's level 0.34: −29.9 LUFS mid-hall, −28.4 by the cooling units, −29.2 in
+(`buildBed`; its levels are `BEDS.datacenter` in src/audio/audioConfig.ts, `dbg.beds`) to repeat it. Results with the bed's level 0.34: −29.9 LUFS mid-hall, −28.4 by the cooling units, −29.2 in
 the UPS room; sample peak −9.3 dBFS at volume 1. This is the bed alone, not the captured post-limiter mix; footsteps and
 music add to it. Near the desert door the same bed plays low-passed, at most 0.45 of that level.
 
@@ -133,7 +133,7 @@ music add to it. Near the desert door the same bed plays low-passed, at most 0.4
 
 The beginning (docs/levels/tutorial.md) plays the datacenter's bed and over it `src/levels/beginning/sound.ts`
 `buildFall`: a low roar and a groan set by how far you are (`rumble`, the beat; `roar × rumble²` and `groan ×
-rumble`, `BEDS.fall` in src/audioConfig.ts), a boom at the hall's jolt, a two-note chime every 5 s in the bay corridor. Measured as the datacenter's bed was
+rumble`, `BEDS.fall` in src/audio/audioConfig.ts), a boom at the hall's jolt, a two-note chime every 5 s in the bay corridor. Measured as the datacenter's bed was
 (offline, 48 kHz, K-weighted, gated, +3 dB for the two channels; `?debug` `dbg.fall()` loads it), at master volume 0.4,
 the fall alone: −48.6 LUFS at rumble 0.3 (the control room), −38.9 at 0.55 with the chime (the bay corridor), −29.5 at
 1 (the ride down); sample peak −8.2 dBFS at volume 1 with the boom and a chime. Aboard, the datacenter's bed plays
@@ -163,7 +163,7 @@ nearest net terminal only (its panner following the terminal), crossfading when 
 
 ## Bed levels in the config (8 November 2026)
 
-The levels' synthesised beds keep every part's level in `BEDS` (src/audioConfig.ts), read every frame, so a change is
+The levels' synthesised beds keep every part's level in `BEDS` (src/audio/audioConfig.ts), read every frame, so a change is
 heard at once (with `?debug`, `dbg.beds` edits them live): the datacenter's bed and the beginning's copy of it
 (`level`, `fans`, `hum`, `units`, `ups`, `chatter`), and the fall (`roar`, `groan`, `boom`, `chime`, the pod's cues).
 Aboard the ring the fans were turned down (fans 1 → 0.4, about −8 dB) and the cooling units' rumble, which the
@@ -172,7 +172,7 @@ is the bed there now. Not in the audio workbench yet (it edits events and trims)
 
 ## The heavy guns (2 November 2026)
 
-`src/gunSound.ts` (the blaster's shot, burst and recharge; the graviton pistol's shot and impact) was levelled with the
+`src/audio/gunSound.ts` (the blaster's shot, burst and recharge; the graviton pistol's shot and impact) was levelled with the
 capture tool above: two scenarios in `tools/audio-bench.ts`, `blaster` and `graviton`, are the combat fixture with
 that gun fired at its cooldown (1.4 s, 0.6 s) in place of the rifle, every shot striking 25 m off (the blaster's burst
 on sand, its recharge whine running). Chrome on macOS, 48 kHz, `--seconds 20` (isolations 12):
@@ -185,19 +185,19 @@ on sand, its recharge whine running). Chrome on macOS, 48 kHz, `--seconds 20` (i
 | Blaster's sounds alone (`--components shots`) | −25.2 | −10.1 | | |
 | Graviton's sounds alone | −25.0 | −12.3 | | |
 
-The first gains (`LEVEL` in src/gunSound.ts about 2.8× today's) put the blaster's sounds alone at −16.0 LUFS (−1.8
+The first gains (`LEVEL` in src/audio/gunSound.ts about 2.8× today's) put the blaster's sounds alone at −16.0 LUFS (−1.8
 dBTP, the limiter working) and the full mix at −17.3; they were brought down to sit at about the rifle fire's share
 (−27.7 alone at 2.5 shots/s) plus the few dB a heavier, slower gun earns. Peak voices 9 (blaster) and 13 (graviton),
 no drops. Captures: `/tmp/a73d-audio-3`, `/tmp/a73d-audio-c3` (local).
 
-Since 4 November 2026 the blaster's shot is the rifle's laser pulse pitched down (src/rifleSound.ts `blaster`,
+Since 4 November 2026 the blaster's shot is the rifle's laser pulse pitched down (src/audio/rifleSound.ts `blaster`,
 `BLASTER_PITCH` 0.68, `BLASTER_GAIN`) and its bolt's burst is a missile's explosion (`gunSound.explosion`: the bolt
 boom and a low firework), so the table's blaster rows predate that; the levels were set from the rifle's and the
 missile's calibrated ones and not yet re-captured.
 
 ## The piercer (3 November 2026)
 
-`src/gunSound.ts` piercerShot (crack, thump, ringing rails, a rolling echo of nine ever duller taps over a 3 s
+`src/audio/gunSound.ts` piercerShot (crack, thump, ringing rails, a rolling echo of nine ever duller taps over a 3 s
 rumble), piercerImpact (here on plate, 25 m off) and piercerCharge (the whine through the 2.6 s reload, the clack)
 were levelled with the `piercer` scenario of `tools/audio-bench.ts` (combat with the piercer fired at its cooldown).
 Chrome on macOS, `--seconds 20` (isolation 12):

@@ -1,16 +1,16 @@
 // Dev-only full-mix capture using the game's actual sound graphs, not peak-normalized copies of its samples.
-import { audio } from '../src/audio.ts';
-import { audioMetrics, tickEchoBus } from '../src/acoustics.ts';
-import { music } from '../src/music.ts';
-import { WindSound } from '../src/windSound.ts';
-import { CrashSound } from '../src/crashSound.ts';
+import { audio } from '../src/audio/audio.ts';
+import { audioMetrics, tickEchoBus } from '../src/audio/acoustics.ts';
+import { music } from '../src/audio/music.ts';
+import { WindSound } from '../src/audio/windSound.ts';
+import { CrashSound } from '../src/audio/crashSound.ts';
 import { wind } from '../src/world/wind.ts';
-import { rifleSound } from '../src/rifleSound.ts';
-import { gunSound } from '../src/gunSound.ts';
+import { rifleSound } from '../src/audio/rifleSound.ts';
+import { gunSound } from '../src/audio/gunSound.ts';
 import { BLASTER_COOLDOWN_MS, GRAVITON_COOLDOWN_MS, PIERCER_COOLDOWN_MS } from '../shared/rifle.ts';
-import { guardianSound } from '../src/guardianSound.ts';
-import { wormSound } from '../src/wormSound.ts';
-import { listen } from '../src/echo.ts';
+import { guardianSound } from '../src/audio/guardianSound.ts';
+import { wormSound } from '../src/audio/wormSound.ts';
+import { listen } from '../src/audio/echo.ts';
 import { spawnPoint } from '../shared/sim.ts';
 import { heightAt } from '../shared/terrain.ts';
 import { LUNGE_WIND_MS } from '../shared/guardians.ts';

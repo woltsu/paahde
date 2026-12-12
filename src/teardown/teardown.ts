@@ -14,13 +14,13 @@ import { type JunkKind, type PartId, type Tier } from '../../shared/salvage.ts';
 import { actionHeld, keyHeld, takeMouse, tools, ui } from '../input/input.ts';
 import { isBound } from '../input/bindings.ts';
 import { tdPrefs } from './prefs.ts';
-import { teardownSound } from '../teardownSound.ts';
+import { teardownSound } from '../audio/teardownSound.ts';
 import { Rope } from './rope.ts';
 import { boltTurns } from './boltGesture.ts';
 import { animateMarker, attachAll, lowestOffset, pieceEmpty, restPiece, setSheen, settle, shinyOf, wake, PART_GLOW, slotOpen, stepReady, type Junk, type Piece, type Slot, type Step, type Target } from './junk.ts';
 import { partColor, partName, TeardownUi, type Counts } from './ui.ts';
 import { playerHands } from '../water.ts';
-import { uiSound } from '../uiSound.ts';
+import { uiSound } from '../audio/uiSound.ts';
 import { lower, TEXT } from '../../shared/text.ts';
 
 /** Something to work on: a machine at a crash site, or a carried one on the workbench. */

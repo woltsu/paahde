@@ -25,10 +25,10 @@ import {
 } from '../../shared/carrier.ts';
 import { sunElevation } from '../../shared/sun.ts';
 import { heightAt } from '../../shared/terrain.ts';
-import { carrierSound } from '../carrierSound';
-import { guardianSound } from '../guardianSound';
-import { rifleSound } from '../rifleSound';
-import { play } from '../sounds';
+import { carrierSound } from '../audio/carrierSound';
+import { guardianSound } from '../audio/guardianSound';
+import { rifleSound } from '../audio/rifleSound';
+import { play } from '../audio/sounds';
 import { glowsThroughDust } from '../render/post.ts';
 import { tyreDust } from '../vehicles/tyreDust';
 import { BLASTS, blasts } from './blasts';

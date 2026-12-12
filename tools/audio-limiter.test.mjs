@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LimiterKernel } from '../src/limiterKernel.mjs';
+import { LimiterKernel } from '../src/audio/limiterKernel.mjs';
 
 test('quiet stereo preserves samples after the documented look-ahead', () => {
   const limiter = new LimiterKernel(48000), input = [new Float32Array(512), new Float32Array(512)], output = input.map(() => new Float32Array(512));

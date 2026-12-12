@@ -187,7 +187,7 @@ tower's, but with the atrium's drop under you.
 - Sand trickling where it pours through gaps.
 - Inside the open wing: dead quiet, the wind muffled, a door or a hanging panel knocking now and then.
 - Alive: a fluorescent hum, the terminal's fan.
-- All levelled per `docs/audio.md`, through `EVENTS`/`SAMPLES`/`SYNTHS` in `src/audioConfig.ts`.
+- All levelled per `docs/audio.md`, through `EVENTS`/`SAMPLES`/`SYNTHS` in `src/audio/audioConfig.ts`.
 
 ## Text and speech
 

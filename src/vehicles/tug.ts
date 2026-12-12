@@ -14,7 +14,7 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { RidePose } from '../players.ts';
 import type { BikePose } from './bike.ts';
-import { defineSynth } from '../sounds';
+import { defineSynth } from '../audio/sounds';
 
 // In the tug's frame: origin on the ground between the axles, forward is -z.
 const WHEEL_R = 0.2;

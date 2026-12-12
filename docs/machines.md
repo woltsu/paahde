@@ -154,7 +154,7 @@ Keep `LEVEL_KINDS` in mind: level 0 scrap fields hold only small starter machine
 
 ## 9. Backlog, in suggested order
 
-1. **Findable jet wrecks**: smoke column + locator dot + beep like normal crash sites (`src/world/crashSmoke.ts`, `src/crashSound.ts`, `src/ui/locator.ts` read `crashSpent` and crash-site
+1. **Findable jet wrecks**: smoke column + locator dot + beep like normal crash sites (`src/world/crashSmoke.ts`, `src/audio/crashSound.ts`, `src/ui/locator.ts` read `crashSpent` and crash-site
    lists; add the jet crashes as sources), until every engine at that wreck is stripped. Keep wrecks whose engines are untouched when the 12-site cap trims (`shared/jetcrash.ts JET_CRASH_MAX`).
 2. **Jammed jets** (`shared/jammer.ts`) should land gentler than shot ones: fewer pieces tear off, engines mostly stay whole (`soft` in `shared/jets.ts` is available).
 3. **Shell to scrap at the end / recreatable shell** (turbofan.md): scrap grant on stripping the last step (`server/crash.ts` `scrapFor` and its `reward` callback), numbers in `shared/tables.ts SCRAP_REWARD`.

@@ -2,7 +2,7 @@
 // over, but can be shot (JET_HP hits, shared/rifle.ts): the last one kills the engine and it dives into the sand,
 // where the wreck smokes for WRECK_MS. The server (server/jets.ts) now and then sends one past a random player and broadcasts the list;
 // like the sandstorms (shared/storm.ts) the rest is plain math on that list and the server clock, so both sides agree
-// where each one is. Drawn by src/world/jets.ts, heard via src/guardianSound.ts (jets).
+// where each one is. Drawn by src/world/jets.ts, heard via src/audio/guardianSound.ts (jets).
 //
 // A flight is a straight run in, an arc of a big circle (none: a straight pass) and a straight run out, at a steady
 // speed and height. It starts and ends far out of sight (LEAD m beyond where it turns or passes). Once brought down

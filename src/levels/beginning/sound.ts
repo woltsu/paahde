@@ -2,12 +2,12 @@
 // structure groaning that grow with how far you are (the beat, not time: docs/levels/tutorial.md), a jolt's boom; the
 // station's chime in the bay corridor, over and over; the pod opening (its relay, cover, hatch); in the pod going down,
 // the roar all the way up. Synthesised, no
-// samples; through the shared ambience bed (src/audio.ts: master gain and limiter), every gain ramped. Levelled offline
+// samples; through the shared ambience bed (src/audio/audio.ts: master gain and limiter), every gain ramped. Levelled offline
 // like the datacenter's (docs/audio.md "The beginning's fall"): `?debug` exposes `dbg.fall` (buildFall) to repeat it.
-import { audio } from '../../audio.ts';
-import { BEDS } from '../../audioConfig.ts';
+import { audio } from '../../audio/audio.ts';
+import { BEDS } from '../../audio/audioConfig.ts';
 
-/** Its levels: BEDS.fall in src/audioConfig.ts (roar, groan, boom, chime, the pod's), read as each sound plays. */
+/** Its levels: BEDS.fall in src/audio/audioConfig.ts (roar, groan, boom, chime, the pod's), read as each sound plays. */
 const L = () => BEDS.fall;
 /** A time constant for every level change (s). */
 const EASE = 0.5;

@@ -160,8 +160,8 @@ export interface Stage {
   indoors); a cool, slightly desaturated grade. The volumetric passes already skip their marches at strength 0 (as with
   no vortex out); check each in `docs/perf.md`'s terms before relying on it.
 - **Audio.** The stage chooses the bed: the desert's `WindSound` is silent when `!outdoors`; a level has its own
-  ambience (datacenter: fan roar and hum, `docs/levels/datacenter.md`), through the master gain (`src/audio.ts`),
-  levelled per `docs/audio.md`. `src/acoustics.ts`/`src/echo.ts` take the level's reverb (a hall, not the open sand).
+  ambience (datacenter: fan roar and hum, `docs/levels/datacenter.md`), through the master gain (`src/audio/audio.ts`),
+  levelled per `docs/audio.md`. `src/audio/acoustics.ts`/`src/audio/echo.ts` take the level's reverb (a hall, not the open sand).
   `music.update({ indoors })` reads `level.indoors`.
 - **Main loop.** `main.ts` keeps `stage: Stage` (the active one) and calls `stage.update(...)` where it now calls the
   desert's updates one by one. When the player is in the datacenter the terrain does not stream, the sky does not
@@ -211,7 +211,7 @@ explains it: the door is a door, and the hum gets louder as you come near.
 | `src/world/pooledLight.ts` | `PooledPointLight`, as `PooledSpotLight` |
 | `src/world/sky.ts` | scene-level settings into `enter`; CSM on/off |
 | `shared/temperature.ts`, `server/water.ts` | `climate` |
-| `src/music.ts`, `src/speech.ts`, `src/world/materialLighting.ts`, `src/windSound.ts`, `src/acoustics.ts` | `level.indoors` |
+| `src/audio/music.ts`, `src/speech.ts`, `src/world/materialLighting.ts`, `src/audio/windSound.ts`, `src/audio/acoustics.ts` | `level.indoors` |
 | `docs/codemap.md`, `docs/netcode.md`, CLAUDE.md | the new layout and rules (below) |
 
 ## Phases
@@ -295,7 +295,7 @@ Each phase is a push to `main` that leaves the game working.
   ray against the dunes. `exposure` is what the eye adapts to (it eases over ~1.5 s, as the sun adaptation does).
 - **Audio**: the desert wind fades out (`WindSound.setSilent`) where `indoors`; music and speech read `level.indoors`;
   footsteps take the concrete set and no prints are left on a flat level (`Avatar.levelFloor`). Not done: the level's
-  own reverb in `src/acoustics.ts`/`src/echo.ts` (they still read the desert's walls round the listener's x, z).
+  own reverb in `src/audio/acoustics.ts`/`src/audio/echo.ts` (they still read the desert's walls round the listener's x, z).
 - **Entrance**: a squat concrete block with a steel door and an amber lamp (`shared/levels/entrance.ts`,
   `src/world/entrance.ts`), axis-aligned, its door towards the pods, 90–140 m from them; its prompt reuses
   `TEXT.prompt.open` with `TEXT.places.steelDoor`. The hum near it is the datacenter's own bed low-passed by distance.

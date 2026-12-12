@@ -1,13 +1,13 @@
 // The net terminals' loop (public/audio/terminal.mp3, by Veikko Suhonen): one voice, quiet, at the nearest terminal in
-// earshot (there is seldom more than one), played through its event (src/audioConfig.ts 'terminal.hum': its level and
+// earshot (there is seldom more than one), played through its event (src/audio/audioConfig.ts 'terminal.hum': its level and
 // reach are there) on a Web Audio panner that follows the terminal. Every NetTerminal.update offers where its screen is;
 // once a frame (a microtask after those updates) the loop goes to the nearest, crossfading when that changes, faded to
 // nothing over the last quarter of earshot. When no terminal has offered for a moment (another stage, a hidden tab)
 // it fades out.
 import type * as THREE from 'three/webgpu';
-import { audio } from '../audio.ts';
-import { event, sampleId } from '../audioConfig.ts';
-import { loadSample, play, type Voice } from '../sounds.ts';
+import { audio } from '../audio/audio.ts';
+import { event, sampleId } from '../audio/audioConfig.ts';
+import { loadSample, play, type Voice } from '../audio/sounds.ts';
 
 /** Earshot (m): the event's `hear`. */
 const HEAR = event('terminal.hum').hear ?? 12;

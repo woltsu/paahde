@@ -4,7 +4,7 @@
 // doesn't hear it; you see it and smell it (the character says so).
 import { duneFloor, WORLD_SEED } from '../../shared/dunes.ts';
 import { GAS_DEPTH, GAS_GRACE_S, GAS_RECOVER, GAS_S, gasArrival, gasBehind, gasDepth, gasEnvelope, gasExposure, type Gas } from '../../shared/gas.ts';
-import { audio } from '../audio';
+import { audio } from '../audio/audio';
 import { DARK_LIFT_S, gasEnv, gasLayer, gassed } from '../world/env';
 
 /** Speech: gas this close (s) to reaching us; breathed this long (s) before saying so. */

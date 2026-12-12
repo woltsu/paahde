@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AudioBudget } from '../src/audioBudget.ts';
+import { AudioBudget } from '../src/audio/audioBudget.ts';
 
 test('a crowded soundscape preserves warnings and releases expired voices', () => {
   const budget = new AudioBudget(4), stopped = [];

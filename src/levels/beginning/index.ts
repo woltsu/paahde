@@ -41,7 +41,7 @@ import { HallSound } from './hallSound.ts';
 import { OpenRacks } from './rackDetail.ts';
 import { DOSSIER_PROGRAMS } from '../../world/dossiers.ts';
 import { NetTerminal } from '../../world/netTerminal.ts';
-import { play } from '../../sounds.ts';
+import { play } from '../../audio/sounds.ts';
 import { Ride } from './ride.ts';
 import { StuckHints } from './stuck.ts';
 
@@ -58,7 +58,7 @@ export class BeginningStage implements Stage {
   readonly level = beginningLevel.id;
   readonly root = new THREE.Group();
   readonly ready = Promise.resolve();
-  /** The datacenter's bed at the beginning's own levels (BEDS.beginning in src/audioConfig.ts): under the hall's
+  /** The datacenter's bed at the beginning's own levels (BEDS.beginning in src/audio/audioConfig.ts): under the hall's
    *  recording and the fall, its cooling units an even rumble all along the ring. */
   readonly ambience = new DatacenterAmbience('beginning', () => 1);
   readonly fall = new FallSound();

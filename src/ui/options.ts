@@ -2,7 +2,7 @@
 // the controls (src/input/rebind.ts). Shared
 // markup and wiring: the page that hosts it provides a `#menu` element (the styles are scoped to it, `MENU_CSS`) and the Back button.
 import { setCounts, setMarkers, tdPrefs } from '../teardown/prefs.ts';
-import { audio } from '../audio';
+import { audio } from '../audio/audio';
 import { TEXT } from '../../shared/text.ts';
 import { FPS_LIMITS, PRESET_NAMES, SHADOW_DISTANCE_RANGE, SHADOW_QUALITY, applyGraphicsPreset, currentGraphicsPreset, graphics, needsReload, onGraphics, setGraphics } from '../render/graphics';
 import { setFullscreen } from '../input/input';

@@ -559,7 +559,7 @@ function bikePull(q: number, towing: boolean, tug = false) {
 }
 
 /** The speed (m/s) a bike of quality `q` levels off at on the flat with the throttle held (towing the cart or not):
- *  where the engine's push, engine·(1 − v/top), meets rolling resistance and drag (src/engineSound.ts sets its gears
+ *  where the engine's push, engine·(1 − v/top), meets rolling resistance and drag (src/audio/engineSound.ts sets its gears
  *  by it). */
 export function bikeCruise(q: number, towing = false, tug = false): number {
   const { top, engine, roll } = bikePull(q, towing, tug);
@@ -594,7 +594,7 @@ const BIKE_MAX_NOSE = 1.2;
 const BIKE_LAND_SLACK = 0.1;
 const BIKE_LAND_WORST = 1;
 const BIKE_SKEW_LOSS = 0.85;
-export const BIKE_HARD_LANDING = 22; // impact (m/s into the sand) that costs speed and bogs the engine; src/bikeLandSound.ts crashes above it
+export const BIKE_HARD_LANDING = 22; // impact (m/s into the sand) that costs speed and bogs the engine; src/audio/bikeLandSound.ts crashes above it
 
 function stepBike(s: PlayerState, L: Level, input: number, bikeDown: boolean, storm: number, legs: readonly number[], pull: Pull): PlayerState {
   const tow = s.tow ?? 0, tug = !!s.tug;

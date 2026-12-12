@@ -13,8 +13,8 @@ import { ColossusView } from '../world/colossus';
 import { QueenView } from '../world/queen';
 import { WormView } from '../world/worm';
 import { zaps } from '../world/zaps';
-import { rifleSound } from '../rifleSound';
-import { play } from '../sounds';
+import { rifleSound } from '../audio/rifleSound';
+import { play } from '../audio/sounds';
 import { claim } from '../ui/kills';
 import type { Net } from '../net/net';
 

@@ -144,7 +144,7 @@ climbing).
 - `server/towers.ts`: the slots' boxes, alive or not (power from `server/power.ts`). `shared/protocol.ts`: which
   towers are alive. `server/drones.ts`: the towers' drones (no refill while anyone is near).
 - `src/world/towers.ts`: the lattice (instanced bays, one far silhouette mesh), dishes, panels, cabinet, the lamp (an
-  emissive blink, no real light), the slack and fitted states. `src/towerSound.ts`: the wind in the lattice, the
+  emissive blink, no real light), the slack and fitted states. `src/audio/towerSound.ts`: the wind in the lattice, the
   cabinet's hum, the radio muttering (synthesised, `docs/audio.md` levels).
 - Model: `tools/blender/tower.py` for the dishes, panels, cabinet and ladder cage; the lattice made in code
   (repeated bays).

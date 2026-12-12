@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { obstruction } from '../src/obstruction.ts';
+import { obstruction } from '../src/audio/obstruction.ts';
 import { sheltersNear, shelterToWorld } from '../shared/shelters.ts';
 import { ORIGIN } from '../shared/origin.ts';
 

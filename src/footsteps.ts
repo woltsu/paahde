@@ -9,17 +9,17 @@
 // plod: pitched down, a little louder, with a dull thud of the weight coming down under it.
 // The sprites, the steps' level at full slider volume (for the local player walking: footsteps should be barely
 // noticed), their spread and how far they carry (`ref`: full level within it, then 1/d; none past `hear`) are the
-// events footstep.sand and footstep.concrete in src/audioConfig.ts.
-import { audio } from './audio';
-import { reflect } from './acoustics';
-import { event, sample, sampleId, trimGain, type EventId } from './audioConfig';
-import { atEar } from './echo';
-import { earOf, panOf, sampleBuffer, spread } from './sounds';
+// events footstep.sand and footstep.concrete in src/audio/audioConfig.ts.
+import { audio } from './audio/audio';
+import { reflect } from './audio/acoustics';
+import { event, sample, sampleId, trimGain, type EventId } from './audio/audioConfig';
+import { atEar } from './audio/echo';
+import { earOf, panOf, sampleBuffer, spread } from './audio/sounds';
 
 export type Surface = 'sand' | 'concrete';
 
 const STEPS: Record<Surface, EventId> = { sand: 'footstep.sand', concrete: 'footstep.concrete' };
-/** Echoes off the walls round you (src/acoustics.ts `reflect`): a faint slap, so walking doesn't tire; heard from this
+/** Echoes off the walls round you (src/audio/acoustics.ts `reflect`): a faint slap, so walking doesn't tire; heard from this
  *  far (m) of travel. */
 const ECHO = 0.5;
 const ECHO_HEAR = 1200;

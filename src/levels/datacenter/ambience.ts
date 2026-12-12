@@ -4,12 +4,12 @@
 // hum, only in there. Now and then a disk-seek chatter from somewhere in the racks. At the default volume (0.4) it
 // measures −29.9 LUFS integrated mid-hall, −28.4 by the cooling units, −29.2 in the UPS room, sample peak −9.3 dBFS at
 // volume 1 (rendered offline, BS.1770 K-weighting and gating: docs/audio.md "The datacenter's bed"): well under the −23
-// mix target, it is the level's whole soundscape. Through the shared ambience bed (src/audio.ts: master gain and
-// limiter); every gain ramps. Its levels, each part's, are BEDS in src/audioConfig.ts (the datacenter's, and the
+// mix target, it is the level's whole soundscape. Through the shared ambience bed (src/audio/audio.ts: master gain and
+// limiter); every gain ramps. Its levels, each part's, are BEDS in src/audio/audioConfig.ts (the datacenter's, and the
 // beginning's copy of it aboard the ring), read every frame. Away from the hall (the datacenter's way down to it) the
 // racks' fans, hum and units are heard faintly from below, louder the deeper you go (`reach`).
-import { audio } from '../../audio.ts';
-import { BEDS, type DcBedDef } from '../../audioConfig.ts';
+import { audio } from '../../audio/audio.ts';
+import { BEDS, type DcBedDef } from '../../audio/audioConfig.ts';
 import { HALL, type ZoneId } from '../../../shared/levels/datacenter.ts';
 
 /** Which BEDS entry a bed plays by. */
@@ -170,7 +170,7 @@ export class DatacenterAmbience {
   /** How much of the racks' sound (fans, hum, units) reaches the camera from where it is (0..1): all of it by default. */
   private readonly reach: (cam: Cam, zone: ZoneId | null) => number;
 
-  /** `key`: its levels (BEDS in src/audioConfig.ts); `unitsAt`: where the cooling units are heard; `reach`: how much of
+  /** `key`: its levels (BEDS in src/audio/audioConfig.ts); `unitsAt`: where the cooling units are heard; `reach`: how much of
    *  the racks is heard where (the datacenter's way down: datacenterReach). */
   constructor(key: BedKey = 'datacenter', unitsAt?: (cam: Cam) => number, reach: (cam: Cam, zone: ZoneId | null) => number = () => 1) {
     this.key = key;

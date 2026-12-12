@@ -1,7 +1,7 @@
 // Crash sites: crashed spacecraft half-buried in the dunes, with a trail of debris ploughed out behind
 // them, and the machines thrown out of them that players take apart (`machines`; shared/crash.ts turns them
 // into machine sites). Shared by server physics (collideCrash() in sim.ts step()), the server and the client
-// (prediction, src/world/crashsites.ts rendering, smoke and src/crashSound.ts).
+// (prediction, src/world/crashsites.ts rendering, smoke and src/audio/crashSound.ts).
 //
 // Same determinism rules as shared/scrap.ts: integer hashing and exact IEEE operations only (+ - * /,
 // Math.sqrt, Math.floor, Math.abs, Math.min/max). No trig: directions are rejection-sampled unit vectors,

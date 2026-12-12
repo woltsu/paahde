@@ -5,7 +5,7 @@
 // some gone, the battery flat.
 //
 // A tower is alive while all three are whole and the radio's battery holds charge: its lamp blinks, its dish turns, and
-// its radio mutters (src/world/towers.ts, src/towerSound.ts). Alive, it draws TOWER_W from that battery, game time
+// its radio mutters (src/world/towers.ts, src/audio/towerSound.ts). Alive, it draws TOWER_W from that battery, game time
 // (shared/power.ts GAME_SPEED), kept in the battery itself (its ItemData `charge`) so it goes wherever the battery goes.
 // Everyone is told which towers are alive ('towers').
 import { towerBox } from '../shared/boxes.ts';

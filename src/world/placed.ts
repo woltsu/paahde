@@ -245,7 +245,7 @@ export class PlacedView {
     }
   }
 
-  /** The nearest running well to `at` within `range` m (its spigot), for its sound (src/wellSound.ts), or null. */
+  /** The nearest running well to `at` within `range` m (its spigot), for its sound (src/audio/wellSound.ts), or null. */
   nearestWell(at: { x: number; y: number; z: number }, range: number): { id: number; x: number; y: number; z: number } | null {
     const on = new Set(this.power.wells ?? []);
     let best: { id: number; x: number; y: number; z: number } | null = null, bestD = range;

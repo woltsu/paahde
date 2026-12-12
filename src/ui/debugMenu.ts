@@ -9,7 +9,7 @@
 // "Guardian here" / "Drone here" bring the nearest guardian, or a drone (by day too), to you, for everyone; "Jet here"
 // sends a jet over you (the drone and the flying wing take turns); "Crawlers here" sets a pack of crawlers on you.
 // "Tone" switches the tone curve live (post.ts toneControl); "white" is the filmic curve's white point.
-// "Audio workbench" (at the top) opens src/audioBench.ts on the left: any sound event, sample or synth played round you,
+// "Audio workbench" (at the top) opens src/audio/audioBench.ts on the left: any sound event, sample or synth played round you,
 // levels tuned live; it closes with its own Close button or this one again.
 // "Fly camera" (src/flyCam.ts) leaves the body and flies the view freely, for shooting video; "Hide HUD" clears the
 // screen while flying, and FOV / smooth / bank shape the shot.
@@ -104,7 +104,7 @@ body.clean > :not(canvas):not(#debugMenu):not(#menu):not(#artBench):not(#artBenc
 <div class="row"><button id="dbgToTest" class="go">Go to the test world</button></div>`}</div>` : '';
     p.innerHTML = `<h4>${scenarios ? '<div class="tabs"><button data-view="main" class="on">Debug</button><button data-view="scenarios">Scenarios</button></div>' : '<span>Debug</span>'}<span>F3</span></h4>
 ${scenarios}<div id="dbgMain">
-<div class="row" style="margin:0 0 6px"><button id="dbgAudio" class="go" title="Open the audio workbench on the left: play any sound event, sample or synth from a spot round you and tune their levels (src/audioBench.ts)">Audio workbench</button></div>
+<div class="row" style="margin:0 0 6px"><button id="dbgAudio" class="go" title="Open the audio workbench on the left: play any sound event, sample or synth from a spot round you and tune their levels (src/audio/audioBench.ts)">Audio workbench</button></div>
 <details data-sec="time" open><summary>Time <b id="dbgTime"></b></summary>
 <input id="dbgTod" type="range" min="0" max="1439" step="1">
 <div class="row" id="dbgPresets"></div>

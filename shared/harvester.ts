@@ -10,7 +10,7 @@
 // something changes, and the rest is plain math on that and the server clock: both sides agree where it is. The pace
 // is a list of stretches, each from a server time, a distance along the route and a speed, ramping at a steady rate
 // to a target speed and holding it (paceAt); the server starts a new one when it speeds up or slows down.
-// Drawn by src/world/harvesters.ts (model tools/blender/harvester.py), heard via src/harvesterSound.ts.
+// Drawn by src/world/harvesters.ts (model tools/blender/harvester.py), heard via src/audio/harvesterSound.ts.
 //
 // It lives in the mud flats: it rises out of the mud where its route starts and sinks back in where it ends (RISE).
 //

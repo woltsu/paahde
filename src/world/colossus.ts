@@ -3,7 +3,7 @@
 //
 // - Each foot swings from where it stood to the server's spot in the time the server gives: heel up and rolled onto
 //   the toes first, lifted on an arc (higher for a longer step), toes up before the heel strikes, flat on the sand.
-//   A landing is a footfall: a deep boom carried a kilometre (src/colossusSound.ts), dust, the camera shaking (felt a
+//   A landing is a footfall: a deep boom carried a kilometre (src/audio/colossusSound.ts), dust, the camera shaking (felt a
 //   moment before it's heard). A planted foot sinks into the footprint it just dug.
 // - The big stomp: the foot rises high over its prey and hangs there trembling (a hiss, the furnace flaring, the knee
 //   pistons venting), then slams: a shockwave of dust, a long shake.
@@ -35,9 +35,9 @@ import {
 } from '../../shared/colossus.ts';
 import { float, length, smoothstep, uv, vec3 } from 'three/tsl';
 import { heightAt, normalAt } from '../../shared/terrain.ts';
-import { colossusSound } from '../colossusSound';
-import { guardianSound } from '../guardianSound';
-import { play } from '../sounds';
+import { colossusSound } from '../audio/colossusSound';
+import { guardianSound } from '../audio/guardianSound';
+import { play } from '../audio/sounds';
 import { BLASTS, blasts } from './blasts';
 import { weakPoint, type BossCtx, type BossFxMsg, type BossView } from './bossParts';
 import { zaps } from './zaps';

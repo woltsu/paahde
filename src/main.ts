@@ -35,38 +35,38 @@ import { Avatar } from './players';
 import { Bike } from './vehicles/bike';
 import { Quad } from './vehicles/quad';
 import { Tug } from './vehicles/tug';
-import { play } from './sounds';
+import { play } from './audio/sounds';
 import { Post } from './render/post';
 import * as env from './world/env';
 import { Wiring } from './held/wiring';
 import { wires } from '../shared/wires.ts';
 import { Placer } from './held/placing';
-import { CrashSound } from './crashSound';
-import { listen } from './echo';
-import { tickEchoBus } from './acoustics';
+import { CrashSound } from './audio/crashSound';
+import { listen } from './audio/echo';
+import { tickEchoBus } from './audio/acoustics';
 import { coreCrashSites, crashSitesNear, debrisTarget } from '../shared/crashsites.ts';
 import { CRASH_KINDS } from '../shared/crashKinds.ts';
 import { clockText } from './world/dayNight';
 import { DebugMenu } from './ui/debugMenu.ts';
-import { AudioBench } from './audioBench';
+import { AudioBench } from './audio/audioBench';
 import { FlyCam } from './flyCam';
 import { ArtBench } from './artBench';
 import { wind } from './world/wind';
-import { WindSound } from './windSound';
-import { EngineSound } from './engineSound';
-import { drinkSound } from './drinkSound';
-import { grinderSound } from './grinderSound';
-import { music } from './music';
-import { uiSound } from './uiSound';
-import { slideSound } from './slideSound';
-import { audio } from './audio';
+import { WindSound } from './audio/windSound';
+import { EngineSound } from './audio/engineSound';
+import { drinkSound } from './audio/drinkSound';
+import { grinderSound } from './audio/grinderSound';
+import { music } from './audio/music';
+import { uiSound } from './audio/uiSound';
+import { slideSound } from './audio/slideSound';
+import { audio } from './audio/audio';
 import { heightAt } from '../shared/terrain.ts';
 import { biome } from '../shared/biomes.ts';
 import { indoors, inShelter } from '../shared/shelters.ts';
 import { waterAt, WELL, wellAt, wellSpec } from '../shared/wells.ts';
-import { wellSound } from './wellSound';
-import { towerSound } from './towerSound';
-import { pickupSound } from './pickupSound';
+import { wellSound } from './audio/wellSound';
+import { towerSound } from './audio/towerSound';
+import { pickupSound } from './audio/pickupSound';
 import { DynamicResolution } from './render/resolution';
 import { graphics, onGraphics } from './render/graphics';
 import { autoGraphicsFrame } from './render/autoGraphics';
@@ -76,7 +76,7 @@ import { playerHands, Survival } from './water';
 import { StormFx } from './weather/storm';
 import { VortexFx } from './weather/vortex';
 import { vorticesNear, type Vortex } from '../shared/vortex.ts';
-import { VortexSound } from './vortexSound';
+import { VortexSound } from './audio/vortexSound';
 import { GasFx } from './weather/gas';
 import { Speech } from './speech';
 import { ViewModel } from './held/viewmodel';
@@ -125,7 +125,7 @@ import { StageSwitch, type Stage } from './levels/stage';
 import { doorAt, level } from '../shared/levels.ts';
 import { setGround } from './ground.ts';
 import { buildBed } from './levels/datacenter/ambience';
-import { BEDS } from './audioConfig';
+import { BEDS } from './audio/audioConfig';
 import { datacenterLevel } from '../shared/levels/datacenter.ts';
 import { beginningLevel } from '../shared/levels/beginning.ts';
 import type { Storm } from '../shared/storm.ts';
@@ -250,7 +250,7 @@ buildMenu.available = (kind) => {
   return free;
 };
 // The audio workbench (?debug: F3 → "Audio workbench"): any sound event, sample or synth played round the camera
-// (src/audioBench.ts); the debug menu opens and closes it.
+// (src/audio/audioBench.ts); the debug menu opens and closes it.
 const audioBench = location.search.includes('debug') ? new AudioBench(() => ({ ear: orbit.camera.position, yaw: orbit.viewYaw })) : null;
 new DebugMenu(() => sky.day.tod, (tod) => net.shareTimeOfDay(tod), () => net.resetSharedTime(), (front) => net.summonStorm(front), (tier) => net.debugGear(tier), () => net.debugHit(), (what) => net.summonBot(what),
   (all) => (all ? net.labReset() : net.labReset(machines.nearestLab(net.me.x, net.me.z)?.site.id)),
@@ -790,7 +790,7 @@ renderer.setAnimationLoop((time) => {
   }
   const ear = orbit.camera.position;
   wellSound.update(L.things ? placedView.nearestWell(ear, 30) : null, ear, survival.fillingWell !== null);
-  // The radio towers (src/towerSound.ts): the wind in the lattice, a live one's radio muttering, also through a receiver
+  // The radio towers (src/audio/towerSound.ts): the wind in the lattice, a live one's radio muttering, also through a receiver
   // or jammer in hand. How clearly it hears: its fixtures' mean quality (shared/gear.ts).
   towerSound.update(ear, net.towersAlive, playerHands.held === 'jammer' || playerHands.held === 'receiver',
     windSpeed(net.worldTime(), stormAt(net.storms, ear.x, ear.z, net.serverTime())),

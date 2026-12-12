@@ -5,9 +5,9 @@
 import * as THREE from 'three/webgpu';
 import { color, float, mix, mx_fractal_noise_float, mx_noise_float, positionWorld, smoothstep, step, vec3 } from 'three/tsl';
 import { BLOCK, DOOR, entrance } from '../../shared/levels/entrance.ts';
-import { audio } from '../audio.ts';
+import { audio } from '../audio/audio.ts';
 import { buildBed, type DcBed } from '../levels/datacenter/ambience.ts';
-import { BEDS } from '../audioConfig.ts';
+import { BEDS } from '../audio/audioConfig.ts';
 
 /** The hum is heard from this far (m), and how loud it is at the door (× the bed inside). */
 const HEAR_R = 45;

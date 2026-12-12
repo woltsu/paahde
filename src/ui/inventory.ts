@@ -15,7 +15,7 @@
 // alone next to the bag, its part slots to fill, and Repair stands it up once they're full; F on a working one's back
 // opens its cargo with its part slots beside it, to swap in better parts. Loot lying in reach (shared/loot.ts lootReach) shows as one more panel, On the ground: click,
 // shift-click or drag a piece into the bag to pick it up, or drag something onto the panel to drop it. Moves go through
-// Net (applied at once, the server confirms). Picking up, putting down and moving plop (src/uiSound.ts), once per item.
+// Net (applied at once, the server confirms). Picking up, putting down and moving plop (src/audio/uiSound.ts), once per item.
 import { WELL, wellSpec } from '../../shared/wells.ts';
 import { buildingId, cargoId, fittedBox, takeOnly, vehicleBox, vehicleId } from '../../shared/boxes.ts';
 import { bagShape, EQUIP_LABELS, EQUIP_SLOTS, fitsSlot, GEAR, isGear, partsOf, quality, repaired, slotLabel, tierOf } from '../../shared/gear.ts';
@@ -38,7 +38,7 @@ import { ctl, hintKeys, isBound, kbd } from '../input/bindings';
 import { onCloseMenus, takePickup, ui } from '../input/input';
 import type { Net } from '../net/net';
 import { uiScale } from './uiScale';
-import { uiSound } from '../uiSound';
+import { uiSound } from '../audio/uiSound';
 import { TEXT } from '../../shared/text.ts';
 
 const TOAST_MS = 1600;

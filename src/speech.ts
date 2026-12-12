@@ -3,10 +3,10 @@
 // docs/speech.md). One line at a time: hazards interrupt casual remarks, important discoveries wait briefly,
 // and stale events are discarded (`tick` remarks are rechecked). Remarks said once are remembered on this browser (localStorage), those
 // said once per world under the world's id.
-// A line types out letter by letter, visual-novel style, a soft blip per letter (src/speechSound.ts), a breath
+// A line types out letter by letter, visual-novel style, a soft blip per letter (src/audio/speechSound.ts), a breath
 // after punctuation; the rest of the line is laid out hidden, so the box doesn't grow as it types.
 import { LINES, type Line, type SpeechEvents, type SpeechState } from './speechLines';
-import { speechSound } from './speechSound';
+import { speechSound } from './audio/speechSound';
 import { comfort } from './input/comfort';
 
 const KEY = 'dadajam.said';

@@ -4,12 +4,12 @@
 // the worse its parts (shared/gear.ts receiverWobble), and it ticks, faster and higher the more nearly you face it;
 // the lamp blinks with the ticks. Nothing on the HUD.
 //
-// Sound through the shared output (src/audio.ts), head-locked:
+// Sound through the shared output (src/audio/audio.ts), head-locked:
 // short sine ticks; the sweep −26 LUFS momentary like the jammer's chirp.
 import { receiverBoss } from '../../shared/bosses.ts';
 import { quality, receiverWobble, repaired } from '../../shared/gear.ts';
 import type { Item } from '../../shared/items.ts';
-import { defineSynth, play } from '../sounds';
+import { defineSynth, play } from '../audio/sounds';
 import type { FirstPersonCamera } from '../camera';
 import { useHeld } from '../input/input';
 import type { Net } from '../net/net';
@@ -90,7 +90,7 @@ export class Receiver {
   }
 }
 
-/** One short sine tick at `hz` (the event receiver.tick, src/audioConfig.ts). */
+/** One short sine tick at `hz` (the event receiver.tick, src/audio/audioConfig.ts). */
 function tick(hz: number) {
   play('receiver.tick', null, null, { arg: hz });
 }

@@ -3,12 +3,12 @@
 // PistolAim) with a slight zoom; it sways more (one hand), spreads more from the hip and kicks harder, but recharges
 // faster; and it reaches only PISTOL_RANGE. The blaster is heavy: no scope, slow to raise onto its sights, it swims more
 // than the rifle, kicks and jolts hard, shakes the view and the pad, and its cell takes long to whine back up; its
-// beam bursts where it stops (src/world/blasts.ts, sounds src/gunSound.ts). The graviton pistol is held like the
+// beam bursts where it stops (src/world/blasts.ts, sounds src/audio/gunSound.ts). The graviton pistol is held like the
 // pistol but eerily steady, barely kicks, and the view draws in on each shot; where its beam ends space caves in. The
 // piercer is scoped like the rifle but slowest of all to the eye; braced it is steady, on the move its weight wanders
 // and settles slowly; it kicks hardest of all, and its slug leaves a lingering blue-white trail and punches through a
 // walker's plate in a spray of molten metal (src/world/zaps.ts, src/world/blasts.ts); its capacitors whine up through
-// the long reload (src/gunSound.ts).
+// the long reload (src/audio/gunSound.ts).
 // Where the drawn gun's muzzle is comes from src/held/viewmodel.ts `muzzle` (main.ts); a gun it doesn't know yet shoots
 // from a little ahead of the eye.
 //
@@ -44,7 +44,7 @@ import { bossFx } from '../bots/bosses';
 import { MINION } from '../../shared/bosses.ts';
 import { zaps } from '../world/zaps';
 import * as kills from '../ui/kills';
-import { rifleSound } from '../rifleSound';
+import { rifleSound } from '../audio/rifleSound';
 import { rumble } from '../input/gamepad';
 import { tyreDust } from '../vehicles/tyreDust';
 import { BLASTER, GRAVITON, GUNS, PIERCER, PISTOL, PLASMA_SPEED, plasmaAt, RIFLE } from '../../shared/rifle.ts';
@@ -52,7 +52,7 @@ import { gunCooldown, quality } from '../../shared/gear.ts';
 import { heightAt, normalAt, shotGround } from '../../shared/terrain.ts';
 import { groundAt, onFlat, solidAt } from '../ground.ts';
 import { blasts } from '../world/blasts';
-import { gunSound } from '../gunSound';
+import { gunSound } from '../audio/gunSound';
 import { Reticle } from '../ui/reticle';
 
 /** In a level with flat floors (src/ground.ts): how far along the shot a floor or a wall (the level's solids) is, or

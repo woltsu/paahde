@@ -18,7 +18,7 @@ export class Guardians {
   private walkers = new Map<number, Walker>();
   /** Our own hits' knockback, shown before the server's frames do (src/world/shoves.ts). */
   private shoves = new Shoves();
-  /** Every foot that lands (src/guardianSound.ts, dust, shake). */
+  /** Every foot that lands (src/audio/guardianSound.ts, dust, shake). */
   onFootfall: (f: Footfall) => void = () => {};
   /** Weak points shattering, legs giving out, wrecks hitting the sand (src/bots/guardians.ts: sound, dust). */
   onEvent: (e: WalkerEvent) => void = () => {};

@@ -56,7 +56,7 @@ export type SpeechState = {
   dead: boolean;
   /** By a crashed pod, like the one we came down in (shared/pods.ts). */
   atPod: boolean;
-  /** At a radio tower's foot (shared/towers.ts); on its top deck; hearing a live one's radio (src/towerSound.ts). */
+  /** At a radio tower's foot (shared/towers.ts); on its top deck; hearing a live one's radio (src/audio/towerSound.ts). */
   underTower: boolean;
   towerTop: boolean;
   towerVoice: boolean;

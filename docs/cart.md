@@ -71,7 +71,7 @@ The cart moves with a player, so towing is in `shared/sim.ts`, deterministic:
   which also handles reversing; the angle between bike and cart is clamped (no jackknife past ~100°). It collides
   with nothing while towed (first version).
 - Towing is felt: the engine pulls 10% less and tops out 12% lower, the sand drags 0.4 m/s² more (`shared/sim.ts`
-  `TOW_*`), so it levels off 11–15% slower (`bikeCruise(q, towing)`, which `src/engineSound.ts` gears by). Space
+  `TOW_*`), so it levels off 11–15% slower (`bikeCruise(q, towing)`, which `src/audio/engineSound.ts` gears by). Space
   still lifts a small wheelie but letting go doesn't hop; the bike still flies off a crest at speed, and the cart with it.
 - Drawn, the cart hangs from the bike's tow ball (`shared/cartHang.ts`): its coupler pinned to the ball where the bike
   is drawn (nose, wheelie, lean and all), pitched about it, falling and landing on its own (below, "As built: towing").
@@ -99,7 +99,7 @@ The cart moves with a player, so towing is in `shared/sim.ts`, deterministic:
   goes wrench → workshop → take the pod's machines apart → bike. Check `docs/levels/tutorial.md`, the speech lines,
   `docs/econsim.md` (run `npm run econ`).
 - Model: `tools/blender/cart.py` → `public/models/cart.glb` (below); unfolding is animated in code by turning its
-  hinge nodes; `src/world/carts.ts` draws carts, `src/cartSound.ts` its rattle and the unfold.
+  hinge nodes; `src/world/carts.ts` draws carts, `src/audio/cartSound.ts` its rattle and the unfold.
 
 ### The model's contract (`public/models/cart.glb`)
 
@@ -169,7 +169,7 @@ walls (top 1.53), so hiding them below level 2 leaves the bed open-sided; packed
   others' from their pose tuple (indices 12, 13: `tow`, `hitch`). The stand swings down (`rotation.x` +90°, the table
   above) while it's not linked to a bike. `src/world/carts.ts` loads `cart.glb`, falling back to a stand-in built in code
   to the same contract if it fails to load (a coupler not at z = −TOW_LENGTH is warned about in the console).
-- Not yet: a rattle (`src/cartSound.ts`), speech.
+- Not yet: a rattle (`src/audio/cartSound.ts`), speech.
 
 ## As built: towing (November 2026)
 
@@ -241,7 +241,7 @@ centre) was inside the rear tyre (its back is 1.05 m behind), with no tow ball d
   unfolded rotation (`legs` slides) × an eased share of its level's own 0..1 clock, `UNFOLD_S` 1.5 s each way (lid
   0–0.5, stabilisers 0–0.4, poles 0.35–1; sides 0–0.6, their trestles 0.5–1), so a level raised while unfolded unfolds
   just its new pieces. From level 1 the cart is levelled as its stabilisers come down (its slope tilt eased out). The
-  canopy appears once the poles are up. `src/cartSound.ts`: synthesised hinge creaks, scrap clanks and a knock
+  canopy appears once the poles are up. `src/audio/cartSound.ts`: synthesised hinge creaks, scrap clanks and a knock
   (`renderCartFold`), positional, through `audio.out`.
 - **Canopy (shared/cart.ts `canopyRig`):** a tarp rig (shared/tarp.ts, now any heading and shape: `rigFrame(cx, cz, a,
   b)` with the frame's inverse, so `canvasYAt` and everything after it take a parallelogram) from the pole tips

@@ -20,7 +20,7 @@ import { HITCH_BACK, HITCH_Y } from '../../shared/cart.ts';
 import { heightAt } from '../../shared/terrain.ts';
 import type { RidePose } from '../players.ts';
 import { addHeadlights, AIM, claimHeadlight, HEADLIGHT, releaseHeadlight, type BikePose, type Headlight } from './bike.ts';
-import { bikeLandSound } from '../bikeLandSound.ts';
+import { bikeLandSound } from '../audio/bikeLandSound.ts';
 import { TyreTrack } from '../footprints.ts';
 import { tyreDust } from './tyreDust.ts';
 import { nightLevel } from '../world/env.ts';

@@ -8,14 +8,14 @@
 // (src/models/scavenger.ts) and hear its searching static from where they stand (`others`): the same voice at the
 // searching level, panned, 1/d from REMOTE_REF.
 //
-// Sound through the shared output (src/audio.ts), head-locked (it's in your hand). Measured (OfflineAudioContext,
+// Sound through the shared output (src/audio/audio.ts), head-locked (it's in your hand). Measured (OfflineAudioContext,
 // K-weighted, gated): searching −38 LUFS; locked on −32 rising to −27 as the band climbs (the gain eases off as it
 // goes, the K-weighting favours the highs); the chirp −26 momentary.
 import * as THREE from 'three/webgpu';
 import { inCone, JAM_BLEED, JAM_CONE, JAM_MS, JAM_SEND_MS, JAMMER } from '../../shared/jammer.ts';
 import { EYE_HEIGHT } from '../../shared/dig.ts';
-import { audio } from '../audio';
-import { defineSynth, play } from '../sounds';
+import { audio } from '../audio/audio';
+import { defineSynth, play } from '../audio/sounds';
 import type { FirstPersonCamera } from '../camera';
 import { tools, useHeld } from '../input/input';
 import { jamMs, quality } from '../../shared/gear.ts';
@@ -216,7 +216,7 @@ export class Jammer {
     }
   }
 
-  /** The target dropped out: a falling chirp (the event jammer.lost, src/audioConfig.ts). */
+  /** The target dropped out: a falling chirp (the event jammer.lost, src/audio/audioConfig.ts). */
   private chirp() {
     play('jammer.lost');
   }

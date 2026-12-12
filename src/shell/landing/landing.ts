@@ -4,10 +4,10 @@
 // (sortable), and in both a box to join a game by its code; Create, a new game's settings (name, public or private,
 // most players, a password: server/index.ts /api/worlds), then straight to its lobby. Every
 // game's link opens its lobby (src/shell/lobby.ts), whose Join goes through character creation on your first time there. Also the victory screen (every boss beaten), which goes away again: the world plays on. The landing
-// page plays the desert guitar (the game's outdoor music, src/music.ts) once the browser lets it, after the first
+// page plays the desert guitar (the game's outdoor music, src/audio/music.ts) once the browser lets it, after the first
 // click or key.
-import { audio } from '../../audio';
-import { event, sample, sampleId, sampleUrl, trimGain } from '../../audioConfig';
+import { audio } from '../../audio/audio';
+import { event, sample, sampleId, sampleUrl, trimGain } from '../../audio/audioConfig';
 import { checkName, GAME_NAME, MAX_PLAYERS } from '../../../shared/names.ts';
 import { TEXT } from '../../../shared/text.ts';
 import { WORLD_ID, WORLD_ID_RE } from '../../../shared/world.ts';
@@ -341,11 +341,11 @@ function options() {
   menu.addEventListener('pointerdown', (e) => e.target === menu && close());
 }
 
-/** The ambient music (music.ambient in src/audioConfig.ts: "Desert ambience", exactly 112 s, looped whole) through the music slider,
+/** The ambient music (music.ambient in src/audio/audioConfig.ts: "Desert ambience", exactly 112 s, looped whole) through the music slider,
  * faded in; it fades out if the page goes away without leaving (the victory screen's Play on, the lobby's Join). */
 export function music(el: HTMLElement) {
   const id = sampleId(event('music.ambient').sounds[0]), LENGTH = sample(id).loop?.[1] ?? 112;
-  /** Decoder delay (s) when the browser ignores the LAME header, as in src/music.ts. */
+  /** Decoder delay (s) when the browser ignores the LAME header, as in src/audio/music.ts. */
   const MP3_DELAY = 1105 / 44100;
   const buffer = fetch(sampleUrl(id)).then((r) => r.arrayBuffer());
   audio.onStart(async (ctx) => {

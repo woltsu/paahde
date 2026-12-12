@@ -27,7 +27,7 @@ import { DOWN_MS } from '../shared/ragdoll.ts';
 import type { DeathCause } from '../shared/protocol.ts';
 import { DeathDust } from './shell/deathDust';
 import { DARK_LIFT_S, deathGrade, fainting, heatstroke } from './world/env.ts';
-import { drinkSound } from './drinkSound';
+import { drinkSound } from './audio/drinkSound';
 import { indoors } from '../shared/shelters.ts';
 import { waterAt } from '../shared/wells.ts';
 import { TEXT } from '../shared/text.ts';
@@ -48,9 +48,9 @@ export const playerHands = {
   aim: 0, rifleScoped: false, kick: 0, charge: 1,
   /** The jammer's lamp (src/held/jammer.ts), 0 dark .. 1 fully lit. */
   jamLamp: 0,
-  /** The grinder in hand: the disc's revs 0..1, the same as heard (src/grinderSound.ts spin): they spool up, sag under load and coast down. */
+  /** The grinder in hand: the disc's revs 0..1, the same as heard (src/audio/grinderSound.ts spin): they spool up, sag under load and coast down. */
   grind: 0,
-  /** How hard the grinder shudders in the hands while it cuts, -1..1 (src/grinderSound.ts judder). */
+  /** How hard the grinder shudders in the hands while it cuts, -1..1 (src/audio/grinderSound.ts judder). */
   grindShake: 0,
   /** What the grinder in hand is doing, for other players to hear (shared/protocol.ts Hands): 0 not running, 1 the disc runs, 2 it is cutting. */
   grinding: 0 as 0 | 1 | 2,
@@ -194,7 +194,7 @@ export class Survival {
   private actionAt = 0; // performance.now() when the current sip / refill started
   /** How long the current refill takes (ms): a pump's FILL_MS, a well's by its parts (shared/wells.ts). */
   private fillMs = 0;
-  /** The electric well the bottle is filling at right now (its pump runs: src/wellSound.ts), or null. */
+  /** The electric well the bottle is filling at right now (its pump runs: src/audio/wellSound.ts), or null. */
   fillingWell: number | null = null;
   private needRelease = false; // one sip per press: let go before the next
   private deadUntil = 0;

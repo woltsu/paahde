@@ -416,7 +416,7 @@ export function buildMachine(L: number, rnd: () => number, teach = false): Machi
 }
 
 /** What it asks to have played (src/shell/loadingGame.ts plays them: audio isn't there in a worker): the real teardown's metal
- *  hits (src/teardownSound.ts), the bolt's ring while it's turned and when it stops, and a part going into the bag. */
+ *  hits (src/audio/teardownSound.ts), the bolt's ring while it's turned and when it stops, and a part going into the bag. */
 export type Sound = 'tink' | 'clink' | 'soft' | 'clang' | 'turn' | 'stop' | 'take';
 
 /** 'free': the loading screen (no clock, no end). 5 / 10 / 20: a speedrun, the time to take that many machines apart.

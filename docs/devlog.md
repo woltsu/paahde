@@ -131,7 +131,7 @@ What we built, why, and what's left. Dated sessions newest first, then undated t
   (`setVehicles` → `setCarts`), so the server and clients agree. Parked carts are solid now (capsules, with the benches
   when unfolded at level 2).
 - **Drawing and sound:** each hinge node eases between packed and unfolded over 1.5 s on its level's own clock; the
-  cart levels out on its stabilisers; the canopy shows once the poles are up. `src/cartSound.ts`: creaks, clanks, a knock.
+  cart levels out on its stabilisers; the canopy shows once the poles are up. `src/audio/cartSound.ts`: creaks, clanks, a knock.
 - **Test:** `tools/cart.test.mjs` (canopy shade at noon, landing on its canvas, the solid side; in the lab: owner-only
   unfold/upgrade, refused while linked, without materials, past level 2; backing up to it unfolded packs and hitches).
 ## 2026-11-01 — The cart hangs from the bike's tow ball, and towing is felt
@@ -365,7 +365,7 @@ The big cargo ship is gone; players come down in escape pods, one each.
   more noise per step made the whole frame go dark in headless Chrome (haze and bloom dropped out), so keep it lean.
 - Debug menu: *Sand vortex* (one more, short-lived, spun up near you or on the first clear spot round the ship) and
   *Go to vortex* (600 m from the nearest, just outside its pull).
-- Its roar (`src/vortexSound.ts`): a deep, rough synthesised roar (sub pressure, low resonant body, howls, grit) from
+- Its roar (`src/audio/vortexSound.ts`): a deep, rough synthesised roar (sub pressure, low resonant body, howls, grit) from
   2 km off, louder by the metre (faint far off, rising steeply near), gusting harder and brighter the closer, leaning to the
   ear it's on; muffled underground. −61 LUFS 1.5 km off, −47 at 1.1 km, −27 at 450 m, −18 at its foot (true peak −5.7 dBTP).
 - Known gaps: only the nearest vortex is drawn.
@@ -501,14 +501,14 @@ beside it for now.
 
 ## 2026-10-21 — Canyon echoes and the canyon's moan
 
-- Echoes off the walls round you (`src/echo.ts`): 16 level rays round the camera, one a frame, march the heightfield to
+- Echoes off the walls round you (`src/audio/echo.ts`): 16 level rays round the camera, one a frame, march the heightfield to
   1.1 km and keep each direction's wall (where the ground stands up, how much sky it fills, rock or sand). A sound's
   echoes are taps late by the detour via each wall, from its direction, merged when closer than 30 ms, with flutter
   between walls facing each other within 260 m; all together at most 30% of the direct sound's energy. None indoors.
-- `src/acoustics.ts`: every `placed` sound gets its echoes and a send into a second, longer (4.5 s) canyon reverb by
+- `src/audio/acoustics.ts`: every `placed` sound gets its echoes and a send into a second, longer (4.5 s) canyon reverb by
   `enclosure` (how much of the sky round you is rock wall); `reflect` does the same for footsteps and bike landings;
   `echoBus` is for lasting sounds (the bike's engine, the sand slide, the wind): 4 delay lines following the walls.
-- The wind moans between walls (`src/windSound.ts`): three low hollow voices that swell slowly and slide with the wind.
+- The wind moans between walls (`src/audio/windSound.ts`): three low hollow voices that swell slowly and slide with the wind.
 - Dev helper `?spawn=canyon`: on the floor of the nearest deep canyon (`canyonFloorNear`, shared/canyons.ts).
 
 ## 2026-10-21 — Canyons, the rock column, biomes as one concept
@@ -719,7 +719,7 @@ beside it for now.
   (~5 s, drifting and tumbling), craters the sand (r 11 m + r 7 m under each fan, kills within 26 m), and the wreck
   burns and sinks for its 240 s. server/bosses.ts got an optional `wreck` hook (brains ticked while the wreck lies)
   for that delayed impact.
-- **Sound** (src/carrierSound.ts): four fans' chopped low noise beating against each other, a motor hum and a duct
+- **Sound** (src/audio/carrierSound.ts): four fans' chopped low noise beating against each other, a motor hum and a duct
   whoosh, delayed by the speed of sound and dulled with distance (heard ~3 km); bombs whistle down and boom.
 - **Gaps**: loudness set by ear against the jets, not measured with ebur128 yet; the hub hit test only checks the
   lens (rotor blades and duct walls don't block shots); drops land under where it died, before the wreck does.
@@ -732,7 +732,7 @@ beside it for now.
   over its wreck (shared/tables.ts BOSS_SPOILS). Framework: server/bosses.ts (spawning, rifle hits, one brain per kind
   in server/<kind>.ts handing back deaths, craters and one-off effects), src/bots/bosses.ts (interpolation, weak points,
   one view per kind in src/world/<kind>.ts), 'bosses' / 'bossFx' messages.
-- **The worm** (the Borer: shared/worm.ts, server/worm.ts, src/world/worm.ts, src/wormSound.ts, tools/blender/worm.py):
+- **The worm** (the Borer: shared/worm.ts, server/worm.ts, src/world/worm.ts, src/audio/wormSound.ts, tools/blender/worm.py):
   a mechanical worm a hundred metres long, 22 armoured ring segments behind a maw of three jaws with a grinder spinning
   in its throat. It moves the way Terraria's worms do (the usual recipe for burrowing worms; the snake/centipede
   "follow the leader" distance chain): only the head is simulated, steering under the sand (turn rate 1.1 rad/s,
@@ -747,7 +747,7 @@ beside it for now.
   it turns away from it, and anyone on rock or thin sand over it is out of reach; it keeps 380 m from the base.
   Weak points: six lenses on its back, shootable only while out of the sand. Dead, whatever was out falls onto the sand
   segment by segment and lies there for 4 min.
-- **The brood queen** (shared/queen.ts, server/queen.ts, src/world/queen.ts, src/queenSound.ts, tools/blender/queen.py):
+- **The brood queen** (shared/queen.ts, server/queen.ts, src/world/queen.ts, src/audio/queenSound.ts, tools/blender/queen.py):
   the crawlers' mother, a low eight-legged spider machine ~31 m long (thorax 7 m off the sand, knees high over it like
   a harvestman's, a fat ribbed brood sac with amber slits behind), same parts and palette as the guardians. Roams
   round the nearest crawler/guardian site (walk 4 m/s), charges anyone in the open within 120 m at 6.8 m/s (you can
@@ -760,7 +760,7 @@ beside it for now.
   thorax, three on the sac (two on top, one at the tail). Dead: its legs give out one by one in servo jerks, the body
   crashes into a hole, the sac splits open glowing and smokes. Model ~9.5k triangles, merged to a lit and a glow mesh
   per part.
-- **The colossus** (shared/colossus.ts, server/colossus.ts, src/world/colossus.ts, src/colossusSound.ts,
+- **The colossus** (shared/colossus.ts, server/colossus.ts, src/world/colossus.ts, src/audio/colossusSound.ts,
   tools/blender/colossus.py): a 67 m iron biped (Liberty Prime / Fel Reaver), a furnace glowing in its chest, a burning
   eye slit, spiked pauldrons, hydraulic shins, 11 m feet; ~5.5k triangles, two draw calls per part. It roams between
   far waypoints at 3.6 m/s (well under a walking player's 7.5) and walks at anyone in the open within 250 m (a shooter
@@ -1308,7 +1308,7 @@ Crashed spacecraft half-buried in the dunes, for players to hunt for parts later
 - **Smoke** (`src/world/crashSmoke.ts`): a thin dark-brown column per smoke point of smouldering sites,
   rising 25–40 m and bending downwind, lit by the sun colour. One instanced sprite (one draw call); all motion
   is in the shader. Puffs swell with distance so the plume still reads over a crest at ~400 m.
-- **Sound** (`src/crashSound.ts`, `src/crashSynth.ts`): sparse synthesised beeps, chirps, data blips, a
+- **Sound** (`src/audio/crashSound.ts`, `src/audio/crashSynth.ts`): sparse synthesised beeps, chirps, data blips, a
   dying-console warble, a servo whine and electrical crackle, with a root note, scale and tempo per site.
   HRTF-panned at the wreck's beacon, heard within 40 m, nearest two sites only. Measured with an
   OfflineAudioContext (HRTF panner 5 m in front, slider at 1.0) and `ffmpeg ebur128` over 30 s for four sites:
@@ -1777,7 +1777,7 @@ From a few metres away real blown sand is a translucent veil streaming over the 
 
 ## Wind sound
 
-`src/windSound.ts` synthesises wind from filtered noise (no samples), following `wind.sample()` at the
+`src/audio/windSound.ts` synthesises wind from filtered noise (no samples), following `wind.sample()` at the
 listener every frame, so dune lees are quieter than crests and passing gusts and streamers are audible.
 The wind is averaged over a 4 m ring around the head (the topographic speed-up steps per 4 m cell),
 blended 60/40 with the regional wind so lees are only somewhat quieter, and followed with a ~1 s lag.
@@ -1806,11 +1806,11 @@ steps (0.4 s slots) sliced from InspectorJ's "Footsteps, Concrete, A" on Freesou
 quiet and peaky, so at −1.6 dBTP the sprite only reaches −30 LUFS; its gain is 0.45 (vs 0.2) so both
 surfaces walk at about the same loudness.
 
-Picking up scrap plays `public/audio/pickup.mp3` (`src/pickupSound.ts`), a metal latch from Freesound
+Picking up scrap plays `public/audio/pickup.mp3` (`src/audio/pickupSound.ts`), a metal latch from Freesound
 (CC0) trimmed to its main hit and levelled to −23 LUFS. Local only, played as you press F; GAIN 0.2
 keeps it quiet, about as loud as your own steps, with ±6% pitch.
 
-All sounds now go through `src/audio.ts`: one AudioContext, the volume slider as master gain, and the
+All sounds now go through `src/audio/audio.ts`: one AudioContext, the volume slider as master gain, and the
 limiter. New sounds connect to `audio.out` (or use `audio.onStart`).
   Volume slider in the top-right corner (default 0.4, remembered per browser); `dbg.wind.override` is handy for tuning.
 
@@ -1931,7 +1931,7 @@ Local, short storms instead of the old global one (`wind.ts` used to hash a 3–
   leaves it: above the pad's surface (skylight, stairwell) or out of the entrance hut's box (its door), so the
   sky and doorway fill with moving dust while the rooms stay clear. The wind keeps blowing (`wind.local` is the
   storm over the camera's spot even indoors) and is heard underground through a 420 Hz lowpass
-  (`src/windSound.ts`); grit sifts down the skylight and blows in at the door (`src/world/baseSand.ts`, from the
+  (`src/audio/windSound.ts`); grit sifts down the skylight and blows in at the door (`src/world/baseSand.ts`, from the
   storm over the base). No grit on the view, and the locator still works down there.
 - **Testing:** F3 → "Sandstorm here" summons one on you, for everyone. With `?debug`, `dbg.net.storms` can
   be set by hand for a look-only storm (the server doesn't know about it), or `dbg.storm.summonHere()` puts a
@@ -2153,7 +2153,7 @@ sand for ore.
   rarely a broken receiver).
 - **Look and sound:** model `tools/blender/harvester.py` (`public/models/harvester.glb`); 120 instanced track shoes
   run round the loops by the distance come, the drum turns and throws sand, the chute spills sifted sand, the stacks
-  smoke. Furrows dug behind the tracks while someone is within 700 m. `src/harvesterSound.ts`: diesel rumble, tread
+  smoke. Furrows dug behind the tracks while someone is within 700 m. `src/audio/harvesterSound.ts`: diesel rumble, tread
   clank and drum grind, delayed and dulled with distance (levels set by ear against the carrier's thrum, not yet
   measured in LUFS).
 - **Debug (F3):** *Harvester here*: one passes about 50 m away within a minute or so.
@@ -2559,7 +2559,7 @@ the pad's LB/RB at the ends of the hotbar (its 1–5 hide), Menu on the Esc menu
 - **Telling by the world, no text:** lit, the lamp on the control box glows green; a wet patch spreads under the spigot
   and a drop swells and falls from it every second or so (quicker while someone fills). Near a running one you hear a
   faint electric hum (−47 LUFS at 2 m); filling, a contactor clacks and the motor and the water in the riser start up
-  (−31.5 LUFS at 2 m, about the pour; true peak −24 dBTP; measured offline in Chrome, src/wellSound.ts). At a dry one
+  (−31.5 LUFS at 2 m, about the pour; true peak −24 dBTP; measured offline in Chrome, src/audio/wellSound.ts). At a dry one
   the character says "No pump down there yet. Just a very deep hole." (parts missing) or "Not a drop. The pump needs
   power." The panel shows the pump's draw, "−450 W".
 - **Groundwater: none.** A per-biome water table was considered (mud flats and dune pans yes, rock no) and left out:
@@ -2809,7 +2809,7 @@ the pad's LB/RB at the ends of the hotbar (its 1–5 hide), Menu on the Esc menu
   tipped down round it, the thumb under towards the other hand; the hands from the chest to a little over the head
   (ladder-climbing studies: arms near straight, elbow some 25° bent). The eye moved 0.1 m forward of the head and the
   head turns at most 50° / looks down 25° while climbing (src/camera.ts), so you don't see into your own body.
-  Sound: src/climbSound.ts, a knock and the rung's ring for each hand or foot landing (−31 LUFS climbing steadily).
+  Sound: src/audio/climbSound.ts, a knock and the rung's ring for each hand or foot landing (−31 LUFS climbing steadily).
 - **Fixing:** three fixtures, gear that stands in the world (`fixture` in shared/gear.ts): the radio in the cabinet
   (relay, compute, battery), the dish drive on the dish deck (motor), the antenna feed on the top deck (coil, wiring),
   each in a box of its own (`twr<tower×4+spot>`) opened with F where it's fitted, so fixing it means carrying parts up.
@@ -2819,7 +2819,7 @@ the pad's LB/RB at the ends of the hotbar (its 1–5 hide), Menu on the Esc menu
 - **Alive:** all three whole and the radio's battery holding charge. Then the lamp blinks red, the big dish swings up
   and searches, the cabinet's lamps light, and the radio draws 4 W (game time) from its battery (a Scrap one lasts some
   three real hours). No grid power yet: the battery only.
-- **The signal (placeholder):** a radio muttering through static (src/towerSound.ts): a buzzy voice through two formant
+- **The signal (placeholder):** a radio muttering through static (src/audio/towerSound.ts): a buzzy voice through two formant
   filters jumping syllable by syllable, phrases with pauses, a tone now and then, a telephone band and a little
   clipping; −31 LUFS at 3 m. From the cabinet and the decks' boxes, and through a receiver or jammer in hand within
   1 km. The static is thicker the worse the parts. The lattice moans and whistles in the wind (−32 LUFS at the top in
@@ -2931,7 +2931,7 @@ The blaster and the graviton pistol as they are fired, for the shooter and every
   ring. Both light the scene through the shots' one existing light (`zaps.light`: no light is added, so a level's
   light pool stays its only lights) and shake the view by distance (`blasts.shake` into the camera's `rumble`, scaled
   by the comfort motion setting).
-- **Sound** (`src/gunSound.ts`, synthesised): the blaster's shot (sub thump, low punch, a diving electric snarl), its
+- **Sound** (`src/audio/gunSound.ts`, synthesised): the blaster's shot (sub thump, low punch, a diving electric snarl), its
   burst (crack, boom, rumble, debris, falling sand; placed and echoed), a grinding recharge whine with a latch; the
   graviton's shot (a sub drop under a ring-modulated high tear) and impact (an inhale cut dead, a thud, a low hum).
   Levelled in the full browser mix (docs/audio.md "The heavy guns").
@@ -2975,7 +2975,7 @@ The piercer (shared/rifle.ts PIERCER) as fired and carried, for the shooter and 
   of both sides, 26 molten drops (a new pooled sprite pool, two thirds blown on through) cooling white to red and lying
   glowing where they land, a white flash through `zaps.light`, a little shake. Sand: a puff and spurt; rock or
   concrete: sparks, dust and a small scorch. Nothing at its reach in the air.
-- **Sound** (`src/gunSound.ts`): a supersonic crack, a chest thump, the rails ringing, and a rolling echo of nine
+- **Sound** (`src/audio/gunSound.ts`): a supersonic crack, a chest thump, the rails ringing, and a rolling echo of nine
   ever later, duller taps over a long low rumble; on plate a clang of inharmonic partials with tearing metal; a thin
   beating whine through the reload and a slide-and-clack when it's ready. Levelled in docs/audio.md "The piercer".
 - **Weight in hand** (presentation only; the sim does the slowing): the first-person bob reckons pace from the slowed
@@ -3049,7 +3049,7 @@ The piercer (shared/rifle.ts PIERCER) as fired and carried, for the shooter and 
 
 - Removed the heavy breathing that played from 70% heat (src/breathing.ts, public/audio/breathing.mp3 and its credit)
   and the `heatstroke` music state left over from it (nothing cued it any more). High heat still shows in the screen
-  (post.ts heatstroke vignette and swimming view) and the sigh after a sip (src/drinkSound.ts).
+  (post.ts heatstroke vignette and swimming view) and the sigh after a sip (src/audio/drinkSound.ts).
 
 ## Scenarios as world-state snapshots
 
@@ -3131,11 +3131,11 @@ The piercer (shared/rifle.ts PIERCER) as fired and carried, for the shooter and 
 
 ## The blaster sounds like the laser guns
 
-- The blaster's shot is the laser pulse the rifle, pistol and guardians' cannon share (src/rifleSound.ts `pulse`),
+- The blaster's shot is the laser pulse the rifle, pistol and guardians' cannon share (src/audio/rifleSound.ts `pulse`),
   pitched down to `BLASTER_PITCH` 0.68 (between the rifle's 1 and the cannon's 0.5), a little louder than the rifle's
   and carrying further: one family of laser guns. The synthesised thump-and-snarl is gone.
 - Where the plasma bolt lands it explodes like a guardian's missile: `gunSound.explosion` (the bolt boom of
-  src/guardianSound.ts under a low firework burst, `MISSILE_FIREWORK`/`_PITCH`), which the missiles now play too.
+  src/audio/guardianSound.ts under a low firework burst, `MISSILE_FIREWORK`/`_PITCH`), which the missiles now play too.
   The synthesised crack-boom-debris is gone.
 - Not re-measured in the full mix (docs/audio.md); not heard in a running game yet.
 
@@ -3241,7 +3241,7 @@ The piercer (shared/rifle.ts PIERCER) as fired and carried, for the shooter and 
 
 ## Audio config and the audio workbench
 
-- **What:** `src/audioConfig.ts` lists every sample (file, measured LUFS, a trim in dB, sprite slices, a song's loop)
+- **What:** `src/audio/audioConfig.ts` lists every sample (file, measured LUFS, a trim in dB, sprite slices, a song's loop)
   and every sound event that plays one (samples, gain, pitch and spread, route, reach, which code plays it): 31
   samples, 32 events. Swapping a sound is an edit there; e.g. the explosion samples are listed and await an event.
   The audio workbench (`?debug`, F3 → Sound) plays any event or sample through the game's own graph from a spot round
@@ -3260,14 +3260,14 @@ The piercer (shared/rifle.ts PIERCER) as fired and carried, for the shooter and 
 
 ## Synths in the audio config
 
-- **What:** synthesised one-shots join samples in `src/audioConfig.ts`: 52 synths (`SYNTHS`: what each sounds like and
+- **What:** synthesised one-shots join samples in `src/audio/audioConfig.ts`: 52 synths (`SYNTHS`: what each sounds like and
   the module that makes it) beside the 31 samples, and 92 events, each playing either kind (or a mix). The guns, the
   rifle's impacts and charges, the guardians, crawlers and drones, the worm, colossus, queen and brood, the carrier's
   gun drones, the shield, receiver, jammer, storm warning, ladder rungs, the inventory plops and the speech blips all
   play by event; their levels, reaches, warning bus and variants (`arg`: 'sand' / 'metal' / 'glass', a charge's
   seconds, a plate's tier) are there, unchanged from the modules' old constants. The workbench lists and plays synths
   (at their first event's gain and argument) and trims them like samples.
-- **How:** one interface in `src/sounds.ts`: a sound makes itself into a node from a context time and says how long it
+- **How:** one interface in `src/audio/sounds.ts`: a sound makes itself into a node from a context time and says how long it
   lasts. A sample is a decoded file; a synth is `defineSynth(id, { length, voice(ctx, out, t, { rate, arg }) })`,
   built on any context at unity-ish level, called by the module at load. `play` does the rest for both: pick, gain ×
   trim, pitch and spread, the route, the voice budget, the warning bus. A fifth route, 'spatial', is the plain Web
