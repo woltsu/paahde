@@ -182,7 +182,7 @@ centre) was inside the rear tyre (its back is 1.05 m behind), with no tow ball d
 - `HITCH_BACK` is 1.15 m and `HITCH_Y` 0.54 (the coupler's height, so a level cart behind a level bike). `src/vehicles/bike.ts`
   draws a tow bar there while towing (struts from the rack round the outside of the rear tyre, a cross bar, the ball)
   and `hitchAt()` gives the ball's world position from the same transform the bike is drawn with.
-- `src/main.ts` hands `CartView` each tower's drawn ball (`Tower.at`) and the bike's drawn pitch, after `ride()` has
+- `src/main.ts` hands `CartView` each tower's drawn ball (`Tower.at`, from `src/frame/avatars.ts` `tower`) and the bike's drawn pitch, after `ride()` has
   drawn the bikes: ours from the prediction (`net.view`, the smoothing offset included), others' from their
   interpolated poses, through the same code.
 - `shared/cartHang.ts` (no three.js; `tools/cart-tow.test.mjs`): yaw is the sim's `hitch`; the pitch about the coupler
@@ -225,7 +225,7 @@ centre) was inside the rear tyre (its back is 1.05 m behind), with no tow ball d
 - **Unfold / pack:** message `unfoldCart {id, open}` (server/vehicles.ts `unfold`): anyone (owner only, until one cart per world), on foot, in reach,
   parked; unfolding refused while linked (`TEXT.notice.unhitchFirst`) or where the sand rises more than `CART_TILT`
   0.4 m across the unfolded footprint (`unfoldError`: |x| 1.33, |z| 1.15 and the tongue's tip; `tooSteep`). The client
-  sends it from the rotate key looking at the unlinked cart (src/main.ts `foldPrompt`; not with a placeable or the
+  sends it from the rotate key looking at the unlinked cart (src/frame/interactions.ts `foldPrompt`; not with a placeable or the
   wrench in hand, which turn their preview with that key). `Vehicle.open` is persisted (`db.openVehicle`) and goes out
   with the vehicles list. `tryHitch` packs an open cart before hitching it (`pack`), skipping it while
   `VehicleServer.packBlocked(id)` returns a reason: **phase 3 sets that hook** (a machine on its table, a job running)

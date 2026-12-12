@@ -8,7 +8,14 @@ when you find it stale.
 
 - `shared/sim.ts` — deterministic movement/physics, run by **both** client and server (docs/netcode.md)
 - `shared/protocol.ts` — WebSocket message types
-- `src/main.ts` — entry: renderer, scene, fixed-step game loop
+- `src/main.ts` — entry: renderer, scene, the systems wired together, and the fixed-step game loop
+  (`renderer.setAnimationLoop`; the order of its per-frame steps matters for netcode and rendering). The loop's
+  cohesive pieces live in `src/frame/`: `loadingGate.ts` (`LoadingGate`: the loading cover, the first frame's shader
+  warmup, the loading-pace and FPS-target frame skipping, `gpuIdle`), `avatars.ts` (`Avatars`: our body and the others',
+  the bikes/quads/tugs they ride, `ride`/`pillion`/`tower`, the camera's focus on the rider's or climber's eye),
+  `interactions.ts` (`Interactions`: what F and the cart key reach and do, the prompt by the crosshair, disassemblies
+  starting when close, scrapping the table's machine), `remarks.ts` (`Remarks`: the per-frame `SpeechState` and the
+  once-per-thing remarks)
 - `src/net/` — client netcode (docs/netcode.md "Client code"): `net.ts` (`Net`: the connection, reconnect, requests, and
   the messages that are its own), `prediction.ts` (prediction, reconciliation, interpolation, the server clock),
   `handlers.ts` and the message handlers by kind (`terrain.ts`, `world.ts`, `items.ts`, `bots.ts`, `players.ts`),
@@ -306,7 +313,7 @@ Everything built is shared, and anyone can take a building down.
   (`RidePose.perch`/`climb`/`toe`: short legs go up its toe ramp) and parked by `src/world/vehicles.ts`; it takes a
   passenger: F on one being ridden (`pillionTarget`) → server `board`/`unboard`, `PlayerState.pillion` (the rider's id;
   `step` doesn't move them, server/world.ts `carryPassengers` puts them where the rider is each tick, `pillionOff`
-  beside it), drawn on its back by `Quad.passenger()` (src/main.ts `pillion`); test `tools/quad-pillion.test.mjs`; lab
+  beside it), drawn on its back by `Quad.passenger()` (src/frame/avatars.ts `pillion`); test `tools/quad-pillion.test.mjs`; lab
   `models-lab.html?ride=quad&pillion&body=0,1,2&turn=6`. The cart (docs/cart.md): one per world, everyone's, a
   vehicle kind (`GEAR.cart`, no part slots, its level `ItemData.level` in box `veh<id>`, its box `cargo<id>` chest size)
   — `shared/cart.ts` (dimensions, `TOW_LENGTH`/`HITCH_BACK`/`HITCH_MAX`, `towHitch` the towing step, `towedPose`,
@@ -316,7 +323,7 @@ Everything built is shared, and anyone can take a building down.
   left one of the per-player carts of older worlds, the others' boxes and table machines merged into it, the rest dropped
   behind it), `tryHitch` (anyone, backing a bike or quad up, each tick from server/world.ts offBike), `unhitch`, `Vehicle.hitched`/`open` (columns);
   drawn by `src/world/carts.ts` (`public/models/cart.glb` or a stand-in with the same nodes). Phase 2: `unfold`
-  (message `unfoldCart`, the rotate key looking at the unlinked cart, src/main.ts), `upgrade` (`upgradeCart`, the
+  (message `unfoldCart`, the rotate key looking at the unlinked cart, src/frame/interactions.ts), `upgrade` (`upgradeCart`, the
   wrench's build menu by the cart; no owner checks; `shared/tables.ts` `CART_TABLE`, `shared/crafting.ts` `CART_UPGRADES`), `tryHitch`
   packs an open cart (hook `packBlocked`); `shared/cart.ts` `unfoldError` (tilt), `canopyRig` (a tarp rig: shade, solid
   canvas, billow), `cartCapsules` (parked carts are solid), `setCarts` (from `setVehicles`), `cartToWorld`; the hinge

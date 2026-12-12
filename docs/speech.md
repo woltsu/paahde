@@ -6,7 +6,7 @@ desert would. That lets us drop explanatory UI text.
 
 Code: the words in `shared/text.ts` `TEXT.speech` (with every other text in the game, docs/text.md), when each is
 said in `src/speechLines.ts` (plain data, tune there), the engine and subtitle in `src/speech.ts`, fed each frame
-from `src/main.ts`. A line types out letter by letter with a soft blip per letter, visual-novel style (`src/audio/speechSound.ts`;
+from `src/frame/remarks.ts`. A line types out letter by letter with a soft blip per letter, visual-novel style (`src/audio/speechSound.ts`;
 rate and punctuation pauses at the top of `src/speech.ts`), so a remark is heard as well as read.
 
 ## How a line is written
@@ -54,7 +54,7 @@ rate and punctuation pauses at the top of `src/speech.ts`), so a remark is heard
 ## Adding a line
 
 1. Need a new trigger? Add the event to `SpeechEvents` in `src/speechLines.ts` and call `speech.event(...)` from where it
-   happens. Need new state for a condition? Add a field to `SpeechState` and fill it in `src/main.ts`.
+   happens. Need new state for a condition? Add a field to `SpeechState` and fill it in `src/frame/remarks.ts`.
 2. Write the words in `TEXT.speech` (a string, or a list to pick from at random; read the neighbours so it fits),
    then add the line to `LINES` pointing at them. Lines that share an `id` are variants of one remark: the first whose `when` holds is
    said, and they share one once/again memory.
