@@ -126,7 +126,7 @@ class Perf {
     if (this.collect) measure(`${type}: ${detail}`, at, at + (durationMs ?? 0), { dataType: durationMs ? 'track-entry' : 'marker', track: 'Diagnostics', trackGroup: 'dadajam', color: 'secondary' });
   }
 
-  /** The loading screen's shader warm-up, where its time went (src/warmup.ts). Only the first counts. */
+  /** The loading screen's shader warm-up, where its time went (src/shell/warmup.ts). Only the first counts. */
   warmup(stats: Record<string, number>) {
     this.warm ??= Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, Math.round(v)]));
   }

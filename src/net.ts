@@ -43,7 +43,7 @@ import { corpseBox, CORPSES } from '../shared/corpse.ts';
 import { CRASH_KINDS } from '../shared/crashKinds.ts';
 import type { CrashPiece } from '../shared/crashsites.ts';
 import type { SiteLink } from './teardown/teardown';
-import { serverBuild } from './update';
+import { serverBuild } from './shell/update';
 import { PAGE_URL } from './desktop';
 import { WORLD_ID } from '../shared/world.ts';
 import { myColor, myLook, myName, worldKey } from './profile';
@@ -482,7 +482,7 @@ export class Net {
     if (this.connected) this.send({ t: 'chat', text });
   }
 
-  /** The game is loaded: become visible and mortal (src/name.ts). */
+  /** The game is loaded: become visible and mortal (src/shell/joinGate.ts). */
   ready() {
     this.isReady = true;
     if (this.connected) this.send({ t: 'ready' });
@@ -737,7 +737,7 @@ export class Net {
   private connect() {
     if (this.stopped) return;
     const url = new URL('ws', PAGE_URL.replace(/^http/, 'ws'));
-    // k: the key to a locked game (src/lobby.ts got it with the password; server/index.ts checks it).
+    // k: the key to a locked game (src/shell/lobby.ts got it with the password; server/index.ts checks it).
     const key = worldKey(WORLD_ID);
     url.search = `?w=${WORLD_ID}${key ? `&k=${encodeURIComponent(key)}` : ''}`;
     const ws = new WebSocket(url);

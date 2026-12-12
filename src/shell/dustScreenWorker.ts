@@ -1,5 +1,5 @@
-// Draws a dust screen off the main thread (src/dustScreen.ts has the page side): the dust on the GPU
-// (src/dustScreenGpu.ts) where it can, under the text and bar on the 2D canvas, or all of it in 2D where it can't.
+// Draws a dust screen off the main thread (src/shell/dustScreen.ts has the page side): the dust on the GPU
+// (src/shell/dustScreenGpu.ts) where it can, under the text and bar on the 2D canvas, or all of it in 2D where it can't.
 import { createGpuDust, type GpuDust } from './dustScreenGpu';
 import { createDustScreen, type DustScript } from './dustScreenRunner';
 

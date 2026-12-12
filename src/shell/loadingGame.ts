@@ -1,10 +1,10 @@
-// The loading screen's game (src/loadingRunner.ts) on the #cover from index.html, started from src/entry.ts before
+// The loading screen's game (src/shell/loadingRunner.ts) on the #cover from index.html, started from src/shell/entry.ts before
 // the big game bundle has downloaded and stopped by src/main.ts when the cover leaves. The main thread is blocked for
 // long stretches while the world builds, so the game and the bar are drawn by a worker into an OffscreenCanvas; only
 // the pointer events come through the page. Without OffscreenCanvas it runs on the page instead.
 import { createRunner, H, W, type Hint, type Mode, type RunResult, type Sound } from './loadingRunner';
-import { teardownSound } from './teardownSound';
-import { uiSound } from './uiSound';
+import { teardownSound } from '../teardownSound';
+import { uiSound } from '../uiSound';
 
 /** The real teardown's sounds (src/teardownSound.ts) for what the game asks for; audio lives on the page, not in the worker. */
 function play(s: Sound) {

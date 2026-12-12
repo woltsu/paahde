@@ -28,7 +28,7 @@ const keyboard = (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard
 // Only clicks on the game canvas capture the mouse (src/camera.ts) and the Esc menu's Resume; a click on
 // anything else must not go fullscreen.
 addEventListener('click', (e) => {
-  if (document.pointerLockElement || !keyboard || !(e.target instanceof HTMLCanvasElement) || e.target.dataset.nofs) return; // not the minigame's (src/loadingGame.ts)
+  if (document.pointerLockElement || !keyboard || !(e.target instanceof HTMLCanvasElement) || e.target.dataset.nofs) return; // not the minigame's (src/shell/loadingGame.ts)
   const canvas = e.target;
   // Going fullscreen cancels the lock the same click just asked for (src/camera.ts): ask again once it's done.
   void fullscreen().then((went) => {

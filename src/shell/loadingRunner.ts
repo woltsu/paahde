@@ -8,9 +8,9 @@
 // plate under a lid), a machine can hold several parts, and a wire between two parts frees both when it is cut.
 // The first machines teach one move each, then the shapes mix; in a run they get more complex with every machine taken
 // apart (with some luck either way), and the parts behind more work are better grades. The step markers look like the game's. Plain
-// canvas 2D, and it knows nothing of the page: it runs in a worker (src/loadingWorker.ts, src/loadingGame.ts)
+// canvas 2D, and it knows nothing of the page: it runs in a worker (src/shell/loadingWorker.ts, src/shell/loadingGame.ts)
 // because the main thread is busy building the world while this is up. The loading bar is drawn here too.
-import type { TEXT } from '../shared/text.ts';
+import type { TEXT } from '../../shared/text.ts';
 
 /** What the tip box can say (src/ui/minigameMenu.ts): the kind of thing to do. */
 export type Hint = keyof typeof TEXT.minigame.hint;
@@ -415,7 +415,7 @@ export function buildMachine(L: number, rnd: () => number, teach = false): Machi
   return M;
 }
 
-/** What it asks to have played (src/loadingGame.ts plays them: audio isn't there in a worker): the real teardown's metal
+/** What it asks to have played (src/shell/loadingGame.ts plays them: audio isn't there in a worker): the real teardown's metal
  *  hits (src/teardownSound.ts), the bolt's ring while it's turned and when it stops, and a part going into the bag. */
 export type Sound = 'tink' | 'clink' | 'soft' | 'clang' | 'turn' | 'stop' | 'take';
 

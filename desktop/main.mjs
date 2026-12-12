@@ -90,7 +90,7 @@ function serveApp() {
     let file;
     try { file = decodeURIComponent(url.pathname).replace(/^\/+/, ''); }
     catch { return new Response('', { status: 400 }); }
-    // The page: on every start, and when src/update.ts reloads into the server's new build (it fetches the page
+    // The page: on every start, and when src/shell/update.ts reloads into the server's new build (it fetches the page
     // first, so the download happens while the game still runs). The page's other files are then of the same build.
     if (file === '' || file === 'index.html') {
       await game.update();

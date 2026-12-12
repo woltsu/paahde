@@ -1,9 +1,9 @@
 // A dust screen's picture: sand dust blown up through a slowly turning flow field on the dark, with the cards of its
 // script (DustScript) fading in over it a letter at a time, and a loading bar if it has one. The loading cover's
-// prologue (src/prologue.ts) and the black between dying and waking up (src/deathDust.ts) are scripts for it.
-// Plain canvas 2D that knows nothing of the page: it runs in a worker (src/dustScreenWorker.ts, src/dustScreen.ts)
+// prologue (src/shell/prologue.ts) and the black between dying and waking up (src/shell/deathDust.ts) are scripts for it.
+// Plain canvas 2D that knows nothing of the page: it runs in a worker (src/shell/dustScreenWorker.ts, src/shell/dustScreen.ts)
 // because the main thread may be busy building the world while this is up. Where WebGPU is, the dust is drawn on a
-// canvas underneath by src/dustScreenGpu.ts and this one only lays the text and the bar over it (`dust(false)`).
+// canvas underneath by src/shell/dustScreenGpu.ts and this one only lays the text and the bar over it (`dust(false)`).
 
 type Ctx = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
 
@@ -317,7 +317,7 @@ export function createDustScreen(g: Ctx, makeCanvas: (w: number, h: number) => O
   return {
     resize,
     relayout: layout,
-    /** Whether to draw the dust here (the default), or leave it to a canvas underneath (src/dustScreenGpu.ts). */
+    /** Whether to draw the dust here (the default), or leave it to a canvas underneath (src/shell/dustScreenGpu.ts). */
     dust(on: boolean) {
       ownDust = on;
       resize(last.w, last.h, last.dpr);

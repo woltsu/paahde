@@ -5,7 +5,7 @@
 // frames stay quick. Each round is one real render (shadows, post passes and all), so what it builds is exactly what
 // the first visible frame would have built. Done, everything is put back.
 import * as THREE from 'three/webgpu';
-import { perf } from './perf.ts';
+import { perf } from '../perf.ts';
 
 type Drawn = THREE.Object3D & { material?: THREE.Material | THREE.Material[]; geometry?: THREE.BufferGeometry };
 

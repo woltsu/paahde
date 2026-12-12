@@ -70,7 +70,7 @@ const chrome: ChildProcess = spawn(CHROME, [
   '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
   '--window-size=1280,800', ...(flag('headless') ? ['--headless=new'] : []),
   // --software: no graphics card (a CI runner): WebGL2 drawn by SwiftShader on the CPU. No GPU watchdog: on a slow runner a
-  // shader warm-up task can take long enough for it to drop the context, and src/recovery.ts then stops the game for good.
+  // shader warm-up task can take long enough for it to drop the context, and src/shell/recovery.ts then stops the game for good.
   ...(flag('software') ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu', '--disable-gpu-watchdog'] : []), 'about:blank',
 ], { stdio: 'ignore' });
 const stop = () => {
@@ -174,7 +174,7 @@ try {
       if (phase === 'recording') await traceStart();
     }
     if (phase === 'done') break;
-    // src/recovery.ts gave up (graphics lost, or the server wants another protocol): it never comes back, so fail now
+    // src/shell/recovery.ts gave up (graphics lost, or the server wants another protocol): it never comes back, so fail now
     const gaveUp = (await evaluate(`document.getElementById('graphicsRecovery')?.firstChild?.textContent ?? ''`)) as string;
     if (gaveUp) throw new Error(`the game stopped at ${((Date.now() - t0) / 1000).toFixed(0)} s: "${gaveUp}"${problems.length ? ` (${[...new Set(problems)].slice(0, 3).join(' | ')})` : ''}`);
     await sleep(500);

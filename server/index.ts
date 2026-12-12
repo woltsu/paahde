@@ -311,7 +311,7 @@ http.on('upgrade', (req: IncomingMessage, socket: Socket, head: Buffer) => {
   if (url.pathname !== '/ws') return socket.destroy();
   const id = url.searchParams.get('w') ?? '';
   if (!exists(id)) return refuse.handleUpgrade(req, socket, head, (ws) => ws.close(4404, 'no such world'));
-  // Locked without the key (src/lobby.ts gets it), or full: say which, so the client can.
+  // Locked without the key (src/shell/lobby.ts gets it), or full: say which, so the client can.
   if (!games.keyOk(id, url.searchParams.get('k') ?? '')) return refuse.handleUpgrade(req, socket, head, (ws) => ws.close(4403, 'locked'));
   if ((online.get(id) ?? 0) >= games.get(id).max) return refuse.handleUpgrade(req, socket, head, (ws) => ws.close(4429, 'full'));
   if (!worlds.has(id) && !canStart()) return refuse.handleUpgrade(req, socket, head, (ws) => ws.close(1013, 'server busy'));

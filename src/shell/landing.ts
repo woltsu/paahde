@@ -3,21 +3,21 @@
 // server says hello, with how each is doing, your name there and how long you've played) and the public games
 // (sortable), and in both a box to join a game by its code; Create, a new game's settings (name, public or private,
 // most players, a password: server/index.ts /api/worlds), then straight to its lobby. Every
-// game's link opens its lobby (src/lobby.ts), whose Join goes through character creation on your first time there. Also the victory screen (every boss beaten), which goes away again: the world plays on. The landing
+// game's link opens its lobby (src/shell/lobby.ts), whose Join goes through character creation on your first time there. Also the victory screen (every boss beaten), which goes away again: the world plays on. The landing
 // page plays the desert guitar (the game's outdoor music, src/music.ts) once the browser lets it, after the first
 // click or key.
-import { audio } from './audio';
-import { event, sample, sampleId, sampleUrl, trimGain } from './audioConfig';
-import { BOSS_KINDS } from '../shared/bosses.ts';
-import { checkName, GAME_NAME, MAX_PLAYERS } from '../shared/names.ts';
-import type { WorldStats } from '../shared/protocol.ts';
-import { TEXT } from '../shared/text.ts';
-import { WORLD_ID, WORLD_ID_RE } from '../shared/world.ts';
+import { audio } from '../audio';
+import { event, sample, sampleId, sampleUrl, trimGain } from '../audioConfig';
+import { BOSS_KINDS } from '../../shared/bosses.ts';
+import { checkName, GAME_NAME, MAX_PLAYERS } from '../../shared/names.ts';
+import type { WorldStats } from '../../shared/protocol.ts';
+import { TEXT } from '../../shared/text.ts';
+import { WORLD_ID, WORLD_ID_RE } from '../../shared/world.ts';
 import { HAZE_PARAM, haze } from './haze';
 import { lobbyView } from './lobby';
-import { lookView } from './ui/lookView';
-import { MENU_CSS, bindOptions, bindTips, optionsHtml } from './ui/options';
-import { getBrowserId, setWorldKey } from './profile';
+import { lookView } from '../ui/lookView';
+import { MENU_CSS, bindOptions, bindTips, optionsHtml } from '../ui/options';
+import { getBrowserId, setWorldKey } from '../profile';
 
 export const LANDING_CSS = `
 #landing { position: fixed; inset: 0; z-index: 40; display: block; color: #e8d2ae;
@@ -116,7 +116,7 @@ export type View = { v: 'intro' } | { v: 'join'; tab: 'mine' | 'pub' } | { v: 'c
 /** The page showing now: where views go, why it's up over a game (the end screens), and how to load this page's game. */
 let shown: { view: HTMLElement; why?: 'over' | 'missing'; play?: () => void; place: () => void } | null = null;
 
-/** A view's address; the dev flags in this one (debug, the haze's look: src/haze.ts) come along. */
+/** A view's address; the dev flags in this one (debug, the haze's look: src/shell/haze.ts) come along. */
 const urlOf = (v: View) => {
   const now = new URLSearchParams(location.search);
   const q = new URLSearchParams(v.v === 'lobby' ? { w: v.id } : {});
@@ -130,7 +130,7 @@ const viewOfUrl = (): View => {
 };
 
 /** Show the page; `why` puts it over the game as an end screen. `start` is the view to open on (the start screen, or a
- *  game's lobby when its link was opened), `play` loads this page's game (src/entry.ts). */
+ *  game's lobby when its link was opened), `play` loads this page's game (src/shell/entry.ts). */
 export function landing(why?: 'over' | 'missing', start: View = { v: 'intro' }, play?: () => void) {
   if (document.getElementById('landing')) return;
   document.exitPointerLock?.();
@@ -147,7 +147,7 @@ export function landing(why?: 'over' | 'missing', start: View = { v: 'intro' }, 
   el.addEventListener('keydown', (e) => e.stopPropagation());
   document.body.append(el);
   bindTips(el);
-  haze(el, el.querySelector('h1')!); // the title through hot air (src/haze.ts)
+  haze(el, el.querySelector('h1')!); // the title through hot air (src/shell/haze.ts)
   if (!why) music(el);
   const view = document.createElement('div');
   view.className = 'view';

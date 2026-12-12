@@ -4,7 +4,7 @@
 // (bottom left, glowing while heat builds), the clock and felt temperature with a sun/shade icon (top right,
 // shared/temperature.ts; only with the wrist computer equipped), a heatstroke vignette and swimming view (post.ts) past 60%, the
 // view fading out at a full meter (STROKE_S till death), and dying: lying there in grey (post.ts deathGrade; the
-// sound muffled in src/main.ts), the fade to black, a hint on the blown sand under it (src/deathDust.ts) and the fade
+// sound muffled in src/main.ts), the fade to black, a hint on the blown sand under it (src/shell/deathDust.ts) and the fade
 // back in at home.
 //
 // The server owns the numbers; this only plays the actions and asks. Keys 1–5 take out what's in that
@@ -25,7 +25,7 @@ import { chargeBar, itemIcon, itemLabel } from './ui/inventory';
 import type { Net } from './net';
 import { DOWN_MS } from '../shared/ragdoll.ts';
 import type { DeathCause } from '../shared/protocol.ts';
-import { DeathDust } from './deathDust';
+import { DeathDust } from './shell/deathDust';
 import { DARK_LIFT_S, deathGrade, fainting, heatstroke } from './world/env.ts';
 import { drinkSound } from './drinkSound';
 import { indoors } from '../shared/shelters.ts';
@@ -70,7 +70,7 @@ const TEMP_AMBER = [255, 184, 77];
 const TEMP_RED = [255, 92, 60];
 const TEMP_COOL = 18, TEMP_WARM = 34, TEMP_HOT = 50;
 /** Dead, the view fades to black over FADE_OUT_MS until DUST_MS before the respawn; under the black the dust screen
- *  with a hint (src/deathDust.ts) comes up over DUST_IN_MS and goes back into the black over the last DUST_OUT_MS;
+ *  with a hint (src/shell/deathDust.ts) comes up over DUST_IN_MS and goes back into the black over the last DUST_OUT_MS;
  *  once we're up at the bedroll or the pod (the server's 'respawn', or UP_WAIT_MS past due without it) the view fades
  *  back in over FADE_IN_MS (ms). */
 const FADE_OUT_MS = 3000;

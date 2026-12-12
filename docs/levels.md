@@ -127,7 +127,7 @@ export interface Stage {
   leave(scene: THREE.Scene): void;
   /** Per-frame work while active (the desert's: terrain, sky, sand, dust, crash sites ...). */
   update(frame: StageFrame): void;
-  /** Built and warmed up (src/warmup.ts) before the first enter. */
+  /** Built and warmed up (src/shell/warmup.ts) before the first enter. */
   readonly ready: Promise<void>;
 }
 ```
@@ -173,7 +173,7 @@ export interface Stage {
 2. Client fades to black (the death fade's overlay, ~250 ms), drops prediction, `desert.leave()`, `dc.enter()`,
    places the camera, fades back in. Stages are built lazily on the first visit and kept: the datacenter's meshes are
    small; the desert's terrain chunk cache stays (it is the expensive one to rebuild).
-3. The first visit pays for compiling the level's materials. `Warmup` (src/warmup.ts) compiles the stage's root behind
+3. The first visit pays for compiling the level's materials. `Warmup` (src/shell/warmup.ts) compiles the stage's root behind
    the fade (`renderer.compileAsync(root, camera)`); a prefetch when you come near an entrance hides it entirely.
    The desert is warmed again only after joining inside a level (its terrain wasn't there to compile); otherwise
    its pipelines stay cached.

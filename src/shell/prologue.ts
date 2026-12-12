@@ -1,11 +1,11 @@
-// The loading cover (#cover in index.html): the prologue, a dust screen (src/dustScreen.ts) started from src/entry.ts
+// The loading cover (#cover in index.html): the prologue, a dust screen (src/shell/dustScreen.ts) started from src/shell/entry.ts
 // before the big game bundle has downloaded and stopped by src/main.ts when the cover leaves: its paragraphs fading
 // in one after another, then the title card, over a loading bar.
 // A tab's first load tells the whole prologue and keeps the cover up until it is told (or a key or click skips it);
-// a reload in the same tab (a deploy, src/update.ts), or any load once this browser has joined a game, shows only
+// a reload in the same tab (a deploy, src/shell/update.ts), or any load once this browser has joined a game, shows only
 // the title. `&prologue` in the address (e.g. `?w=lab&prologue`) tells the whole prologue every time and keeps the cover
 // up for good, to look at it.
-import { TEXT } from '../shared/text.ts';
+import { TEXT } from '../../shared/text.ts';
 import { showDustScreen, type DustScript } from './dustScreen';
 
 // The prologue's timeline (s): each paragraph starts, then they all go and the card comes up and stays.

@@ -1,18 +1,18 @@
-// A game's lobby, a view of the main menu (src/landing.ts): what a game's link (?w=<id>) opens, and where picking a
+// A game's lobby, a view of the main menu (src/shell/landing.ts): what a game's link (?w=<id>) opens, and where picking a
 // game in the lists or typing its code leads, without loading a page. Its name, lives left, bosses beaten and who's on,
 // its code (click to copy, to share), your name and colour there once you've joined it (src/profile.ts, locked: they're
 // yours there for good), and the password if it has one and this browser has no key for it yet (server/index.ts
 // /api/worlds/<id>/key). Join on your first time in a game goes through character creation (src/ui/lookView.ts: your
 // look, name and colour) first. Join loads the game: here if the page is the game's own,
-// else its page with &join (src/entry.ts goes straight in). Back goes to the view you came from. A game that turned
+// else its page with &join (src/shell/entry.ts goes straight in). Back goes to the view you came from. A game that turned
 // us away (src/net.ts onEnded: locked, full, our name) comes back here saying why.
-import type { WorldStats } from '../shared/protocol.ts';
-import { TEXT } from '../shared/text.ts';
-import { WORLD_ID } from '../shared/world.ts';
-import { copies } from './ui/copy';
+import type { WorldStats } from '../../shared/protocol.ts';
+import { TEXT } from '../../shared/text.ts';
+import { WORLD_ID } from '../../shared/world.ts';
+import { copies } from '../ui/copy';
 import { crowdEl, dot, leave, lockMark, playedEl, statsLine, uptimeEl } from './landing';
-import { lookView } from './ui/lookView';
-import { getBrowserId, profileForm, setWorldKey, worldKey } from './profile';
+import { lookView } from '../ui/lookView';
+import { getBrowserId, profileForm, setWorldKey, worldKey } from '../profile';
 
 /** Your name and colour in game `id` if you've joined it before (they're kept: server/world.ts join), else null. */
 async function yours(id: string): Promise<{ name: string; color: number; played: number } | null> {

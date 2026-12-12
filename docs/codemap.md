@@ -55,7 +55,7 @@ when you find it stale.
   active stage owns fog, environment, background and the post profile (`Post.setProfile`, `src/post.ts` `PostProfile`),
   and its root's lights are the scene's only lights. `StageSwitch`: the fade, building on the first visit, waiting
   for the stage to arrive (`Stage.arrive`: the desert's terrain and dune shadows round the landing spot), the
-  compile behind the black (src/warmup.ts)
+  compile behind the black (src/shell/warmup.ts)
 - `src/levels/desert.ts` — the desert stage: sky, terrain, pods, shelters, crash sites, walkers, bosses, loot ...
   built into its root (moved out of `src/main.ts`), and their per-frame updates
 - `src/levels/datacenter/` — the datacenter stage: `index.ts` (boxes merged per material, instanced racks, the pool, its
@@ -96,10 +96,10 @@ when you find it stale.
 ## Worlds, server and players
 
 - `shared/world.ts` — worlds: each game is its own world at its own URL (`?w=<id>`, made on the landing page,
-  `src/landing.ts`), with a seed from its id, its own players and DB (`data/worlds/<id>.db`; the old world is
+  `src/shell/landing.ts`), with a seed from its id, its own players and DB (`data/worlds/<id>.db`; the old world is
   `?w=main`), and 10 shared lives (`src/ui/lives.ts`; +10 per boss kind beaten); at 0 the game is over. Games are public
   (in the main menu's browser) or private (link or code), with a max of players and maybe a password
-  (`server/registry.ts`, `data/registry.db`); a game's URL opens its lobby first (`src/lobby.ts`)
+  (`server/registry.ts`, `data/registry.db`); a game's URL opens its lobby first (`src/shell/lobby.ts`)
 - `shared/look.ts` — a player's look: the piece in each slot of the scavenger (hood, eyes, mask, scarf, cape, shoulder,
   gloves, boots), the dyes of the robe, hood and wraps and the body (human, dwarf, gnome: `bodyScale`, docs/character.md), packed in one number. Chosen on the main menu's Character view
   (`src/ui/lookView.ts`, its own little renderer), kept in the browser (`src/profile.ts`), sent in `hello`, relayed in
@@ -111,7 +111,7 @@ when you find it stale.
   closes 4422). They're fixed per game after the first join (`server/world.ts` `join` keeps the stored ones)
 - `server/index.ts` — front server: static files, `POST /api/worlds` (make a game), `GET /api/browse` (public games),
   `GET /api/worlds/<id>` (lobby), `POST /api/worlds/<id>/key` (password -> key), `POST /api/worlds/mine` (the landing
-  page's list of worlds this browser joined, kept in localStorage by `src/landing.ts`, with your name and play time
+  page's list of worlds this browser joined, kept in localStorage by `src/shell/landing.ts`, with your name and play time
   there), passes `/ws?w=<id>&k=<key>` through to the world's process (4403 locked, 4429 full)
 - `server/world.ts` — authoritative game server for one world (forked per world, exits when empty); `server/db.ts` —
   SQLite; `server/scrap.ts` — scrap pickups, respawn
@@ -212,12 +212,12 @@ when you find it stale.
 - `shared/health.ts` — health (`HEALTH_MAX`), apart from heat: blows go through `hurt` in server/world.ts (a shield
   takes each one whole), heatstroke, choking and vortices take it all (`die`); server-side only for now
 - Dying on the client: `src/water.ts` times it (grey `deathGrade` in `src/post.ts`, muffle `audio.setMuffled`, the
-  fade to black and back in after the server's `respawn`); under the black `src/deathDust.ts` shows a hint
+  fade to black and back in after the server's `respawn`); under the black `src/shell/deathDust.ts` shows a hint
   (`TEXT.deathHints`) on a dust screen
-- `src/dustScreen.ts` — dust screen: blown sand on the dark with a script of text cards (`DustScript`: prose, title,
-  caption lines with timings; optional loading bar), drawn in a worker (`src/dustScreenWorker.ts`), sand on the GPU
-  (`src/dustScreenGpu.ts`) or in 2D, text by `src/dustScreenRunner.ts`; the loading cover's prologue
-  (`src/prologue.ts`) and the death hint are scripts for it
+- `src/shell/dustScreen.ts` — dust screen: blown sand on the dark with a script of text cards (`DustScript`: prose, title,
+  caption lines with timings; optional loading bar), drawn in a worker (`src/shell/dustScreenWorker.ts`), sand on the GPU
+  (`src/shell/dustScreenGpu.ts`) or in 2D, text by `src/shell/dustScreenRunner.ts`; the loading cover's prologue
+  (`src/shell/prologue.ts`) and the death hint are scripts for it
 - `shared/temperature.ts` — air/felt °C by time of day (drives thirst); `shared/shade.ts` — sun ray march (shade;
   counts huts, wrecks, players and bikes, built tarps)
   tuning, drained and validated in `server/water.ts`, HUD + `playerHands` in `src/water.ts`

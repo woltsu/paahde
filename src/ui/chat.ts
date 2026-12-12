@@ -1,5 +1,5 @@
 // Chat: Enter opens a line at the bottom left, Enter sends it (Esc or an empty line just closes). Lines from
-// everyone show above it for a while, each behind a swatch of the speaker's avatar colour and their name (src/name.ts); while typing, the
+// everyone show above it for a while, each behind a swatch of the speaker's avatar colour and their name (src/shell/joinGate.ts); while typing, the
 // recent ones all come back. Each line starts with the time it was said (local hh:mm). Someone coming in is a line
 // (server/world.ts onReady), and deaths are lines too; the
 // world keeps them, so joining brings back its latest ones, faded, for when you open chat. The input keeps the keys

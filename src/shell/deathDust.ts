@@ -1,8 +1,8 @@
 // The few seconds of black between dying and waking up (src/water.ts times them): the loading cover's blown sand
-// (src/dustScreen.ts) coming up out of the dark with a hint, about what killed you when there is one for it.
-import type { DeathCause } from '../shared/protocol.ts';
-import { TEXT, type HintKeys } from '../shared/text.ts';
-import { hintKeys } from './input/bindings';
+// (src/shell/dustScreen.ts) coming up out of the dark with a hint, about what killed you when there is one for it.
+import type { DeathCause } from '../../shared/protocol.ts';
+import { TEXT, type HintKeys } from '../../shared/text.ts';
+import { hintKeys } from '../input/bindings';
 import { showDustScreen, type DustScreen } from './dustScreen';
 
 /** Where the hint sits: its middle this far down the screen (a share of it), a little under the middle. */

@@ -1,4 +1,4 @@
-// A dust screen's blown sand on the GPU (src/dustScreenRunner.ts draws the text over it, src/dustScreenWorker.ts runs both).
+// A dust screen's blown sand on the GPU (src/shell/dustScreenRunner.ts draws the text over it, src/shell/dustScreenWorker.ts runs both).
 // A few hundred thousand grains ride a curl-noise wind (divergence-free, so they gather into streamers and eddies that
 // drift up the screen and let go), each with its own depth: far grains are dim, slow and follow the air closely, near ones
 // bright, fast and heavy enough to cut across the eddies. A grain's colour comes from where it is set down: a slow noise

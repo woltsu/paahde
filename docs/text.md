@@ -64,7 +64,7 @@ saying less, never by clipping the grammar.
 - Numbers, units and symbols composed in code: `42%`, `31°C`, `×3`, `▲`.
 - Player-written text (names, chat).
 - Generated data whose labels aren't shown (`shared/crashKinds.ts`), and designer notes (`GEAR` `better`).
-- `index.html`'s `<title>` (static). `src/entry.ts` sets it again from `TEXT.game.title`.
+- `index.html`'s `<title>` (static). `src/shell/entry.ts` sets it again from `TEXT.game.title`.
 
 ## Known gaps
 

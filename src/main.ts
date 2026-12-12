@@ -25,8 +25,8 @@ import { Menu } from './ui/menu';
 import { StatsGraph } from './ui/statsGraph';
 import { getBrowserId, Net } from './net';
 import { Lives } from './ui/lives';
-import { landing, rememberWorld, victory } from './landing';
-import { refused } from './lobby';
+import { landing, rememberWorld, victory } from './shell/landing';
+import { refused } from './shell/lobby';
 import { myLook as storedLook } from './profile';
 import { bodyScale, unpackLook } from '../shared/look.ts';
 import { loadScavenger, ScavengerModel } from './models/scavenger';
@@ -108,17 +108,17 @@ import { openBoxes, TOWER_REACH_SPOT } from '../shared/storage.ts';
 import { climbingOn, DECK_STEP, GRAB_REACH, SPOT_ITEMS, SPOTS, spotNear, TOWER, towersNear } from '../shared/towers.ts';
 import { darkAt, windSpeed } from '../shared/power.ts';
 import { Chat } from './ui/chat';
-import { nameGate } from './name';
-import { prologue } from './prologue';
+import { joinGate } from './shell/joinGate';
+import { prologue } from './shell/prologue';
 import { tools } from './input/input';
 import { Trophies } from './world/trophies';
 import { nearPod } from '../shared/podSpot.ts';
 import { isTrophy, trophyFree } from '../shared/trophies.ts';
-import { update } from './update';
+import { update } from './shell/update';
 import { registerPooledLights } from './world/pooledLight.ts';
-import { initializeRenderer, showReload } from './recovery.ts';
-import { LOADING_FRAME_MS, slice } from './yield';
-import { Warmup } from './warmup';
+import { initializeRenderer, showReload } from './shell/recovery.ts';
+import { LOADING_FRAME_MS, slice } from './shell/yield';
+import { Warmup } from './shell/warmup';
 import { DesertStage } from './levels/desert';
 import { StageSwitch, type Stage } from './levels/stage';
 import { doorAt, level } from '../shared/levels.ts';
@@ -264,8 +264,8 @@ new DebugMenu(() => sky.day.tod, (tod) => net.shareTimeOfDay(tod), () => net.res
 // The art-style bench (?w=bench, dev only): fixed shots and the look panel (src/artBench.ts).
 const artBench = BENCH ? new ArtBench({ fly, camera: orbit.camera, day: sky.day, post, blownSand, startFly: () => fly.start(orbit.camera, orbit.yaw, orbit.pitch) }) : null;
 new Chat(net);
-const names = nameGate(net, renderer.domElement);
-// New builds wait for a quiet moment to reload (src/update.ts).
+const names = joinGate(net, renderer.domElement);
+// New builds wait for a quiet moment to reload (src/shell/update.ts).
 update.busy = () => fly.active || guardianFx.combat || bossFx.combat || net.me.riding || teardown.active || !!net.down;
 const shieldFx = new ShieldFx(scene, () => orbit.camera.position, () => net.id, (m) => guardianFx.jolt(m));
 net.onShieldBreak = (m) => shieldFx.play(m);
@@ -274,7 +274,7 @@ loadScavenger().catch((e) => console.warn('scavenger model failed to load; keepi
 // Dark until the player model has loaded, so the first frames show no placeholder bodies; after 30 s, whatever has loaded.
 const cover = document.getElementById('cover')!; // in index.html, so it is up before this script has loaded
 // The bar: every model and texture through three's default loading manager (never runs backwards as more loads
-// are queued), then the shaders being built (src/warmup.ts) for the last stretch.
+// are queued), then the shaders being built (src/shell/warmup.ts) for the last stretch.
 const LOADS_SHARE = 0.6;
 let coverP = 0;
 let warmP = 0;
@@ -484,7 +484,7 @@ const gpuIdle = (): Promise<void> => {
 const warm = new Warmup([scene, orbit.camera], () => post.render(), renderer.backend);
 // Levels (src/levels/stage.ts): when the server puts us in another level (net.me.level changes: a door, a respawn, the
 // debug menu), the view fades to black, the stage is built on the first visit (its materials compiled behind the black,
-// src/warmup.ts) and swapped in, and the view fades back. While it runs nothing is drawn: the last frame stays under the fade.
+// src/shell/warmup.ts) and swapped in, and the view fades back. While it runs nothing is drawn: the last frame stays under the fade.
 const levels = new StageSwitch(scene, post, desert, async (id) => {
   if (id === beginningLevel.id) {
     const { BeginningStage } = await import('./levels/beginning/index.ts');
@@ -543,7 +543,7 @@ renderer.setAnimationLoop((time) => {
   joined = true;
   artBench?.frame(frameDt); // (from the first frame on, so the world streams in round the shot behind the loading screen)
   perf.milestone('joined');
-  // Once the models and terrain are in, draw real frames a few materials at a time (src/warmup.ts): the first full
+  // Once the models and terrain are in, draw real frames a few materials at a time (src/shell/warmup.ts): the first full
   // frame would take seconds to build every shader and freeze the page. Nothing else is drawn until that is done.
   // (Joined inside a level, a new player's beginning above all, the desert's terrain isn't streamed: nothing to wait for.)
   const modelsIn = bodyLoaded && (terrain.built || !level(net.me.level).things);
@@ -551,7 +551,7 @@ renderer.setAnimationLoop((time) => {
   if (modelsIn) perf.milestone('models-in');
   loaded ||= coverTimedOut || warmed;
   if (loaded) perf.milestone('loaded');
-  // Behind the loading screen, draw at about 15 fps so the page has time for the game on it (src/yield.ts).
+  // Behind the loading screen, draw at about 15 fps so the page has time for the game on it (src/shell/yield.ts).
   if (!loaded && time - lastLoadFrame < LOADING_FRAME_MS) return;
   lastLoadFrame = time;
   if (loaded && prologue.told() && coverFrames < 3 && ++coverFrames === 3) {
@@ -1011,7 +1011,7 @@ renderer.setAnimationLoop((time) => {
     coverProgress();
   } else if (modelsIn) {
     // Everything sliceable is in: build the first frame's shaders, post passes included, a few materials per round
-    // (src/warmup.ts) while the prologue on the loading screen keeps going.
+    // (src/shell/warmup.ts) while the prologue on the loading screen keeps going.
     warming = true;
     perf.milestone('warmup-start');
     warm.run(gpuIdle).then(() => {

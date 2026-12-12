@@ -569,7 +569,7 @@ const en = {
     wrongPassword: 'Wrong password',
     full: 'Game is full',
   },
-  /** The loading cover's prologue (src/prologue.ts): paragraphs, then the game's title over the time. */
+  /** The loading cover's prologue (src/shell/prologue.ts): paragraphs, then the game's title over the time. */
   prologue: {
     lines: [
       'One day the rain stopped, and the cities sent their machines out into the sand to look for water.',
@@ -580,7 +580,7 @@ const en = {
     time: 'Forty-one years after the last rain',
   },
 
-  // ---- The teardown minigame (src/ui/minigameMenu.ts, src/loadingRunner.ts) ---------------------------------------------
+  // ---- The teardown minigame (src/ui/minigameMenu.ts, src/shell/loadingRunner.ts) ---------------------------------------------
 
   minigame: {
     title: 'Teardown',
@@ -698,7 +698,7 @@ const en = {
     inventory: (k: HintKeys) => `Press ${k.inventory} for the inventory.`,
   } as Record<string, (k: HintKeys) => string>,
 
-  // ---- Under the black between dying and waking up (src/deathDust.ts): one picked at random, about what killed you
+  // ---- Under the black between dying and waking up (src/shell/deathDust.ts): one picked at random, about what killed you
   // when there is one for it (by shared/protocol.ts DeathCause), else from `any`; some `hints` above join in ----------
 
   deathHints: {

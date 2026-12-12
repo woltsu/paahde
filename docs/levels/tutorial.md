@@ -54,7 +54,7 @@ on (it is driven by your progress, not by time).
 | 8 | Pod bay | F on the pod, the relay used | Eleven empty pod cradles, one pod. Its hatch panel is dark: the relay from 5 goes in (F at the panel with it in the bag; it is used up). Then F at the hatch to get in | The window: the planet, orange, turning |
 
 Then the pod: the hatch shuts, the camera stays in the pod's seat for ~3 s of shaking and roar, the screen goes to a
-dust screen (`src/dustScreen.ts`, the prologue's and the death hint's), one caption card, and you wake beside the
+dust screen (`src/shell/dustScreen.ts`, the prologue's and the death hint's), one caption card, and you wake beside the
 crashed pod in the desert with the game's first line (`TEXT.speech.start`) as now.
 
 ### The station's screens
@@ -199,7 +199,7 @@ it once it's unfolded.
 | `shared/items.ts` | `tut_relay` (level-only) |
 | `shared/text.ts` | `TEXT.tutorial` (screens, stuck hints, the caption card), `TEXT.speech.tutorial`, `TEXT.menu.skipBeginning` |
 | `server/world.ts` | start new players in it, `hurt` refuses in immortal levels, the move out |
-| `src/speechLines.ts`, `src/ui/menu.ts`, `src/dustScreen.ts` (a script for the ride) | as above |
+| `src/speechLines.ts`, `src/ui/menu.ts`, `src/shell/dustScreen.ts` (a script for the ride) | as above |
 | `tools/econsim/` | only if it needs to know (it should not: the level is net zero); run `npm run econ -- --base origin/main` |
 
 ## Phases

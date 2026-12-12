@@ -72,7 +72,7 @@ Compare settings by running the same command with different `--set`s and `--labe
 
 ## Startup timeline
 Milestones (ms since page start): main-start, renderer-ready, joined, terrain-built, models-in, warmup-start, warmed, loaded, cover-gone, playable.
-`startup.warmup` splits the loading screen's shader warm-up (src/warmup.ts): `objects` (distinct material + geometry layouts), `rounds`, `buildMs` (the page
+`startup.warmup` splits the loading screen's shader warm-up (src/shell/warmup.ts): `objects` (distinct material + geometry layouts), `rounds`, `buildMs` (the page
 building node materials into WGSL, synchronous, inside the real render), `compileWaitMs` (pipelines compiling in the GPU process), `gpuWaitMs` (the round's
 GPU work), `pauseMs` (rests between rounds). `npm run perf -- --seconds 0 --trace none --spawn field` prints it. (A traced run, `--trace startup`, about doubles the waits: compare untraced.)
 

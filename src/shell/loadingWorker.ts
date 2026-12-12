@@ -1,4 +1,4 @@
-// Runs the loading screen's game off the main thread (src/loadingGame.ts has the page side).
+// Runs the loading screen's game off the main thread (src/shell/loadingGame.ts has the page side).
 import { createRunner, H, W, type Mode } from './loadingRunner';
 
 type In =

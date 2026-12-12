@@ -2,12 +2,12 @@
 // a see-through backdrop. Four games, each with its own leaderboard (server/minigame.ts):
 //   5 / 10 / 20 machines    a speedrun: the time to take that many apart, lowest wins
 //   Endless                 as many machines as you can in one go, scored by how many
-// Pick one and see its records (and your best) before starting; play it (src/loadingGame.ts runs the game), then put
+// Pick one and see its records (and your best) before starting; play it (src/shell/loadingGame.ts runs the game), then put
 // your name to the result and see where it ranks.
 // Esc steps back: out of a run to the records, out of the records and the result to the choice, out of the choice to the menu.
 import { NAME_MAX } from '../../shared/protocol.ts';
-import { loading } from '../loadingGame';
-import type { Hint, Mode, RunResult } from '../loadingRunner';
+import { loading } from '../shell/loadingGame';
+import type { Hint, Mode, RunResult } from '../shell/loadingRunner';
 import { TEXT } from '../../shared/text.ts';
 
 const NAME_KEY = 'dadajam.name'; // the same name as in the games (src/profile.ts)
@@ -72,7 +72,7 @@ const css = `
 @keyframes tipGlow { 50% { transform: scale(1.3); opacity: 0.6; } }
 `;
 
-/** The tip's picture: the step's marker in miniature, moving the way the move goes (as in src/loadingRunner.ts). */
+/** The tip's picture: the step's marker in miniature, moving the way the move goes (as in src/shell/loadingRunner.ts). */
 const TIP_ICONS: Record<Hint, string> = {
   screw: `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="5" fill="#8a8f93"/><g fill="#ffb050"><circle class="tipDot" cx="16" cy="5" r="2.6"/><circle class="tipDot" style="animation-delay:.2s" cx="25.5" cy="21.5" r="2.6"/><circle class="tipDot" style="animation-delay:.4s" cx="6.5" cy="21.5" r="2.6"/></g></svg>`,
   bolt: `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="5" fill="#8a8f93"/><g class="tipSpin" style="transform-box:view-box;transform-origin:16px 16px"><path d="M16 4a12 12 0 1 1-12 12" fill="none" stroke="#ffb050" stroke-width="2.6" stroke-linecap="round"/><path d="M4 6.5l5.5 8.5h-11z" fill="#ffb050"/></g></svg>`,

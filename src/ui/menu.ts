@@ -1,7 +1,7 @@
 // Esc menu: opens whenever the game lets go of the mouse (Esc, alt-tab) unless the inventory or the F3
 // panel took it. Resume (or a click on the backdrop) goes back in. Options (src/ui/options.ts: gameplay, graphics, audio,
 // controls), fullscreen, back to the main menu, credits. Over it a bubble with the game itself, laid out like its row on
-// the main menu (src/landing.ts): its name and how long it's been going; lives, bosses beaten, who's on, and everyone who
+// the main menu (src/shell/landing.ts): its name and how long it's been going; lives, bosses beaten, who's on, and everyone who
 // has played (by the name; your own time there by the hourglass); its code and invite link to copy; each mark explained on hover. The build and connection are in
 // the stats (src/ui/statsGraph.ts). The game keeps running behind it: it's multiplayer, nothing pauses.
 import { copies } from './copy';
@@ -9,7 +9,7 @@ import { WORLD_ID } from '../../shared/world.ts';
 import { BOSS_KINDS } from '../../shared/bosses.ts';
 import type { WorldStats } from '../../shared/protocol.ts';
 import { kbd } from '../input/bindings';
-import { CLOCK_SVG, GROUP_SVG, HOURGLASS_SVG as HOURGLASS } from '../landing';
+import { CLOCK_SVG, GROUP_SVG, HOURGLASS_SVG as HOURGLASS } from '../shell/landing';
 import { getBrowserId } from '../profile';
 import { capture, closeMenus, setFullscreen, tools, ui } from '../input/input';
 import { openMinigame } from './minigameMenu';
@@ -51,7 +51,7 @@ const PERSON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5
 const LINK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 9.4a.9.9 0 0 1 0-1.3l2.9-2.9a.9.9 0 1 1 1.3 1.3L7.9 9.4a.9.9 0 0 1-1.3 0z"/><path d="M9 3.2a3.3 3.3 0 0 1 4.7 4.7l-1.6 1.6a.9.9 0 0 1-1.3-1.3l1.6-1.6a1.5 1.5 0 0 0-2.1-2.1L8.7 6.1a.9.9 0 0 1-1.3-1.3zM7 12.8a3.3 3.3 0 0 1-4.7-4.7l1.6-1.6a.9.9 0 0 1 1.3 1.3L3.6 9.4a1.5 1.5 0 0 0 2.1 2.1l1.6-1.6a.9.9 0 0 1 1.3 1.3z"/></svg>';
 
 
-/** One of the minigame's machines (src/loadingRunner.ts): a rust crate with an accent stripe, a rarity tag and two screws. */
+/** One of the minigame's machines (src/shell/loadingRunner.ts): a rust crate with an accent stripe, a rarity tag and two screws. */
 const MACHINE_ICON = `<svg viewBox="2 13 40 28" aria-hidden="true">
 <rect x="4" y="15" width="36" height="25" rx="4" fill="#251509" stroke="#3b2616" stroke-width="2"/>
 <g class="lid"><rect x="6" y="16" width="32" height="21" rx="3" fill="#7a5238" stroke="#3b2616" stroke-width="2"/>
@@ -100,7 +100,7 @@ ${optionsHtml()}</div>
     this.serverEl = this.el.querySelector('.server')!;
     this.serverEl.querySelector('.sname')!.textContent = WORLD_ID;
     // The world's URL (shared/world.ts), without dev flags: anyone opening it joins this world.
-    // It opens the world's lobby (src/lobby.ts). The code alone is for the main menu's Join box.
+    // It opens the world's lobby (src/shell/lobby.ts). The code alone is for the main menu's Join box.
     copies(this.el.querySelector<HTMLButtonElement>('.invite')!, () => `${PAGE_URL}?w=${WORLD_ID}`);
     copies(this.el.querySelector<HTMLButtonElement>('.code')!, () => WORLD_ID);
 
@@ -163,7 +163,7 @@ ${optionsHtml()}</div>
       }
       if (e.code === 'Escape' && ui.inventoryOpen) ui.escClosedAt = performance.now(); // the inventory, chest or workbench takes this Esc
       if (e.code !== 'Escape' || e.repeat || document.pointerLockElement || ui.inventoryOpen || performance.now() - ui.escClosedAt < 400 || tools.frozen) return; // Esc leaves the disassembly (src/teardown)
-      if (document.getElementById('name') || document.getElementById('play')) return; // Esc there skips the name (src/name.ts) or leaves the minigame
+      if (document.getElementById('name') || document.getElementById('play')) return; // Esc there skips the name (src/shell/joinGate.ts) or leaves the minigame
       if (!this.open) return this.toggle(true);
       // Options: back to the menu first. The menu: back into the game, grabbing the mouse when the key comes up (see below).
       const panel = this.el.querySelector<HTMLElement>('.panel')!;

@@ -1,5 +1,5 @@
 import type * as THREE from 'three/webgpu';
-import { TEXT } from '../shared/text.ts';
+import { TEXT } from '../../shared/text.ts';
 
 export function showReload(message: string) {
   document.exitPointerLock();

@@ -1,11 +1,11 @@
-// The character view on the main menu (src/landing.ts): your scavenger turning slowly in the warm light in the middle,
+// The character view on the main menu (src/shell/landing.ts): your scavenger turning slowly in the warm light in the middle,
 // the body (human, dwarf, gnome) to its left, and to its right a row per slot of the look (shared/look.ts): arrows step
 // through a slot's pieces, swatches pick a dye. Every change
 // shows on the figure at once; Save keeps it (src/profile.ts setMyLook) for your next join and goes back, Back goes back
 // without it. Drag the figure to turn it, wheel or pinch to
 // zoom in on it (up to the face); the dice picks a
 // whole look at random. The figure has its own small renderer, gone with the view.
-// Also the character creation on your first join to a game (src/lobby.ts): the same, with your name and colour
+// Also the character creation on your first join to a game (src/shell/lobby.ts): the same, with your name and colour
 // (src/profile.ts profileForm, the colour on the figure as you pick it), and Join in place of Save.
 import * as THREE from 'three/webgpu';
 import { bodyScale, DYE_COLORS, dyeChoice, dyeIndex, type DyeSlot, LOOK_SLOTS, type LookKey, packLook, unpackLook } from '../../shared/look.ts';

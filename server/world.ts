@@ -188,7 +188,7 @@ type Player = {
   traceAt: number; // last 'telemetry' taken (performance.now() ms)
   backlogAt: number; // last traced their sends piling up (performance.now() ms)
   name: string; // shown in chat and over their head (from 'hello', shared/names.ts)
-  /** Loaded the game ('ready', src/name.ts): until then unseen by others, unhurtable and out of the heat. */
+  /** Loaded the game ('ready', src/shell/joinGate.ts): until then unseen by others, unhurtable and out of the heat. */
   ready: boolean;
   /** Last time their play time was added up (Date.now() ms; save). */
   savedAt: number;

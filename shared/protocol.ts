@@ -30,7 +30,7 @@ export type ClientMsg =
   // spawn: 'pod' starts beside a crashed pod's hatch instead of the saved position, 'crash' next to the nearest
   // crash site with a large machine, 'field' at the edge of the nearest scrap field, 'shelter' outside the nearest
   // shelter's door, 'canyon' on the floor of the nearest deep canyon (dev helpers, ?spawn=pod / crash / field / shelter /
-  // canyon). name and color: yours, chosen in character creation on your first join (src/lobby.ts); a name that fails
+  // canyon). name and color: yours, chosen in character creation on your first join (src/shell/lobby.ts); a name that fails
   // shared/names.ts checkName is refused (closed with 4422), a color that isn't 24-bit RGB keeps the one you had.
   // look: what you wear (shared/look.ts packLook), chosen on the main menu; not a look keeps the plain one.
   // spawn 'datacenter' (dev, ?spawn=datacenter): once loaded, the server moves you into that level (shared/levels.ts) the
@@ -204,7 +204,7 @@ export type ClientMsg =
   // A chat line (Enter, src/ui/chat.ts). The server trims it to CHAT_MAX, drops empty ones and rate-limits, then sends
   // it to everyone as 'chat'.
   | { t: 'chat'; text: string }
-  // Loaded: visible to others and mortal from now on (src/name.ts). Sent again after every 'welcome'.
+  // Loaded: visible to others and mortal from now on (src/shell/joinGate.ts). Sent again after every 'welcome'.
   | { t: 'ready' };
 
 /** A death, as chat shows it (ServerMsg 'obituary'). */

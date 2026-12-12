@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { LAB } from '../../shared/world.ts';
 import { overShelter, sheltersNear } from '../../shared/shelters.ts';
 import { DESERT_POST, type Post } from '../post.ts';
-import { slice } from '../yield.ts';
+import { slice } from '../shell/yield.ts';
 import { footprints, streaks, tyreprints } from '../footprints.ts';
 import { tyreDust } from '../tyreDust.ts';
 import { addHeadlights } from '../bike.ts';
@@ -99,7 +99,7 @@ export class DesertStage implements Stage {
     this.root.name = 'desert';
   }
 
-  /** Built a slice at a time behind the loading screen (src/yield.ts), in the order main.ts built it. */
+  /** Built a slice at a time behind the loading screen (src/shell/yield.ts), in the order main.ts built it. */
   static async build(scene: THREE.Scene, camera: THREE.PerspectiveCamera, canvas: HTMLElement): Promise<DesertStage> {
     const d = new DesertStage();
     const root = d.root;

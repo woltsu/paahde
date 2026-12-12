@@ -71,7 +71,7 @@ const RETRY_MS = 10_000;
  * local player is in. On a change the view fades to black over the last frame drawn (nothing is drawn meanwhile), the
  * stage is built on its first visit and kept, swapped in (the old one leaves, the new one enters), it arrives behind
  * the black (Stage.arrive: the desert streams its terrain round where we now stand), its materials are compiled on the
- * first visit (`warm`, src/warmup.ts: the light count is fixed, so that is the only compile), and the view fades back in.
+ * first visit (`warm`, src/shell/warmup.ts: the light count is fixed, so that is the only compile), and the view fades back in.
  */
 export class StageSwitch {
   /** False while a switch runs: main.ts draws nothing then. */

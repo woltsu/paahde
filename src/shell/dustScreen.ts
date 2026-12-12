@@ -1,8 +1,8 @@
-// A dust screen: blown sand on the dark with the text of a script (src/dustScreenRunner.ts DustScript), filling an
-// element. The loading cover's prologue (src/prologue.ts) and the black between dying and waking up
-// (src/deathDust.ts) are both one. The main thread may be blocked for long stretches (while the world builds), so it
+// A dust screen: blown sand on the dark with the text of a script (src/shell/dustScreenRunner.ts DustScript), filling an
+// element. The loading cover's prologue (src/shell/prologue.ts) and the black between dying and waking up
+// (src/shell/deathDust.ts) are both one. The main thread may be blocked for long stretches (while the world builds), so it
 // is drawn by a worker into an OffscreenCanvas, with the dust on a second canvas underneath on the GPU where WebGPU is
-// (src/dustScreenGpu.ts). Without OffscreenCanvas it runs on the page instead, all in 2D.
+// (src/shell/dustScreenGpu.ts). Without OffscreenCanvas it runs on the page instead, all in 2D.
 import { createDustScreen, type DustScript } from './dustScreenRunner';
 
 export type { DustScript } from './dustScreenRunner';

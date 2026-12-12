@@ -1,8 +1,8 @@
 // The ride down (docs/levels/tutorial.md "Then the pod"): in the pod the shaking and the roar grow for a few seconds, then
-// the dust screen comes up out of the dark (src/dustScreen.ts, as the prologue's and the death's) with the one card, and
+// the dust screen comes up out of the dark (src/shell/dustScreen.ts, as the prologue's and the death's) with the one card, and
 // stays over the move to the desert (server/tutorial.ts RIDE_MS) until the desert is drawn under it; then it goes.
 import { TEXT } from '../../../shared/text.ts';
-import { showDustScreen, type DustScreen } from '../../dustScreen';
+import { showDustScreen, type DustScreen } from '../../shell/dustScreen';
 
 /** Seconds of shaking in the seat before the dust comes up, and its fade in and out. */
 export const SHAKE_S = 2.8;

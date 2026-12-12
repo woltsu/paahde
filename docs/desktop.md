@@ -69,7 +69,7 @@ app start / reload ──► GET manifest.json ──► GET each file it lacks,
 - Each time the page loads, the app first reads the server's `manifest.json` and downloads the files whose hash it
   doesn't have into `userData/content/<hash>`; the rest come from the `dist/` it shipped with. Only what a
   deploy changed is downloaded (the scripts, mostly; a models change adds those models).
-- That covers a deploy during play too: the server tells the page its new build and `src/update.ts` fetches the
+- That covers a deploy during play too: the server tells the page its new build and `src/shell/update.ts` fetches the
   page, which makes the app download the new files while the game runs, then reloads into them, as in a browser.
 - Offline, or if a file changes mid-download (another deploy), the app stays on the build it has.
 - Startup displays update progress. Requests time out after 15 seconds (one retry per file), with a two-minute
