@@ -76,7 +76,7 @@ when you find it stale.
   frame (`RING` radius/width/height, `toRing`, `dirToRing`, `ringMatrix`/`ringMatrixInverse`, the spin `SPIN` (Coriolis:
   `Level.spin` in `shared/sim.ts`), the ribs). `shared/levels/beginning.ts` — its layout (the crew block and the pod
   terminal across the ring's hall, the open deck between with rack fields, gantry and trench, gated doors,
-  triggers, `GATE` bits, `BEAT_STARTS`, `beatAt`, the cleaning cart's moving solid `CART`/`cartX`, the warehouse tug's spot `TUG`: ridden as a bike, `PlayerState.tug`, drawn by `src/tug.ts`, kept per player by server/tutorial.ts `mountTug`/`parkTug`, test `tools/tug.test.mjs`) and its `Level` (private, immortal, crouch-under, skippable, no doors);
+  triggers, `GATE` bits, `BEAT_STARTS`, `beatAt`, the cleaning cart's moving solid `CART`/`cartX`, the warehouse tug's spot `TUG`: ridden as a bike, `PlayerState.tug`, drawn by `src/vehicles/tug.ts`, kept per player by server/tutorial.ts `mountTug`/`parkTug`, test `tools/tug.test.mjs`) and its `Level` (private, immortal, crouch-under, skippable, no doors);
   `shared/levels/beginningCabinet.ts` — the dead control cabinet (fixed seed, only its relay left: `tut_relay`,
   `shared/items.ts` `levelOnly`); `server/tutorial.ts` — trigger bits, each player's cabinet session (never saved), the
   pod's panel and the ride down (`RIDE_MS`), `BEGINNING_DONE`; `server/world.ts` starts new players there, `finishBeginning`
@@ -298,8 +298,8 @@ Everything built is shared, and anyone can take a building down.
   chest with anything in it can't be taken down (server/world.ts onUnplace)
 - Vehicles — `shared/vehicles.ts` (the list, reach, `vehicleTarget`), `server/vehicles.ts` (`vehicles` table: broken
   the quad by the pods and motorcycles at the crash sites, repair, `mount`/`release`, `mine` per player), drawn by
-  `src/world/vehicles.ts` (parked) and `src/bike.ts` (ridden). The quad (`GEAR.quad`, the one broken by the pods, HOME_BIKE: rides
-  like the bike, `PlayerState.quad`): `tools/blender/quadbike.py` → `public/models/quadbike.glb`, drawn ridden by `src/quad.ts`
+  `src/world/vehicles.ts` (parked) and `src/vehicles/bike.ts` (ridden). The quad (`GEAR.quad`, the one broken by the pods, HOME_BIKE: rides
+  like the bike, `PlayerState.quad`): `tools/blender/quadbike.py` → `public/models/quadbike.glb`, drawn ridden by `src/vehicles/quad.ts`
   (`RidePose.perch`/`climb`/`toe`: short legs go up its toe ramp) and parked by `src/world/vehicles.ts`; it takes a
   passenger: F on one being ridden (`pillionTarget`) → server `board`/`unboard`, `PlayerState.pillion` (the rider's id;
   `step` doesn't move them, server/world.ts `carryPassengers` puts them where the rider is each tick, `pillionOff`

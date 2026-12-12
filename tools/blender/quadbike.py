@@ -23,7 +23,7 @@ Node hierarchy (all node rotations are identity, scale 1):
       Handlebar          origin at the top of the steering column; steer by rotating about STEER_AXIS
 Rolling forward (towards three.js -Z) is a negative rotation about X: wheel.rotation.x -= distance / radius.
 
-Rider contact points (src/quad.ts, in three.js coordinates) are printed at the end of a build: the seat, the
+Rider contact points (src/vehicles/quad.ts, in three.js coordinates) are printed at the end of a build: the seat, the
 grips in the Handlebar node's frame, and where the ankles go on the footboards and up the toe ramp.
 
 Output is deterministic (fixed seeds, no Blender randomness).
@@ -345,7 +345,7 @@ def build_body(mb, rng):
     mb.tube(Vector((0, -0.62, 0.42)), Vector((0, -1.1, 0.5)), 0.02, 'steel', 6)
     mb.cyl(0.045, 0.045, 0.07, 8, (0, -1.15, 0.54), 'steel')
 
-    # A passenger's grab handles: a bent loop either side of the back of the seat (src/quad.ts PILLION_GRIP).
+    # A passenger's grab handles: a bent loop either side of the back of the seat (src/vehicles/quad.ts PILLION_GRIP).
     for sx in (-1, 1):
         mb.sweep([Vector((sx * 0.15, -0.32, 0.7)), Vector((sx * 0.24, -0.37, 0.84)), Vector((sx * 0.24, -0.57, 0.84)),
                   Vector((sx * 0.15, -0.62, 0.7))], 0.014, 'steel', segs=5)
@@ -421,7 +421,7 @@ def main():
     lo = [min((o.matrix_world @ v.co)[i] for o in objs for v in o.data.vertices) for i in range(3)]
     hi = [max((o.matrix_world @ v.co)[i] for o in objs for v in o.data.vertices) for i in range(3)]
     print(f'total tris={total} bounds x {lo[0]:.3f}..{hi[0]:.3f} y {lo[1]:.3f}..{hi[1]:.3f} z {lo[2]:.3f}..{hi[2]:.3f}')
-    # For src/quad.ts (three.js coordinates).
+    # For src/vehicles/quad.ts (three.js coordinates).
     print(f'three: steer axis {three(STEER_AXIS)} pivot {three(PIVOT)} right grip (Handlebar frame) {three(grips[1] - PIVOT)}')
     print(f'three: lamp (Handlebar frame) {three(lamp - PIVOT)}')
     heel = Vector((0.3, BOARD_Y[1], BOARD_Z)) + Vector((0, math.sin(RAMP), math.cos(RAMP))) * 0  # ramp foot

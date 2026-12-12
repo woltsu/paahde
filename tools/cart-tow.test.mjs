@@ -57,7 +57,7 @@ test('the quad tows the same way: the same slowdown, no hop, the cart following 
   assert.notEqual(q.hitch, 0.4, 'the cart swung after it');
 });
 
-/** The tow ball of the bike in state `s` (drawn along its nose, unleaning): src/bike.ts HITCH in its tilted frame. */
+/** The tow ball of the bike in state `s` (drawn along its nose, unleaning): src/vehicles/bike.ts HITCH in its tilted frame. */
 const ball = (s) => {
   const p = turned({ x: 0, y: HITCH_Y, z: HITCH_BACK }, s.heading, s.nose, 0);
   return { x: s.x + p.x, y: s.y + p.y, z: s.z + p.z };

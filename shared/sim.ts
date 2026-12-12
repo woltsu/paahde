@@ -141,7 +141,7 @@ export type PlayerState = {
   /** On a ladder (a radio tower's: shared/towers.ts), hanging where Level.ladder says one hangs on it: grabbed with F
    *  (GRAB), let go of with F or Space. Absent: false. */
   climb?: boolean;
-  /** The bike ridden is a quad (shared/gear.ts GEAR.quad): drawn as one (src/quad.ts), and it seats a passenger. Set by
+  /** The bike ridden is a quad (shared/gear.ts GEAR.quad): drawn as one (src/vehicles/quad.ts), and it seats a passenger. Set by
    *  the server with `bike`. Absent: a motorcycle. */
   quad?: boolean;
   /** The bike ridden is the beginning's warehouse tug (shared/levels/beginning.ts TUG, server/tutorial.ts): stepBike
@@ -526,7 +526,7 @@ function stepClimb(s: PlayerState, L: Level, lad: Ladder, fwd: number, yaw: numb
 
 // --- Sand bike -----------------------------------------------------------------------------------
 // A balloon-tyred dirt bike. W throttle, S brake then reverse, A/D steer, Space
-// held pulls a wheelie (drawn by src/bike.ts), released hops (not towing the cart). The mouse only looks
+// held pulls a wheelie (drawn by src/vehicles/bike.ts), released hops (not towing the cart). The mouse only looks
 // around (the client turns the camera with the bike).
 // - Steering is a bicycle model: turn rate = forward speed × tan(steer) / wheelbase, with the steer angle
 //   shrinking at speed. Sideways velocity is bled off by limited tyre grip, so hard turns drift.

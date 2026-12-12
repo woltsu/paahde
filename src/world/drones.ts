@@ -19,7 +19,7 @@ import { heightAt } from '../../shared/terrain.ts';
 import { timeOfDay } from './dayNight';
 import type { DroneFrame } from '../bots/frames.ts';
 import { zaps } from './zaps.ts';
-import { tyreDust } from '../tyreDust.ts';
+import { tyreDust } from '../vehicles/tyreDust.ts';
 import { glowsThroughDust } from '../render/post.ts';
 
 const SHOW_R = 900;

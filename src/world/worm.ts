@@ -19,7 +19,7 @@ import { indoors } from '../../shared/shelters.ts';
 import { heightAt } from '../../shared/terrain.ts';
 import { HEAD_R, MODE_AIR, MODE_HUNT, MODE_LUNGE, MODE_RISE, POINT_R, POINT_SEGS, RADIUS, SEG_LEN, SEGS, segScale, TELL } from '../../shared/worm.ts';
 import { mergePart, weakPoint, type BossCtx, type BossFxMsg, type BossView } from './bossParts';
-import { tyreDust } from '../tyreDust';
+import { tyreDust } from '../vehicles/tyreDust';
 import { rifleSound } from '../rifleSound';
 import { wormSound } from '../wormSound';
 

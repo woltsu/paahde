@@ -12,7 +12,7 @@ import { JET_NOSE, jetAt, jetImpact, jetPose, type Jet, type JetPose } from '../
 import { jetCrashList } from '../../shared/jetcrash.ts';
 import { breakup, BREAK_DT, ENGINES_OF, PIECES_OF, STATE_W, type Breakup, type Fate, type JetKind } from '../../shared/jetbreak.ts';
 import { heightAt } from '../../shared/terrain.ts';
-import { tyreDust } from '../tyreDust';
+import { tyreDust } from '../vehicles/tyreDust';
 import { mergePart } from './bossParts';
 import { zaps } from './zaps';
 

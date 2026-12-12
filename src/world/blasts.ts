@@ -5,7 +5,7 @@
 //   the blaster's burst, a guardian's bolt, missiles, bombs, crashes). A volumetric fireball (src/world/fireball.ts)
 //   that burns white to red and leaves rising smoke, a shock ring along the surface struck, the shots' one light
 //   (src/world/zaps.ts `light`: no light is added), sparks, hot debris streaming smoke, smoke that hangs about, sand
-//   thrown up all round on the dunes (src/tyreDust.ts), a scorch where it hit the ground or a wall, and the view
+//   thrown up all round on the dunes (src/vehicles/tyreDust.ts), a scorch where it hit the ground or a wall, and the view
 //   shaken by how near it is.
 // - The blaster's burst (`blaster`), sized to BLAST_R.
 // - The graviton pistol's end point: a black hole with a violet halo that swells for an instant and then caves in on
@@ -24,7 +24,7 @@ import { BLAST_R } from '../../shared/rifle.ts';
 import { heightAt } from '../../shared/terrain.ts';
 import { groundAt } from '../ground.ts';
 import { glowsHot } from '../render/post.ts';
-import { tyreDust } from '../tyreDust.ts';
+import { tyreDust } from '../vehicles/tyreDust.ts';
 import { fireballs, type FireballLook } from './fireball.ts';
 import { SpritePool, zaps } from './zaps.ts';
 

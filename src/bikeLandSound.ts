@@ -1,4 +1,4 @@
-// The thump of a bike coming down after a long jump (src/bike.ts, with the landing dust cloud). Every rider's
+// The thump of a bike coming down after a long jump (src/vehicles/bike.ts, with the landing dust cloud). Every rider's
 // is heard: panned, and fading with distance.
 //
 // public/audio/bike-crash.mp3 is mixed for the game from CC0 sounds: a heavy hit, then rumble and debris dying

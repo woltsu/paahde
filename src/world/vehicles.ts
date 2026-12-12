@@ -1,9 +1,9 @@
 // Vehicles standing in the world (shared/vehicles.ts, from the server via src/net/net.ts): the sand bike's model
-// (src/bike.ts) or the quad's (src/quad.ts) where each one is, nobody riding it. A broken bike lies on its side, half
+// (src/vehicles/bike.ts) or the quad's (src/vehicles/quad.ts) where each one is, nobody riding it. A broken bike lies on its side, half
 // sunk in the sand (a broken quad stands nose down in it, tipped over onto one front wheel), glowing
 // along its edges in the colour of its parts' tier like broken gear on the sand (src/world/loot.ts); a working one
 // stands on its wheels, pitched along the slope and leaning a little on its stand. While someone rides it, it isn't
-// drawn here: src/main.ts draws it under its rider (src/bike.ts Bike). Your own ones are on the locator bar
+// drawn here: src/main.ts draws it under its rider (src/vehicles/bike.ts Bike). Your own ones are on the locator bar
 // (src/ui/locator.ts), however far, as a little bike in your colour; and each one standing within sight has a small green
 // standby lamp on its dash, breathing slowly like a parked thing left armed, to tell it from everyone else's on the
 // sand, by day or night. Others' bikes never show it.
@@ -12,8 +12,8 @@ import { float, length, mix, sin, smoothstep, uv, vec3 } from 'three/tsl';
 import { parsePart } from '../../shared/items.ts';
 import { slopeAt } from '../../shared/sim.ts';
 import { parked, vehicles, type Vehicle } from '../../shared/vehicles.ts';
-import { HITCH, loadBikeModel, towBar } from '../bike';
-import { loadQuadModel } from '../quad';
+import { HITCH, loadBikeModel, towBar } from '../vehicles/bike';
+import { loadQuadModel } from '../vehicles/quad';
 import type { LocatorTarget } from '../ui/locator';
 import { applyTier } from '../held/tierLook';
 import { nightLevel, time } from './env';

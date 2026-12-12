@@ -6,7 +6,7 @@
 // What moves is read off the player's gates (PlayerState.gates, set by the server): the doors slide open, the deck
 // jolts, the cart crosses, the blast door comes down; the fall rumbles harder the further you get (the beat, never a clock); the station's screens say how
 // it is going; the pod rides down. All client-only: nothing here is in the sim. Built on the first visit and kept. The
-// warehouse tug stands where you left it (src/tug.ts; while you ride it, src/main.ts draws it under you).
+// warehouse tug stands where you left it (src/vehicles/tug.ts; while you ride it, src/main.ts draws it under you).
 import * as THREE from 'three/webgpu';
 import { color, densityFogFactor, float, fog } from 'three/tsl';
 import { BEGINNING, CABIN_LIGHT, CABINET, DESK, DESKS, GAP, GATE, POD, TRAY, TUG, beatAt, beginningLevel, type TugPlace } from '../../../shared/levels/beginning.ts';
@@ -26,7 +26,7 @@ import type { Post } from '../../render/post.ts';
 import { setLevelShade } from '../../world/materialLighting.ts';
 import { buildBoxLevel, ringAnchor, type BoxLevel } from '../boxLevel.ts';
 import { ringMatrix, ringMatrixInverse } from '../../../shared/ring.ts';
-import { beaconGlow, buildTug } from '../../tug.ts';
+import { beaconGlow, buildTug } from '../../vehicles/tug.ts';
 import { RingShell } from './ring.ts';
 import { OverheadRails } from './rails.ts';
 import type { Stage, StageFrame } from '../stage.ts';

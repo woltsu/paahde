@@ -42,7 +42,7 @@ What we built, why, and what's left. Dated sessions newest first, then undated t
   everyone's camp (`VehicleServer.camp`), ahead of a bedroll. No `arriveCart`, `cart` grant, owner checks, `mine` or
   `Vehicle.color` for carts.
 - **The quad:** it already rode on the bike's sim (`stepBike`) with a tow ball modelled at `HITCH_BACK`, `HITCH_Y`
-  (`src/quad.ts` `hitchAt`, the parked one's ball through `VehicleView.ball`), so towing needed nothing new; only the
+  (`src/vehicles/quad.ts` `hitchAt`, the parked one's ball through `VehicleView.ball`), so towing needed nothing new; only the
   owner check kept others from hitching. Test: the same steps bit for bit as the bike's.
 - **Migration** (`oneCart`, once, setting `one_cart`, at the world's start before anyone is in): keep the highest
   level, then the most stacks in its box, then the oldest, where it stands, owner cleared. Every other cart's box goes
@@ -145,7 +145,7 @@ What we built, why, and what's left. Dated sessions newest first, then undated t
 - **Why:** played, the cart stayed on the sand when the bike jumped and sometimes looked unattached. It was posed from
   the sim's flat hitch point at the sand's height under its own axle, so the bike's height, nose, wheelie and lean never
   reached it; and the hitch point was inside the rear tyre, with nothing drawn there.
-- **What:** a tow bar and ball on the bike (src/bike.ts, `HITCH_BACK` 1.15, `HITCH_Y` 0.54); the cart is hung from the
+- **What:** a tow bar and ball on the bike (src/vehicles/bike.ts, `HITCH_BACK` 1.15, `HITCH_Y` 0.54); the cart is hung from the
   ball as drawn (`Bike.hitchAt`), its coupler on it by construction, pitched about it by its axle's own fall, the sand
   under its wheels and the coupler's 0.6 rad of play (shared/cartHang.ts): it flies off a crest with the bike and lands
   on its wheels. Same code for ours and others'. Towing slows the bike 11–15% (`TOW_*` in shared/sim.ts, `bikeCruise(q,
@@ -935,7 +935,7 @@ beside it for now.
   has its motor fitted (scrap tier, `HOME_BIKE` in shared/tables.ts) and needs a battery and a bearing, both from the
   scrap fields' starter machines (beacon, winch), so it can be ridden after the first trips out. Taken, another lies
   there 3 minutes later. The crawler-ground ones stay.
-- Broken motorcycles are drawn with the real sand bike model (src/bike.ts `loadBikeModel`) dropped on its side, so
+- Broken motorcycles are drawn with the real sand bike model (src/vehicles/bike.ts `loadBikeModel`) dropped on its side, so
   they read as a bike from far off (box stand-in until it loads; its shared geometry is never disposed).
 
 ## 2026-10-18 — Shorter disassembly
@@ -1523,7 +1523,7 @@ The first survival mechanic: the sun dries you out, the canteen keeps you going,
   brake/reverse, A/D steer, Space held pulls a wheelie and hops on release; the mouse just looks around and the camera turns with the bike.
   Bicycle-model steering, limited tyre grip (hard turns drift), slope gravity, and it rides the surface until
   the sand falls away faster than gravity can follow, so dune crests at speed throw it into the air.
-- Model: `tools/blender/sandbike.py` → `public/models/sandbike.glb`; drawn by `src/bike.ts` (pitch along the
+- Model: `tools/blender/sandbike.py` → `public/models/sandbike.glb`; drawn by `src/vehicles/bike.ts` (pitch along the
   sand or flight path, lean into turns, spinning wheels, turning bars, tyre track). The rider is the crouched
   avatar sat on the pegs. Getting off makes the bike vanish; it isn't a world object, and isn't saved.
 
@@ -3511,5 +3511,5 @@ allowed to ride a flat level. Unlike desert vehicles it is not in the world's `v
 so each player has their own, kept by `server/tutorial.ts` (F is `{ t: 'tutorial', what: 'tug' }`; getting off parks it
 and a `tug` message says where; the client draws it there at once from its own prediction). `stepBike` now also
 advances a level's tick, so the cleaning cart doesn't freeze mid-crossing while you ride. Drawn in code
-(`src/tug.ts`), parked by the stage on the ring and ridden through `main.ts` `ride()` like the quad; its sound is the
+(`src/vehicles/tug.ts`), parked by the stage on the ring and ridden through `main.ts` `ride()` like the quad; its sound is the
 bikes' electric motor in one fixed gear, deeper. Test `tools/tug.test.mjs`.

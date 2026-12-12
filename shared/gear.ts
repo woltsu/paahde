@@ -53,7 +53,7 @@ const RECEIVER = { better: 'how steady its needle', use: TEXT.gearUse.receiver }
 export const GEAR: Record<string, GearSpec> = {
   motorcycle: { slots: [P('motor'), P('battery'), P('bearing')], vehicle: true, better: 'top speed and acceleration',
     use: TEXT.gearUse.motorcycle },
-  // The quad (src/quad.ts): the bike's bigger sibling, the one by the crashed pods; rides like it, and carries a
+  // The quad (src/vehicles/quad.ts): the bike's bigger sibling, the one by the crashed pods; rides like it, and carries a
   // passenger (shared/sim.ts PlayerState.pillion).
   quad: { slots: [P('motor'), P('battery'), P('bearing')], vehicle: true, better: 'top speed and acceleration',
     use: TEXT.gearUse.quad },

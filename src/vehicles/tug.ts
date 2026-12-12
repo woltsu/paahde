@@ -4,7 +4,7 @@
 // over a dark frame, a low deck on four small solid tyres, the seat on its pedestal, a steering wheel on a raked column
 // over the hood, an overhead guard of bars and an amber beacon pulsing on it.
 //
-// Ridden (`Tug`, as src/quad.ts draws the quad: src/main.ts ride()): the front wheels steer on their own kingpins, every
+// Ridden (`Tug`, as src/vehicles/quad.ts draws the quad: src/main.ts ride()): the front wheels steer on their own kingpins, every
 // wheel turns with the ground speed, the wheel turns with the steering, the body rolls a little out of a turn and squats
 // on the throttle; the rider sits upright with both hands on the wheel. A short rider (a dwarf, a gnome) slides forward on
 // the seat and leans to the wheel (src/models/scavenger.ts ride()); its feet, too short for the floor, hang off the seat's
@@ -12,9 +12,9 @@
 // of its own on the ring (src/levels/beginning/index.ts).
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { RidePose } from './players.ts';
+import type { RidePose } from '../players.ts';
 import type { BikePose } from './bike.ts';
-import { defineSynth } from './sounds';
+import { defineSynth } from '../sounds';
 
 // In the tug's frame: origin on the ground between the axles, forward is -z.
 const WHEEL_R = 0.2;

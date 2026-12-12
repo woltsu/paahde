@@ -179,7 +179,7 @@ its coupler sat at sand + 0.54 wherever the bike was (the bike in the air, pitch
 wheelie, leaning: all moved the bike's rear and none moved the coupler); and the hitch point (0.95 m behind the bike's
 centre) was inside the rear tyre (its back is 1.05 m behind), with no tow ball drawn.
 
-- `HITCH_BACK` is 1.15 m and `HITCH_Y` 0.54 (the coupler's height, so a level cart behind a level bike). `src/bike.ts`
+- `HITCH_BACK` is 1.15 m and `HITCH_Y` 0.54 (the coupler's height, so a level cart behind a level bike). `src/vehicles/bike.ts`
   draws a tow bar there while towing (struts from the rack round the outside of the rear tyre, a cross bar, the ball)
   and `hitchAt()` gives the ball's world position from the same transform the bike is drawn with.
 - `src/main.ts` hands `CartView` each tower's drawn ball (`Tower.at`) and the bike's drawn pitch, after `ride()` has
@@ -193,7 +193,7 @@ centre) was inside the rear tyre (its back is 1.05 m behind), with no tow ball d
   object's position is then the ball minus the turned coupler, so the coupler is on the ball by construction. Purely
   drawn: the server never needs it, and the axle's horizontal place stays within cm of `towedPose`.
 - A towed cart is drawn however far its bike is (no bike without its cart at the view distance's edge).
-- Its two wheels lay tyre tracks as the bike does (`src/footprints.ts` `TyreTrack`, shared with `src/bike.ts`): from
+- Its two wheels lay tyre tracks as the bike does (`src/footprints.ts` `TyreTrack`, shared with `src/vehicles/bike.ts`): from
   under each drawn wheel's hub, broken while that wheel is off the sand (flying, more than 5 cm up) or on the mudflat.
   The tyre pool holds 4096 strips (was 1024), so three tracks still last the 90 s fade at a cruise; a print sends only
   its own slots to the GPU. On a curve they run inside the bike's, as a trailer's do.
@@ -366,7 +366,7 @@ had a bare one of their own, nothing to build it with, and a camp nobody else co
 - **Anyone's vehicle:** `tryHitch(rider, s)` hitches whichever parked cart any bike or quad backs up to; `mount` tows
   the cart linked to whatever is got on; `unhitch`, `unfold`, `upgrade` (`cartBy`: in reach, on foot, parked) check no
   owner. The quad rides on the bike's sim (`shared/sim.ts` `stepBike`: the towing slowdown, no hop, `towHitch`) and has
-  its own tow ball in its model at `HITCH_BACK`, `HITCH_Y` (`tools/blender/quadbike.py`, `src/quad.ts` `hitchAt`; parked,
+  its own tow ball in its model at `HITCH_BACK`, `HITCH_Y` (`tools/blender/quadbike.py`, `src/vehicles/quad.ts` `hitchAt`; parked,
   `VehicleView.ball`), so the cart's towing geometry, hang (`shared/cartHang.ts`) and tyre tracks were already the same
   for it. A quad passenger changes nothing (they're carried, the rider's state tows).
 - **Respawn:** `VehicleServer.camp()` (the world's cart, `isCamp`) for everyone in `homeOf`, the same free-spot search

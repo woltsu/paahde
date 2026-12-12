@@ -7,7 +7,7 @@
 // &target=x,y,z: where the camera looks (default 0,1,0).
 // ?gear=255 wears and carries that gear (shared/gear.ts wornGear | carriedGear bits).
 // ?look=0,38354534400 dresses the characters in those looks (shared/look.ts packLook), one after another.
-// ?ride seats each character on a sand bike (?ride=quad: on the sand quad, src/quad.ts), to check the fit of every body;
+// ?ride seats each character on a sand bike (?ride=quad: on the sand quad, src/vehicles/quad.ts), to check the fit of every body;
 // &pillion puts a passenger of the same body on the back of each quad (&pillion=1: of that body, e.g. a dwarf); &turn=6 drives them round on the spot as if in a 6 m circle to the left (-6: right), for the riders' lean; &body=0,1,2
 // gives them those bodies (shared/look.ts BODIES) over the plain look. With one clip (?clip, ?ride), one character per look.
 // ?runner: the runner enemy walking and running over the dunes instead of the characters (src/models/runnerLab.ts).
@@ -19,8 +19,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ScavengerModel, type ScavengerClip } from './scavenger';
 import { CROUCH_SPEED } from '../../shared/sim.ts';
 import { packLook, unpackLook } from '../../shared/look.ts';
-import { Bike } from '../bike';
-import { Quad } from '../quad';
+import { Bike } from '../vehicles/bike';
+import { Quad } from '../vehicles/quad';
 import { runnerLab } from './runnerLab';
 import { wardenLab } from './wardenLab';
 

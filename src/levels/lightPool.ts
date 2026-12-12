@@ -73,7 +73,7 @@ export class LightPool {
     spot.shadow.normalBias = 0.02;
     spot.shadow.camera.near = 0.2;
     // Its map is drawn only while it is lit (a shadow pass ignores the light's intensity), but once up front: sampled
-    // before its first render, the map would be recreated under the materials' bind groups (as src/bike.ts does).
+    // before its first render, the map would be recreated under the materials' bind groups (as src/vehicles/bike.ts does).
     spot.shadow.autoUpdate = false;
     spot.shadow.needsUpdate = true;
     root.add(spot, spot.target);

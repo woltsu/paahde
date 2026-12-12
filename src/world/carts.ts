@@ -114,7 +114,7 @@ const ease = (t: number, a = 0, b = 1) => {
 };
 
 /** Who's towing: an id, where they are and their bike's heading, and the cart's (PlayerState.hitch); `at`, the tow ball
- *  where their bike is drawn (src/bike.ts hitchAt) and `pitch`, the bike's drawn pitch, when it is drawn. */
+ *  where their bike is drawn (src/vehicles/bike.ts hitchAt) and `pitch`, the bike's drawn pitch, when it is drawn. */
 export type Tower = { id: number; tow: number; x: number; y: number; z: number; heading: number; hitch: number;
   at?: { x: number; y: number; z: number }; pitch?: number };
 
@@ -624,7 +624,7 @@ export class CartView {
     s.tilt.rotation.x = g.phi;
     s.tilt.rotation.z = g.roll;
     this.roll(s, { x: g.axle.x, y: g.axle.y - CART_WHEEL_R, z: g.axle.z, heading: g.psi });
-    // Tyre tracks, as the bike's (src/bike.ts): from under each wheel's hub while it's on the sand.
+    // Tyre tracks, as the bike's (src/vehicles/bike.ts): from under each wheel's hub while it's on the sand.
     for (let i = 0; i < 2; i++) {
       const c = turned({ x: (i ? 1 : -1) * CART_HALF_TRACK, y: CART_WHEEL_R, z: 0 }, g.psi, g.phi, g.roll);
       const x = g.x + c.x, z = g.z + c.z;

@@ -12,7 +12,7 @@ import { playerHands } from '../water';
 import type { Net } from '../net/net';
 import { rifleSound } from '../rifleSound';
 import { rumble } from '../input/gamepad';
-import { tyreDust } from '../tyreDust';
+import { tyreDust } from '../vehicles/tyreDust';
 import { zaps } from '../world/zaps';
 import type { Guardians } from '../world/guardians';
 import type { Brood } from '../world/brood';

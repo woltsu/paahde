@@ -13,7 +13,7 @@ import { weighsDown } from '../shared/effects.ts';
 import { groundAt, onFlat } from './ground.ts';
 import { END_FADE, footprints, streaks } from './footprints.ts';
 import { footsteps } from './footsteps.ts';
-import { tyreDust } from './tyreDust.ts';
+import { tyreDust } from './vehicles/tyreDust.ts';
 import { climbingOn, TOWER } from '../shared/towers.ts';
 import { limbAt } from './models/climbCycle.ts';
 import { climbSound } from './climbSound.ts';

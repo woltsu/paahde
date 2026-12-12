@@ -11,7 +11,7 @@ import {
   BOW, BURY, CORE_HALF, CORE_HP, CORES, HALF_W, harvesterAt, harvesterPose, HULL_TOP, SHOW_R, SPEED, STERN, TRACK, TRACK_W,
   WHEELBASE, type Harvester, type HarvesterPose,
 } from '../../shared/harvester.ts';
-import { tyreDust } from '../tyreDust';
+import { tyreDust } from '../vehicles/tyreDust';
 import { zaps } from './zaps';
 
 /** The track loops (keep in step with tools/blender/harvester.py): end wheels LOOP_HALF either side of the unit's

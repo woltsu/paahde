@@ -5,8 +5,8 @@
 import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, length, mx_noise_float, smoothstep, uv, vec2, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { dustLight } from './world/dust.ts';
-import { uAt, ustarFrom10, wind } from './world/wind.ts';
+import { dustLight } from '../world/dust.ts';
+import { uAt, ustarFrom10, wind } from '../world/wind.ts';
 
 const MAX = 512;
 const DRAG = 2.2; // per second: thrown sand slows quickly and is then carried by the wind

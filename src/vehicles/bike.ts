@@ -7,17 +7,17 @@
 // the lamp that turns with the bars, and the lens glows.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { biome } from '../shared/biomes.ts';
-import { HITCH_BACK, HITCH_Y } from '../shared/cart.ts';
-import { slopeAt } from '../shared/sim.ts';
-import { heightAt } from '../shared/terrain.ts';
-import { TyreTrack } from './footprints.ts';
+import { biome } from '../../shared/biomes.ts';
+import { HITCH_BACK, HITCH_Y } from '../../shared/cart.ts';
+import { slopeAt } from '../../shared/sim.ts';
+import { heightAt } from '../../shared/terrain.ts';
+import { TyreTrack } from '../footprints.ts';
 import { tyreDust } from './tyreDust.ts';
-import { bikeLandSound } from './bikeLandSound.ts';
-import type { RidePose } from './players.ts';
-import { nightLevel, SHADOW_ONLY_LAYER } from './world/env.ts';
-import { applyTier } from './held/tierLook.ts';
-import { PooledSpotLight } from './world/pooledLight.ts';
+import { bikeLandSound } from '../bikeLandSound.ts';
+import type { RidePose } from '../players.ts';
+import { nightLevel, SHADOW_ONLY_LAYER } from '../world/env.ts';
+import { applyTier } from '../held/tierLook.ts';
+import { PooledSpotLight } from '../world/pooledLight.ts';
 
 // Rider contact points, in the bike's frame (origin on the ground between the tyres, forward is -z), from
 // tools/blender/sandbike.py: hips over the front of the seat (top 0.86), ankles over the pegs (0.2, 0.34, 0.12).

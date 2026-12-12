@@ -27,7 +27,7 @@ import { guardianSound } from '../guardianSound';
 import { rifleSound } from '../rifleSound';
 import { gunSound } from '../gunSound';
 import { play } from '../sounds';
-import { tyreDust } from '../tyreDust';
+import { tyreDust } from '../vehicles/tyreDust';
 import { zaps } from '../world/zaps';
 import type { Net } from '../net/net';
 import { claim } from '../ui/kills';

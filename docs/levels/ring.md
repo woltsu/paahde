@@ -190,7 +190,7 @@ subject's file, a genome sequencer, a census grid and a cross-match, in desk ord
 
 
 **The warehouse tug (December 2026):** the deck is ~80 s on foot, so a sit-down electric tow tractor (`TUG` in
-shared/levels/beginning.ts, drawn by `src/tug.ts`) is parked just out of the crew block's door beside the lane, facing
+shared/levels/beginning.ts, drawn by `src/vehicles/tug.ts`) is parked just out of the crew block's door beside the lane, facing
 down it, its amber beacon turning. F gets on (`TEXT.prompt.getOn`; server/tutorial.ts `mountTug`), F or the bike key
 gets off (it stays there: `parkTug`, the `tug` message). It is a bike in the sim (`PlayerState.tug`, `stepBike` with its
 own pull: ~13.4 m/s cruise, ~3.4 s to 12 m/s, no hop; Space is its horn), and the fallen gantry stops it: the ride is

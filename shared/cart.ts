@@ -29,7 +29,7 @@ export const TOW_LENGTH = 2.4;
  *  the tyre's radius 0.37, so its back is 1.05 behind the centre). */
 export const HITCH_BACK = 1.15;
 /** The tow ball's height in the bike's frame (m), the cart's coupler's (docs/cart.md: `coupler` at y 0.54), so the cart
- *  stands level behind a level bike. src/bike.ts draws the ball there and poses the cart from it. */
+ *  stands level behind a level bike. src/vehicles/bike.ts draws the ball there and poses the cart from it. */
 export const HITCH_Y = 0.54;
 /** The coupler in the cart's frame (the model's `coupler` node, docs/cart.md). */
 export const COUPLER_Y = 0.54;

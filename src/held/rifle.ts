@@ -46,7 +46,7 @@ import { zaps } from '../world/zaps';
 import * as kills from '../ui/kills';
 import { rifleSound } from '../rifleSound';
 import { rumble } from '../input/gamepad';
-import { tyreDust } from '../tyreDust';
+import { tyreDust } from '../vehicles/tyreDust';
 import { BLASTER, GRAVITON, GUNS, PIERCER, PISTOL, PLASMA_SPEED, plasmaAt, RIFLE } from '../../shared/rifle.ts';
 import { gunCooldown, quality } from '../../shared/gear.ts';
 import { heightAt, normalAt, shotGround } from '../../shared/terrain.ts';
