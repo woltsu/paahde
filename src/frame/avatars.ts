@@ -12,7 +12,7 @@ import { tools } from '../input/input';
 import { playerHands } from '../water';
 import type { FirstPersonCamera } from '../camera';
 import type { FlyCam } from '../flyCam';
-import type { Net, RemotePlayer } from '../net';
+import type { Net, RemotePlayer } from '../net/net';
 import type { Tower } from '../world/carts';
 
 const RIDE_EYE_AHEAD = 0.15;
