@@ -15,7 +15,6 @@ import { actionHeld, keyHeld, takeMouse, tools, ui } from '../input/input.ts';
 import { isBound } from '../input/bindings.ts';
 import { tdPrefs } from './prefs.ts';
 import { teardownSound } from '../audio/teardownSound.ts';
-import { Rope } from './rope.ts';
 import { boltTurns } from './boltGesture.ts';
 import { animateMarker, attachAll, lowestOffset, pieceEmpty, restPiece, setSheen, settle, shinyOf, wake, PART_GLOW, slotOpen, stepReady, type Junk, type Piece, type Slot, type Step, type Target } from './junk.ts';
 import { partColor, partName, TeardownUi, type Counts } from './ui.ts';
@@ -166,13 +165,11 @@ export class TeardownView {
    *  level's, src/levels/stage.ts), so it is seen wherever the machine is; the desert's stays hidden inside a level. */
   private debris: THREE.Object3D;
   private camera: THREE.PerspectiveCamera;
-  private canvas: HTMLElement;
 
-  constructor(scene: THREE.Object3D, camera: THREE.PerspectiveCamera, canvas: HTMLElement) {
+  constructor(scene: THREE.Object3D, camera: THREE.PerspectiveCamera) {
     this.scene = scene;
     this.debris = scene;
     this.camera = camera;
-    this.canvas = canvas;
     this.ui = new TeardownUi();
     addEventListener('keydown', (e) => {
       if (this.phase === 'idle' || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return;
@@ -407,7 +404,6 @@ export class TeardownView {
       s.piece.obj.visible = true;
       this.checkEmpty(s.owner);
       this.ui.fly(p.x, p.y, s.part as PartId, s.tier as Tier);
-      const j = site.junk;
       site.changed?.();
       this.computeRest();
     } else {
@@ -756,79 +752,15 @@ export class TeardownView {
     this.act = null;
   }
 
-  private ropeG = new THREE.Vector3();
-  private ropeU = new THREE.Vector3();
-  private ropeR = new THREE.Vector3();
-  private ropeD = new THREE.Vector3();
-  private ropeQ = new THREE.Quaternion();
-  private ropeQ2 = new THREE.Quaternion();
-  private ropePin = [new THREE.Vector3(), new THREE.Vector3()];
-  private ropeFloor = { up: new THREE.Vector3(), at: 0 };
-
   /** A cable moves while it is shaken (the held end is pulled about and the rest follows) and once an end has come off it
    *  hangs from the other and swings, floppy; one that has stopped moving with both ends held is the modelled tube again. */
   private updateRope(s: Step, dt: number) {
-    const r = s.rope!, ends = s.ends!, lugs = s.lugs!;
-    const a = this.act;
+    const ends = s.ends!, a = this.act;
     const held = a?.step === s && performance.now() - a.lastMove < 150;
     const short = ends.length === 1; // one pull takes the whole cable: both ends hold until then
     const attached: [boolean, boolean] = [short || !ends[0].done, short || !ends[ends.length - 1].done];
-    const both = attached[0] && attached[1];
-    if (!r.active) {
-      if (!held && both) return;
-      r.active = true;
-    }
-    // Weight and the camera's right, in the cable's own frame.
-    s.obj.getWorldQuaternion(this.ropeQ).invert();
-    const scale = s.obj.getWorldScale(this.ropeD).x || 1;
-    this.ropeU.set(0, 1, 0).applyQuaternion(this.ropeQ);
-    this.ropeG.set(0, -7, 0).applyQuaternion(this.ropeQ).divideScalar(scale);
-    this.camera.getWorldQuaternion(this.ropeQ2);
-    this.ropeR.set(1, 0, 0).applyQuaternion(this.ropeQ2).applyQuaternion(this.ropeQ).divideScalar(scale);
-    // An end that has just come off is shoved away.
-    for (const i of [0, 1] as const) {
-      if (r.wasAttached[i] && !attached[i]) r.kick(i, this.tmpA.copy(this.ropeU).multiplyScalar(0.05 / scale));
-      r.wasAttached[i] = attached[i];
-    }
-    const pins = [null, null] as (THREE.Vector3 | null)[];
-    for (const i of [0, 1] as const) {
-      if (!attached[i]) continue;
-      const pin = this.ropePin[i].copy(i === 0 ? r.rest[0] : r.rest[Rope.N - 1]);
-      if (held && (short || a!.end === i)) {
-        pin.addScaledVector(this.ropeR, Math.sin(this.pulse * 55) * 0.03);
-        pin.addScaledVector(this.ropeU, Math.abs(Math.sin(this.pulse * 40)) * 0.012);
-      }
-      pins[i] = pin;
-    }
-    // Held at both ends it is stiff and light; with one end off it is limp and its weight takes it.
-    // The ground under it, in its frame: world y = row 1 of its matrix · p + its y (it hangs within a step of the machine).
-    const e = s.obj.matrixWorld.elements, at = s.obj.getWorldPosition(this.tmpA);
-    const ground = this.site!.ground(at.x, at.z) + r.radius * scale;
-    this.ropeFloor.up.set(e[1], e[5], e[9]);
-    this.ropeFloor.at = ground - e[13];
-    r.step(dt, pins[0], pins[1], this.ropeG.multiplyScalar(both ? 0.15 : 1), both ? 120 : 1.5, this.ropeFloor);
-    r.rebuild();
-    // The lugs ride the ends: pulled about with a held end, hanging from a loose one.
-    for (const i of [0, 1] as const) {
-      const idx = i === 0 ? 0 : Rope.N - 1;
-      lugs[i].position.copy(r.pts[idx]);
-      const plug = lugs[i].userData.base as THREE.Quaternion | undefined; // a connector plug: its cable leaves it along +Y
-      if (attached[i]) {
-        if (plug) lugs[i].quaternion.copy(plug);
-        else lugs[i].quaternion.identity();
-      } else {
-        const out = this.ropeD.copy(r.pts[idx]).sub(r.pts[i === 0 ? 1 : Rope.N - 2]).normalize();
-        lugs[i].quaternion.setFromUnitVectors(this.ropeU.set(0, 1, 0), plug ? out.negate() : out);
-      }
-    }
-    // Still, with both ends holding: back to the tube as modelled.
-    if (!held && both && r.calm > 40) {
-      r.reset();
-      lugs.forEach((l, i) => {
-        l.position.copy(i === 0 ? r.rest[0] : r.rest[Rope.N - 1]);
-        l.quaternion.identity();
-      });
-    }
+    const shaken: [boolean, boolean] = [held && (short || a!.end === 0), held && (short || a!.end === 1)];
+    s.rope!.drive(dt, s.obj, s.lugs!, attached, held, shaken, this.pulse, this.camera, this.site!);
   }
 
   /** The mouse moved while a wire is held: shake the end that was grabbed. A swing is a stroke the mouse turns back from. */
@@ -1033,18 +965,36 @@ export class TeardownView {
     // the band of the sheen: 0..1 while it runs, its place along its way (m from the eye)
     const sheenQ = (this.pulse % SHEEN_EVERY) / SHEEN_LEN;
     setSheen(sheenQ <= 1 ? -18 + 36 * sheenQ : -99);
-    const working = true;
+    this.drainMash(j, dt);
+    this.grind();
+    if (this.frame > 0) this.frame = Math.max(0, this.frame - dt * FRAME_DRAIN);
+    this.raiseLift(dt);
 
-    // Mashing: the progress drains away between presses.
+    // Stay put on the ground (the workbench or the sand) after a turn.
+    const y = j.root.position.y;
+    j.root.position.y = y + (this.restY - y) * Math.min(1, dt * 9);
+
+    // Highlight: the step under the pointer, or what is in the way of the thing under the pointer.
+    const focus: Target | null = this.act ? { type: 'step', step: this.act.step } : this.hover;
+    this.lightSteps(j, focus, sheenQ);
+    // Cables that are being shaken, or have an end off, move.
+    for (const s of j.steps) if (s.rope && !s.done) this.updateRope(s, dt);
+    this.glowSlots(j, focus);
+    this.updateUi(dt);
+    this.moveLoose(site, dt);
+  }
+
+  /** Mashing: the progress drains away between presses. */
+  private drainMash(j: Junk, dt: number) {
     for (const s of j.steps) {
       if (s.kind !== 'mash' || s.done || s.progress <= 0) continue;
       s.progress = Math.max(0, s.progress - dt * 1.6);
       this.show(s);
     }
-    this.grind();
-    if (this.frame > 0) this.frame = Math.max(0, this.frame - dt * FRAME_DRAIN);
+  }
 
-    // Lifts: it comes up while you hold it.
+  /** Lifts: it comes up while you hold it. */
+  private raiseLift(dt: number) {
     const a = this.act;
     if (a?.step.kind === 'lift' && !a.step.done) {
       const s = a.step;
@@ -1057,13 +1007,10 @@ export class TeardownView {
         }
       }
     }
+  }
 
-    // Stay put on the ground (the workbench or the sand) after a turn.
-    const y = j.root.position.y;
-    j.root.position.y = y + (this.restY - y) * Math.min(1, dt * 9);
-
-    // Highlight: the step under the pointer, or what is in the way of the thing under the pointer.
-    const focus: Target | null = this.act ? { type: 'step', step: this.act.step } : this.hover;
+  /** Light the steps (indicators, the sheen's shine and glints) for what the pointer is on (`focus`). */
+  private lightSteps(j: Junk, focus: Target | null, sheenQ: number) {
     // Only steps that can be done now are lit: one still waiting (a wire inside a cover) lights what it waits on instead.
     this.lit.clear();
     const light = (s: Step) => {
@@ -1083,7 +1030,7 @@ export class TeardownView {
       if (s.marker.visible) animateMarker(s, this.pulse, lit, this.camera);
       if (s.marker.visible && s.ends) this.hideCovered(s);
       // The enchanted look: what can be worked looks as made, and now and then a band of light runs across the world and lights it
-      // where it passes (setSheen below). Not while the big indicators are on it.
+      // where it passes (setSheen, update). Not while the big indicators are on it.
       const calm = ready && !s.marker.visible;
       for (const e of s.shine) {
         if (e.on === calm) continue;
@@ -1095,20 +1042,24 @@ export class TeardownView {
         (s.glint.material as THREE.MeshBasicNodeMaterial).opacity = 0.025 * Math.sin(Math.min(1, Math.max(0, sheenQ)) * Math.PI);
       }
     }
-    // Cables that are being shaken, or have an end off, move.
-    for (const s of j.steps) if (s.rope && !s.done) this.updateRope(s, dt);
+  }
+
+  /** The part slots' rings and glow: brighter once a part is free to take, brightest under the pointer. */
+  private glowSlots(j: Junk, focus: Target | null) {
     const hoverSlot = focus?.type === 'part' ? focus.slot : null;
     for (const s of j.slots) {
       const open = slotOpen(s);
-      s.ring.visible = working && open;
+      s.ring.visible = open;
       s.ring.scale.setScalar((s === hoverSlot ? 1.18 : 1) + 0.08 * Math.sin(this.pulse * 5));
       // Parts glow a little all the time, and pulse once they are free to take.
       const glow = open ? PART_GLOW + 0.3 + 0.2 * Math.sin(this.pulse * 3) + (s === hoverSlot ? 0.35 : 0) : PART_GLOW;
       for (const m of s.glow) m.emissiveIntensity = glow;
     }
+  }
 
-    if (working) this.updateUi(dt);
-
+  /** What has come off: flying to the hands when collected, else falling, bouncing and settling on the ground (a piece
+   *  that lands stays, to be taken apart further), kept within the site. */
+  private moveLoose(site: WorkSite, dt: number) {
     for (let i = this.loose.length - 1; i >= 0; i--) {
       const l = this.loose[i];
       const o = l.obj;

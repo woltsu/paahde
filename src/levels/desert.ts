@@ -141,7 +141,7 @@ export class DesertStage implements Stage {
     await slice();
     d.bossFx = new BossFx(root, (...a) => d.guardianFx.thump(...a), (s) => d.guardianFx.jolt(s));
     await slice();
-    d.teardown = new TeardownView(root, camera, canvas);
+    d.teardown = new TeardownView(root, camera);
     await slice();
     d.lootView = new LootView(root, d.scrap);
     d.vehicleView = new VehicleView(root);

@@ -38,7 +38,7 @@ are taken apart in the disassembly mode, then grow the world around them: scrap 
      shell must go before the inner one can. The same shell model may be used by the flying jets.
    - **One player can do every step alone.** Several players may work a large machine at once (a shared session), but no step waits for a
      second pair of hands. Something heavy is a longer action instead: the pump motor and the jet engine's upper casing are a lifting eye held
-     for `HEAVY_LIFT_S` (src/teardown/junk.ts) rather than the default 1.6 s, trembling as it comes up and dropping back if you let go.
+     for `HEAVY_LIFT_S` (shared/machineBuilders.ts) rather than the default 1.6 s, trembling as it comes up and dropping back if you let go.
    - **Parts are real**: a jet engine's parts come from what an engine really is (rotors, manifold, bearings, starter...). Keep interactions simple
      but visually rich; avoid complexity: few large things, clean connectors, nothing floating or
      sitting inside a rotor.

@@ -656,7 +656,7 @@ beside it for now.
   are ropes (`src/teardown/rope.ts`, a Verlet chain along the modelled curve, rebuilt into the tube while it moves):
   shaking pulls the held end about and the whole cable swings, and once an end is off the cable hangs from the other,
   floppy, and the loose lug rides its end; one that is still with both ends held goes back to the modelled tube.
-  Not yet tested in a browser: the stiffness/gravity numbers are in `TeardownView.updateRope`.
+  Not yet tested in a browser: the stiffness/gravity numbers are in `Rope.drive` (src/teardown/rope.ts).
 - Server: a joined player is not `ready` until the client sends `ready` (after the name, or at once if named).
   Until then they are left out of everyone else's snapshots and name list, can't die (`die()`), take no heat, cast
   no shade and count as `safe` for guardians and bosses. Reconnects resend `ready` on welcome.

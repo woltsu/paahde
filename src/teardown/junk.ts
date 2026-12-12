@@ -137,9 +137,6 @@ export interface Step {
 }
 /** A wire shorter than this (m) is one pull: a single shake rips the whole cable out. */
 export const SHORT_WIRE = 0.55;
-/** Seconds of holding the use button on the lifting eye of something heavy (the pump motor, the jet engine's upper casing):
- *  one person heaves it off alone, slowly; letting go drops it back. */
-const HEAVY_LIFT_S = 4;
 
 /** One end of a wire: its lug, how many swings of the shake it has had, and whether it has come loose. */
 export interface WireEnd {
@@ -386,10 +383,7 @@ function makeMarker(kind: StepKind, need: number): THREE.Group {
   return g;
 }
 
-const _wp = new THREE.Vector3();
 const _wq = new THREE.Quaternion();
-const _sa = new THREE.Vector3();
-const _sb = new THREE.Vector3();
 const _cq = new THREE.Quaternion();
 
 /** Per frame: pulse and move the marker of `step` (time `t`), white when `lit`; `cam` is needed to turn the wire's
