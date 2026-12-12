@@ -9,7 +9,7 @@ import * as THREE from 'three/webgpu';
 import type { FirstPersonCamera } from './camera';
 import { tools, useHeld } from './input/input';
 import { playerHands } from './water';
-import type { Net } from './net';
+import type { Net } from './net/net';
 import { rifleSound } from './rifleSound';
 import { rumble } from './input/gamepad';
 import { tyreDust } from './tyreDust';

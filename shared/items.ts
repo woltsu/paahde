@@ -1,6 +1,6 @@
 // Items: the catalogue, slot containers ("boxes") and the rules for moving stacks between them. The server
 // owns every item (server/items.ts, `items` table, one row per stack with a stable id); the client applies
-// the same moves at once and the server's answer then replaces them (src/net.ts).
+// the same moves at once and the server's answer then replaces them (src/net/net.ts).
 //
 // Boxes are laid out like Tarkov's: a few free slots that hold one item of any size (the hotbar, the equipment,
 // the workbench), then a grid where every item takes w × h cells by its size (ITEMS), turned 90° if the player

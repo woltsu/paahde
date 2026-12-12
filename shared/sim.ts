@@ -243,7 +243,7 @@ export const NO_LEGS: readonly number[] = [];
 /**
  * Push a mover of `radius` out of the guardians' planted feet (shared/guardians.ts LEG_POST_R): `legs` holds a post
  * per foot as (x, sole y, z). The server passes the feet it has planted; the client the planted ones in the latest
- * 'bots' it has (src/net.ts). Planted feet don't move, so the two agree except for a moment as a foot lifts or lands.
+ * 'bots' it has (src/net/net.ts). Planted feet don't move, so the two agree except for a moment as a foot lifts or lands.
  */
 export function collideLegs(c: { x: number; z: number; vx: number; vz: number }, y: number, radius: number, legs: readonly number[]) {
   const sc = KINDS[GUARDIAN].scale, R = LEG_POST_R * sc + radius, H = LEG_POST_H * sc;

@@ -1,5 +1,5 @@
 // Stall tracing (docs/netcode.md "Telemetry"): one JSON line per event in TELEMETRY_PATH (next to the database, so
-// it outlives redeploys), written in the background. Events come from clients ('telemetry', src/telemetry.ts: stalls
+// it outlives redeploys), written in the background. Events come from clients ('telemetry', src/net/telemetry.ts: stalls
 // they saw and a summary a minute) and from the world itself: a late tick (the event loop was blocked) and a player
 // whose sends are piling up (TCP can't get them out).
 import { appendFile, mkdirSync, renameSync, statSync } from 'node:fs';

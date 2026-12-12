@@ -10,7 +10,7 @@ import { WIRING } from '../shared/items.ts';
 import { connectorTarget, isWiring, socketAt, wireBetween, wireError } from '../shared/wires.ts';
 import { kbd } from './input/bindings';
 import { actionHeld, ui, useHeld } from './input/input';
-import type { Net } from './net';
+import type { Net } from './net/net';
 import type { WireView } from './world/wires';
 import { TEXT } from '../shared/text.ts';
 

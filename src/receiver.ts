@@ -12,7 +12,7 @@ import type { Item } from '../shared/items.ts';
 import { defineSynth, play } from './sounds';
 import type { FirstPersonCamera } from './camera';
 import { useHeld } from './input/input';
-import type { Net } from './net';
+import type { Net } from './net/net';
 import { playerHands } from './water';
 
 /** Tick interval (s) facing away and straight at it; pitch (Hz) the same; length (s), level. */

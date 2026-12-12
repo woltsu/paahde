@@ -60,7 +60,7 @@ export interface TakeResult {
   reason?: 'full' | 'taken';
 }
 
-/** The connection to the server's shared session for a large site or the table (src/net.ts). */
+/** The connection to the server's shared session for a large site or the table (src/net/net.ts). */
 export interface SiteLink {
   join(): void;
   leave(): void;

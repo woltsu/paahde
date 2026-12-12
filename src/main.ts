@@ -23,7 +23,7 @@ import { pollPad } from './input/gamepad';
 import { LocatorBar } from './ui/locator';
 import { Menu } from './ui/menu';
 import { StatsGraph } from './ui/statsGraph';
-import { getBrowserId, Net } from './net';
+import { getBrowserId, Net } from './net/net';
 import { Lives } from './ui/lives';
 import { landing, rememberWorld, victory } from './shell/landing';
 import { refused } from './shell/lobby';

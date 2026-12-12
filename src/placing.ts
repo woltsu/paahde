@@ -21,7 +21,7 @@ import { isBound, kbd } from './input/bindings';
 import { actionHeld, ui, useHeld } from './input/input';
 import type { BuildMenu } from './ui/buildMenu';
 import { itemLabel } from './ui/inventory';
-import type { Net } from './net';
+import type { Net } from './net/net';
 import type { PlacedView } from './world/placed';
 import { TEXT } from '../shared/text.ts';
 

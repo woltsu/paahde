@@ -36,7 +36,7 @@ import { isPlaceable } from '../../shared/placed.ts';
 import { vehicleById } from '../../shared/vehicles.ts';
 import { ctl, hintKeys, isBound, kbd } from '../input/bindings';
 import { onCloseMenus, takePickup, ui } from '../input/input';
-import type { Net } from '../net';
+import type { Net } from '../net/net';
 import { uiScale } from './uiScale';
 import { uiSound } from '../uiSound';
 import { TEXT } from '../../shared/text.ts';

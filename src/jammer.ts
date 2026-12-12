@@ -19,7 +19,7 @@ import { defineSynth, play } from './sounds';
 import type { FirstPersonCamera } from './camera';
 import { tools, useHeld } from './input/input';
 import { jamMs, quality } from '../shared/gear.ts';
-import type { Net } from './net';
+import type { Net } from './net/net';
 import * as kills from './ui/kills';
 import { playerHands } from './water';
 import type { Drones } from './world/drones';

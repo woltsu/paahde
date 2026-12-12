@@ -5,7 +5,7 @@
 // /api/worlds/<id>/key). Join on your first time in a game goes through character creation (src/ui/lookView.ts: your
 // look, name and colour) first. Join loads the game: here if the page is the game's own,
 // else its page with &join (src/shell/entry.ts goes straight in). Back goes to the view you came from. A game that turned
-// us away (src/net.ts onEnded: locked, full, our name) comes back here saying why.
+// us away (src/net/net.ts onEnded: locked, full, our name) comes back here saying why.
 import type { WorldStats } from '../../shared/protocol.ts';
 import { TEXT } from '../../shared/text.ts';
 import { WORLD_ID } from '../../shared/world.ts';

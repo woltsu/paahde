@@ -22,7 +22,7 @@ import { HOTBAR_ACTIONS, isBound, kbd } from './input/bindings';
 import { aimHeld, stepSlot, tools, useHeld } from './input/input';
 import { rumble } from './input/gamepad';
 import { chargeBar, itemIcon, itemLabel } from './ui/inventory';
-import type { Net } from './net';
+import type { Net } from './net/net';
 import { DOWN_MS } from '../shared/ragdoll.ts';
 import type { DeathCause } from '../shared/protocol.ts';
 import { DeathDust } from './shell/deathDust';

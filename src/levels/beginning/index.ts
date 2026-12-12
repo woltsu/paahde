@@ -20,7 +20,7 @@ import { TEXT } from '../../../shared/text.ts';
 import { buildJunk, lowestOffset, settle, type Junk } from '../../teardown/junk.ts';
 import type { SiteLink, WorkSite } from '../../teardown/teardown.ts';
 import { fastForward } from '../../world/crash.ts';
-import type { SiteMsg } from '../../net.ts';
+import type { SiteMsg } from '../../net/net.ts';
 import { zoneAt } from '../../../shared/levels/datacenter.ts';
 import type { Post } from '../../render/post.ts';
 import { setLevelShade } from '../../world/materialLighting.ts';
@@ -92,9 +92,9 @@ export class BeginningStage implements Stage {
   /** Each gated door: its mesh, its bit and how far open (0..1). */
   private doors: { mesh: THREE.Mesh; bit: number; open: number; h: number }[] = [];
 
-  /** F at the hatch or the tug (src/net.ts tutorial). */
+  /** F at the hatch or the tug (src/net/net.ts tutorial). */
   private ask: (what: 'hatch' | 'tug') => void;
-  /** Where the server last said the tug stands (src/net.ts tug). */
+  /** Where the server last said the tug stands (src/net/net.ts tug). */
   private tugAt: () => TugPlace;
   /** Where we got off it, ahead of the server saying so (until it does: its place changes). */
   private parked: { at: TugPlace; was: TugPlace } | null = null;

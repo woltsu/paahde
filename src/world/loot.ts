@@ -1,4 +1,4 @@
-// Loot on the sand (shared/loot.ts, from the server via src/net.ts): broken gear at crash sites and near the
+// Loot on the sand (shared/loot.ts, from the server via src/net/net.ts): broken gear at crash sites and near the
 // spawn, caches out in the desert, things dropped from a full bag. Gear has its own model (FIND_MODELS); parts use the disassembly
 // part models (src/teardown/junk.ts); broken gear, parts and relics have a faint glow along their edges and a fainter pool
 // on the sand, in the colour of their quality (RARITY; relics warm), so they catch the eye among the crash-site debris;

@@ -100,7 +100,7 @@ export type ClientMsg =
   // slot: the selected hotbar slot (-1 none).
   // aim: a gun (or the jammer) in hand is raised to aim; others see it shouldered along the pitch.
   | { t: 'hands'; hands: Hands; slot?: number; aim?: boolean }
-  // Stall tracing (src/telemetry.ts → server/telemetry.ts): stalls seen since the last one, and a summary a minute.
+  // Stall tracing (src/net/telemetry.ts → server/telemetry.ts): stalls seen since the last one, and a summary a minute.
   | { t: 'telemetry'; ev: StallEvent[]; sum?: NetSummary }
   // Debug menu: a sandstorm right here (shared/storm.ts), after the usual warning; `front`: a mega-storm front at once;
   // `gas`: poison gas (shared/gas.ts) creeping in at once, by day too.
@@ -243,7 +243,7 @@ export type Hands = 0 | 1 | 2 | 3 | 4 | 5;
 // look: what they wear (shared/look.ts), omitted when the plain look (0).
 export type PlayerSnap = PlayerState & { id: number; color: number; look?: number; pitch: number; hands?: Hands; aim?: 1; item?: string; gear?: number; tiers?: number; down?: [number, number, number] };
 
-/** A stall the client saw (src/telemetry.ts), `ago` ms before it was sent, lasting `ms`:
+/** A stall the client saw (src/net/telemetry.ts), `ago` ms before it was sent, lasting `ms`:
  *  - down: no snapshots, though the server sent them on time (the network, server → us); `n` came in the burst after
  *  - up: snapshots on time, but our inputs weren't reaching the server (the network, us → server)
  *  - server: the snapshots' own server times were that far apart (the world's loop was late)
@@ -362,7 +362,7 @@ export type ServerMsg =
   | { t: 'died'; cause: DeathCause; push?: [number, number, number]; bolt?: number }
   /** `facing`: woken by the cart (docs/cart.md "Spawn"), the way to face it (PlayerState.facing): the camera turns there. */
   | { t: 'respawn'; facing?: number }
-  // You are somewhere else now: in level `level` (shared/levels.ts), standing as `state`. A teleport (src/net.ts drops
+  // You are somewhere else now: in level `level` (shared/levels.ts), standing as `state`. A teleport (src/net/net.ts drops
   // its prediction); the client switches the stage (src/levels/stage.ts) behind a fade.
   | { t: 'level'; level: number; state: PlayerState }
   // The beginning's warehouse tug (shared/levels/beginning.ts TUG, server/tutorial.ts): where yours stands parked, on

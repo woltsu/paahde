@@ -31,7 +31,7 @@ import * as THREE from 'three/webgpu';
 import type { FirstPersonCamera } from './camera';
 import { aimDown, breathHeld, tools, useHeld } from './input/input';
 import { playerHands } from './water';
-import type { Net } from './net';
+import type { Net } from './net/net';
 import type { ServerMsg } from '../shared/protocol.ts';
 import type { Guardians } from './world/guardians';
 import type { Drones } from './world/drones';

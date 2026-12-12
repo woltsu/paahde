@@ -21,50 +21,50 @@
 // - Loot (shared/loot.ts): what lies in the world, from the server; F asks to take it.
 // - Hands: what we hold (canteen, drinking, filling, a gun raised to aim) is sent when it changes and relayed in snapshots, cosmetic only;
 //   with it the selected hotbar slot.
-import { setWellsOn } from '../shared/wells.ts';
-import { buildingId, cargoId, grows, vehicleId } from '../shared/boxes.ts';
-import { NO_PULL, spawnState, step, type PlayerState } from '../shared/sim.ts';
-import { level } from '../shared/levels.ts';
-import { TUG, type TugPlace } from '../shared/levels/beginning.ts';
-import type { ClientMsg, DeathCause, Hands, Obituary, ServerMsg, SummonWhat } from '../shared/protocol.ts';
-import { PROTOCOL_VERSION } from '../shared/protocol.ts';
-import { decodeChunk, MAX_PENDING_INPUTS, unpackPlayerPose, type PlayerAppearance, type RemotePlayerSnap } from '../shared/network.ts';
-import { heal, pitchFromQ } from '../shared/dig.ts';
-import { bagShape } from '../shared/gear.ts';
-import { boxShape, fitPart, holdsCargo, tryMove, unfitPart } from '../shared/moves.ts';
-import { debrisItem, roomFor, scrapItem, sortItems, type Slots } from '../shared/items.ts';
-import type { Loot } from '../shared/loot.ts';
-import { tools } from './input/input';
-import { scrapChanged, scrapKey, scrapPiece, scrapTaken, type ScrapPiece } from '../shared/scrap.ts';
-import { crashChanged, crashSpent, crashTaken, crashVisited } from '../shared/crash.ts';
-import { setJetCrashes } from '../shared/jetcrash.ts';
-import { growChest } from '../shared/storage.ts';
-import { corpseBox, CORPSES } from '../shared/corpse.ts';
-import { CRASH_KINDS } from '../shared/crashKinds.ts';
-import type { CrashPiece } from '../shared/crashsites.ts';
-import type { SiteLink } from './teardown/teardown';
-import { serverBuild } from './shell/update';
-import { PAGE_URL } from './desktop';
-import { WORLD_ID } from '../shared/world.ts';
-import { myColor, myLook, myName, worldKey } from './profile';
+import { setWellsOn } from '../../shared/wells.ts';
+import { buildingId, cargoId, grows, vehicleId } from '../../shared/boxes.ts';
+import { NO_PULL, spawnState, step, type PlayerState } from '../../shared/sim.ts';
+import { level } from '../../shared/levels.ts';
+import { TUG, type TugPlace } from '../../shared/levels/beginning.ts';
+import type { ClientMsg, DeathCause, Hands, Obituary, ServerMsg, SummonWhat } from '../../shared/protocol.ts';
+import { PROTOCOL_VERSION } from '../../shared/protocol.ts';
+import { decodeChunk, MAX_PENDING_INPUTS, unpackPlayerPose, type PlayerAppearance, type RemotePlayerSnap } from '../../shared/network.ts';
+import { heal, pitchFromQ } from '../../shared/dig.ts';
+import { bagShape } from '../../shared/gear.ts';
+import { boxShape, fitPart, holdsCargo, tryMove, unfitPart } from '../../shared/moves.ts';
+import { debrisItem, roomFor, scrapItem, sortItems, type Slots } from '../../shared/items.ts';
+import type { Loot } from '../../shared/loot.ts';
+import { tools } from '../input/input';
+import { scrapChanged, scrapKey, scrapPiece, scrapTaken, type ScrapPiece } from '../../shared/scrap.ts';
+import { crashChanged, crashSpent, crashTaken, crashVisited } from '../../shared/crash.ts';
+import { setJetCrashes } from '../../shared/jetcrash.ts';
+import { growChest } from '../../shared/storage.ts';
+import { corpseBox, CORPSES } from '../../shared/corpse.ts';
+import { CRASH_KINDS } from '../../shared/crashKinds.ts';
+import type { CrashPiece } from '../../shared/crashsites.ts';
+import type { SiteLink } from '../teardown/teardown';
+import { serverBuild } from '../shell/update';
+import { PAGE_URL } from '../desktop';
+import { WORLD_ID } from '../../shared/world.ts';
+import { myColor, myLook, myName, worldKey } from '../profile';
 import { Telemetry } from './telemetry';
 
 /** Machine progress and table messages, handed to src/world/crash.ts and the disassembly mode (src/main.ts). */
 export type SiteMsg = Extract<ServerMsg, { t: 'siteState' | 'siteDone' | 'siteTake' | 'sites' | 'siteReset' | 'bench' | 'siteTook' | 'siteRolls' }>;
-import { EDIT_CHUNK, edits, TerrainEdits } from '../shared/terrain.ts';
-import { stormDrag, type Storm } from '../shared/storm.ts';
-import { vortexPull, vorticesNear, type Vortex } from '../shared/vortex.ts';
-import type { Pull } from '../shared/sim.ts';
-import type { Gas } from '../shared/gas.ts';
-import { F_STRIDE } from '../shared/guardians.ts';
-import type { Jet } from '../shared/jets.ts';
-import type { Harvester } from '../shared/harvester.ts';
-import { shiftToTimeOfDay } from '../shared/sun.ts';
-import { setPlaced } from '../shared/placed.ts';
-import { setVehicles, vehicleById } from '../shared/vehicles.ts';
-import type { PowerState } from '../shared/power.ts';
-import { setWires } from '../shared/wires.ts';
-import type { BedState } from '../shared/garden.ts';
+import { EDIT_CHUNK, edits, TerrainEdits } from '../../shared/terrain.ts';
+import { stormDrag, type Storm } from '../../shared/storm.ts';
+import { vortexPull, vorticesNear, type Vortex } from '../../shared/vortex.ts';
+import type { Pull } from '../../shared/sim.ts';
+import type { Gas } from '../../shared/gas.ts';
+import { F_STRIDE } from '../../shared/guardians.ts';
+import type { Jet } from '../../shared/jets.ts';
+import type { Harvester } from '../../shared/harvester.ts';
+import { shiftToTimeOfDay } from '../../shared/sun.ts';
+import { setPlaced } from '../../shared/placed.ts';
+import { setVehicles, vehicleById } from '../../shared/vehicles.ts';
+import type { PowerState } from '../../shared/power.ts';
+import { setWires } from '../../shared/wires.ts';
+import type { BedState } from '../../shared/garden.ts';
 
 const INTERP_MS = 100;
 /** Ceiling on the extra interpolation delay added for jitter. */
@@ -120,7 +120,7 @@ type Snapshot = { time: number; players: Map<number, RemotePlayerSnap> };
 
 export class Net {
   status = 'connecting';
-  /** Stall tracing (src/telemetry.ts): fed here and by the frame loop, reports to the server. */
+  /** Stall tracing (src/net/telemetry.ts): fed here and by the frame loop, reports to the server. */
   readonly telemetry = new Telemetry((msg) => this.connected && this.ws?.readyState === WebSocket.OPEN && (this.send(msg), true));
   id = 0;
   color = 0xffffff;
@@ -1125,4 +1125,4 @@ function lerpAngle(a: number, b: number, t: number): number {
   return a + d * t;
 }
 
-export { getBrowserId } from './profile';
+export { getBrowserId } from '../profile';

@@ -1,4 +1,4 @@
-// Stall tracing (docs/netcode.md "Telemetry"): src/net.ts tells it when inputs go out and snapshots come in,
+// Stall tracing (docs/netcode.md "Telemetry"): src/net/net.ts tells it when inputs go out and snapshots come in,
 // src/main.ts when each frame starts. From that it tells apart where a stall was:
 // - down: snapshots stopped coming though their server times stayed 50 ms apart (the network, server → us)
 // - up: snapshots on time, but the input after the acked one has waited long (the network, us → server)
@@ -7,7 +7,7 @@
 // - reconnect: the socket was closed, and for how long
 // Stalls go to the server in small batches, with a summary a minute (server/telemetry.ts writes them down). Cheap:
 // a few numbers per message and frame, a sort a minute.
-import type { ClientMsg, NetSummary, StallEvent } from '../shared/protocol.ts';
+import type { ClientMsg, NetSummary, StallEvent } from '../../shared/protocol.ts';
 
 /** A gap this long (ms) between snapshots, frames or an input and its ack counts as a stall. */
 const STALL_MS = 250;

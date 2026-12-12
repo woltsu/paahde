@@ -140,7 +140,7 @@ export class PlacedView {
     return m;
   }
 
-  /** The bedroll that is our spawn point (src/net.ts `spawn`): a lit lantern stands by its pillow, for us alone. */
+  /** The bedroll that is our spawn point (src/net/net.ts `spawn`): a lit lantern stands by its pillow, for us alone. */
   private spawnId: number | null = null;
   private lantern: THREE.Object3D | null = null;
 

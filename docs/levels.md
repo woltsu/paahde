@@ -68,7 +68,7 @@ play with are per world, and the datacenter should be somewhere you go, not anot
   desert-only for now: `riding` is dropped on entering a level with `!outdoors` (see "Getting in and out").
 - **Only the server changes `level`.** It never changes inside `step()`, and no input bit asks for it; inputs stay a
   bitmask. A change is a teleport: the server sets `p.state = spawnState in the new level`, clears queued inputs and
-  sends `{ t: 'level', level, state }`. The client treats it as `respawn` does now (`src/net.ts` "take the next
+  sends `{ t: 'level', level, state }`. The client treats it as `respawn` does now (`src/net/net.ts` "take the next
   reconciliation as a teleport"): the prediction buffer is dropped, no smoothing offset, and the stage is switched
   (below) behind a short fade.
 - **Snapshots.** `PlayerSnap` carries `level` (it is in `PlayerState`). The server sends each client only the remotes
@@ -205,7 +205,7 @@ explains it: the door is a door, and the hum gets louder as you come near.
 | `shared/protocol.ts` | `level` messages, `enter`, protocol bump |
 | `server/world.ts` | the gate (`outside`, `hunted`), level on save/load, the move, interest by level in `broadcast` |
 | `server/db.ts` | `players.level`, `players.y` (phase 2: `level` on dropped, world_loot, corpses, placed, vehicles) |
-| `src/net.ts` | the `level` message as a teleport |
+| `src/net/net.ts` | the `level` message as a teleport |
 | `src/main.ts` | the stage instead of the desert's modules |
 | `src/render/post.ts` | `setProfile` uniforms |
 | `src/world/pooledLight.ts` | `PooledPointLight`, as `PooledSpotLight` |

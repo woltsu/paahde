@@ -1,6 +1,6 @@
 // You as others see you: your name, colour and look (shared/look.ts), chosen in character creation on your first join
 // to a game (src/shell/lobby.ts, src/ui/lookView.ts; the look also on the main menu), kept in this browser and
-// sent with every join ('hello', src/net.ts). The name must pass
+// sent with every join ('hello', src/net/net.ts). The name must pass
 // shared/names.ts checkName, here as you type and again on the server. Also the browser's id (a secret: it is who you
 // are to every world) and the keys of the locked games you've given the password for (server/registry.ts).
 import { NAME_MAX } from '../shared/protocol.ts';

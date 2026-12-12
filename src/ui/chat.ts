@@ -5,7 +5,7 @@
 // world keeps them, so joining brings back its latest ones, faded, for when you open chat. The input keeps the keys
 // to itself, so typing doesn't walk or open menus.
 import { CHAT_MAX, type DeathCause, type Obituary } from '../../shared/protocol.ts';
-import type { Net } from '../net';
+import type { Net } from '../net/net';
 import { isBound } from '../input/bindings';
 import { onCloseMenus, tools, ui } from '../input/input';
 import { TEXT } from '../../shared/text.ts';

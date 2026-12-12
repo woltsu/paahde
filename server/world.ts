@@ -558,7 +558,7 @@ function moveTo(p: Player, to: PlayerState): boolean {
   if (p.down || !p.ready || performance.now() - p.movedAt < MOVE_GAP_MS) return false;
   p.movedAt = performance.now();
   const from = levelOf(p);
-  // The client forgot who it was drawing (src/net.ts teleport): the looks of whoever is there come whole again.
+  // The client forgot who it was drawing (src/net/net.ts teleport): the looks of whoever is there come whole again.
   p.appearances.clear();
   vehicleSrv.release(p.id, p.state.riding ? p.state : undefined);
   crash.leaveAll(p.id);
@@ -601,7 +601,7 @@ function onTutorial(p: Player, what: unknown) {
   if (what === 'skip') return void finishBeginning(p);
   if (what === 'tug') {
     const on = tutorial.mountTug(p.id, p.state);
-    if (on) p.state = on; // the client takes it with the next snapshot (src/net.ts reconcile)
+    if (on) p.state = on; // the client takes it with the next snapshot (src/net/net.ts reconcile)
     return;
   }
   if (what !== 'hatch') return;
@@ -754,7 +754,7 @@ function onMount(p: Player, id: unknown) {
   const r = v?.rider !== undefined ? vehicleSrv.board(p.id, p.state, id, rider && !rider.down ? rider.state : undefined)
     : vehicleSrv.mount(p.id, p.browserId, p.state, id);
   if (typeof r === 'string') return send(p.ws, { t: 'notice', text: r });
-  p.state = r; // the client takes it with the next snapshot (src/net.ts reconcile)
+  p.state = r; // the client takes it with the next snapshot (src/net/net.ts reconcile)
 }
 
 /** After a step (`before`: the state it started from): off the bike (the bike key): it's parked where they got off
@@ -766,7 +766,7 @@ function offBike(p: Player, before: PlayerState) {
   if (before.bike && !p.state.bike) vehicleSrv.release(p.id, before.riding ? p.state : undefined);
   else if (p.state.riding && !p.state.tow) {
     const towing = vehicleSrv.tryHitch(p.id, p.state);
-    if (towing) p.state = towing; // the client takes it with the next snapshot (src/net.ts reconcile)
+    if (towing) p.state = towing; // the client takes it with the next snapshot (src/net/net.ts reconcile)
   }
 }
 
@@ -819,7 +819,7 @@ function shadeCasters(now: number): Caster[] {
 
 // Heat builds up in the sun (server/water.ts); STROKE_S after the meter is full the player dies of heatstroke and respawns
 // at their bedroll or their pod, recovered.
-// The next snapshot carries the new position, which the client snaps to (src/net.ts reconcile).
+// The next snapshot carries the new position, which the client snaps to (src/net/net.ts reconcile).
 function heat(p: Player, dt: number, tod: number, serverNow: number) {
   const now = Date.now();
   // No weather in here (shared/levels.ts): no storm's shade, front or gas, and no vortex; the heat follows the level's climate.
@@ -1014,7 +1014,7 @@ function tickBots(elapsed: number, now: number, tod: number) {
   for (const f of furrows) terrain.crater(f.x, f.z, f.r, f.mm, false);
   const r = guardians.tick(dt, now, tod, list, everyone);
   for (const k of guardians.crashes()) dropSpoils(k);
-  // The bolts go out before the deaths they cause, so the client has the bolt to hold the death for (src/net.ts).
+  // The bolts go out before the deaths they cause, so the client has the bolt to hold the death for (src/net/net.ts).
   for (const p of prey) {
     for (const e of r.events) if ((e.level ?? DESERT) === DESERT && Math.hypot(e.x - p.state.x, e.z - p.state.z) < BOT_SEND_R) send(p.ws, e.msg);
     send(p.ws, guardians.msg(now, p.id, p.state.x, p.state.z));
@@ -1744,7 +1744,7 @@ function carryPassengers() {
       continue;
     }
     vehicleSrv.unboard(p.id);
-    p.state = pillionOff(p.state); // the client takes it with the next snapshot (src/net.ts reconcile)
+    p.state = pillionOff(p.state); // the client takes it with the next snapshot (src/net/net.ts reconcile)
   }
 }
 
@@ -1932,7 +1932,7 @@ const TRACE_GAP_MS = 2000;
 const STALL_KINDS = new Set(['down', 'up', 'server', 'frame', 'reconnect']);
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(Math.max(v, 0), 3_600_000)) : undefined);
 
-/** Stalls a client saw and its minute's summary (src/telemetry.ts), each traced at the time it happened. */
+/** Stalls a client saw and its minute's summary (src/net/telemetry.ts), each traced at the time it happened. */
 function onTelemetry(p: Player, ev: unknown, sum: unknown) {
   const now = performance.now();
   if (now - p.traceAt < TRACE_GAP_MS || !Array.isArray(ev)) return;

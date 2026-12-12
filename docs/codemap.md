@@ -9,7 +9,7 @@ when you find it stale.
 - `shared/sim.ts` — deterministic movement/physics, run by **both** client and server (docs/netcode.md)
 - `shared/protocol.ts` — WebSocket message types
 - `src/main.ts` — entry: renderer, scene, fixed-step game loop
-- `src/net.ts` — client netcode (prediction, reconciliation, interpolation, reconnect)
+- `src/net/net.ts` — client netcode (prediction, reconciliation, interpolation, reconnect)
 - `src/bots/` — enemies and bosses as the client has them from the server: `frames.ts` interpolates the 'bots'
   messages, `guardians.ts` (`GuardianFx`) and `bosses.ts` (`BossFx`) drive them and their sound, shake and hits. Their
   models, rigs and views live in `src/world/` (`guardians.ts`, `runner.ts`, `warden.ts`, `<boss kind>.ts`); `src/bots/`
@@ -597,5 +597,5 @@ Everything built is shared, and anyone can take a building down.
   enemies in Node (`cases/`), the world server under bot load (`server.ts`, `serverHook.ts`), two commits in turns and compared (`stats.ts`); read `docs/bench.md`
 - `tools/quality/` — the code quality report (`npm run quality`, `knip.json`, `biome.json`): dead code, complex, long and
   many-parameter functions, bloated modules; `measure.ts` gathers, `cli.ts` compares two commits and writes Markdown; read `docs/quality.md`
-- `src/telemetry.ts`, `server/telemetry.ts` — stall tracing to `data/telemetry.jsonl` (docs/netcode.md "Telemetry");
+- `src/net/telemetry.ts`, `server/telemetry.ts` — stall tracing to `data/telemetry.jsonl` (docs/netcode.md "Telemetry");
   read it with `node tools/telemetry.ts` (digest + HTML report, or `tail`)

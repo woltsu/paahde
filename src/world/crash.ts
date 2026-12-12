@@ -19,7 +19,7 @@ import { machineChanged, machineGround, setMachineProgress, setMachineShove } fr
 import { layoutOf } from '../../shared/machines.ts';
 import { frameScrap } from '../../shared/machineSteps.ts';
 import { attachAll, buildJunk, detailList, hideDetail, lowestOffset, pieceEmpty, restPiece, settle, type Junk } from '../teardown/junk.ts';
-import type { SiteMsg } from '../net.ts';
+import type { SiteMsg } from '../net/net.ts';
 import type { SiteLink, WorkSite } from '../teardown/teardown.ts';
 
 /** Machines are built (a few hundred meshes) when you come this close, and dropped beyond DROP_R. */
@@ -254,7 +254,7 @@ export class MachineSites {
     return best;
   }
 
-  /** A progress message from the server (src/net.ts onSite). `active` is the id the disassembly mode is working on:
+  /** A progress message from the server (src/net/net.ts onSite). `active` is the id the disassembly mode is working on:
    *  that machine is left to the mode (it animates the change); every other one is brought up to date at once. */
   apply(m: SiteMsg, active: string | null) {
     if (m.t === 'bench') return this.bench(m.id).set(m.job, active === m.id);

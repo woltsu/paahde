@@ -1,4 +1,4 @@
-// Vehicles standing in the world (shared/vehicles.ts, from the server via src/net.ts): the sand bike's model
+// Vehicles standing in the world (shared/vehicles.ts, from the server via src/net/net.ts): the sand bike's model
 // (src/bike.ts) or the quad's (src/quad.ts) where each one is, nobody riding it. A broken bike lies on its side, half
 // sunk in the sand (a broken quad stands nose down in it, tipped over onto one front wheel), glowing
 // along its edges in the colour of its parts' tier like broken gear on the sand (src/world/loot.ts); a working one

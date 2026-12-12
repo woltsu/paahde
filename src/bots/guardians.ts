@@ -29,7 +29,7 @@ import { gunSound } from '../gunSound';
 import { play } from '../sounds';
 import { tyreDust } from '../tyreDust';
 import { zaps } from '../world/zaps';
-import type { Net } from '../net';
+import type { Net } from '../net/net';
 import { claim } from '../ui/kills';
 import { Runners } from '../world/runner';
 import { Wardens } from '../world/warden';
@@ -386,7 +386,7 @@ export class GuardianFx {
     this.ear.copy(camera.position);
     if (!this.bound) {
       this.bound = true;
-      // A bolt that killed us comes late after a stall: we fall when it gets here on screen (src/net.ts).
+      // A bolt that killed us comes late after a stall: we fall when it gets here on screen (src/net/net.ts).
       net.holdDeath = (id) => this.bolts.flying(id);
       this.bolts.onBurst = (id, x, y, z, ground) => {
         guardianSound.boom(x, y, z, this.ear);

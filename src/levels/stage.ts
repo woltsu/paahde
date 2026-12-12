@@ -7,7 +7,7 @@ import type { Post } from '../render/post.ts';
 import type { PlayerState } from '../../shared/sim.ts';
 import type { Slots } from '../../shared/items.ts';
 import type { SiteLink, WorkSite } from '../teardown/teardown.ts';
-import type { SiteMsg } from '../net.ts';
+import type { SiteMsg } from '../net/net.ts';
 
 export type { PostProfile } from '../render/post.ts';
 
@@ -23,7 +23,7 @@ export type StageFrame = {
   worldTime: number;
   /** The server's clock (Net.serverTime, ms). */
   serverTime: number;
-  /** The local player as predicted (src/net.ts me): a level's gates and where they stand. */
+  /** The local player as predicted (src/net/net.ts me): a level's gates and where they stand. */
   me: PlayerState;
 };
 
@@ -47,7 +47,7 @@ export interface Stage {
   readonly ready: Promise<void>;
   /** A machine of the level's own you stand at, to take apart (the beginning's cabinet), or null. `link`: its session. */
   workSite?(me: PlayerState, link: (id: string) => SiteLink): WorkSite | null;
-  /** A disassembly message about one of its machines (src/net.ts onSite); true if it was. */
+  /** A disassembly message about one of its machines (src/net/net.ts onSite); true if it was. */
   site?(m: SiteMsg): boolean;
   /** What F does here before anything else (the beginning's hatch), or null. */
   interact?(me: PlayerState, bag: Slots | undefined): { prompt: string; act: () => void } | null;

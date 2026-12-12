@@ -119,7 +119,7 @@ turning into unlimited memory growth.
 
 ## Telemetry (stall tracing)
 
-Clients trace the stalls they see (`src/telemetry.ts`) and send them in small batches, with a summary a minute; the
+Clients trace the stalls they see (`src/net/telemetry.ts`) and send them in small batches, with a summary a minute; the
 world adds its own (`server/telemetry.ts`). Each world owns `telemetry.<world>.jsonl` next to the databases
 (`/opt/dadajam/data/` on the server), with one JSON line per event. Past 20 MiB it becomes `.1`; a bounded pending
 queue prevents a slow disk from growing memory without limit. Independent files prevent worlds racing during rotation.

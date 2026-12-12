@@ -16,7 +16,7 @@ import { zaps } from '../world/zaps';
 import { rifleSound } from '../rifleSound';
 import { play } from '../sounds';
 import { claim } from '../ui/kills';
-import type { Net } from '../net';
+import type { Net } from '../net/net';
 
 type BossesMsg = Extract<ServerMsg, { t: 'bosses' }>;
 

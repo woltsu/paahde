@@ -31,7 +31,7 @@ import { CLOTH, ITEMS, RETIRED, SCRAP, stackOf, WIRING } from '../../shared/item
 import { TONE_CURVES, toneControl, type ToneCurve } from '../render/post';
 import { summonLocalStorm } from '../storm';
 import { clockText, timeControl } from '../world/dayNight';
-import type { Net } from '../net';
+import type { Net } from '../net/net';
 import type { SummonWhat } from '../../shared/protocol.ts';
 import { labAllowed, SNAPSHOT_ID_RE, TEST, TEST_WORLD } from '../../shared/world.ts';
 import type { FlyCam } from '../flyCam';

@@ -106,7 +106,7 @@ test('a level: moved in on ready, seen only by those in it, refused drops, out a
   await until(() => levelMsgs(inside).length === 3);
   assert.equal(levelMsgs(inside)[2].state.level, 1);
   await until(() => inside.snap()?.state.level === 1);
-  // The one already in there comes with their whole look again (the client forgot it on the move: src/net.ts teleport).
+  // The one already in there comes with their whole look again (the client forgot it on the move: src/net/net.ts teleport).
   const moved = inside.messages.indexOf(levelMsgs(inside)[2]);
   await until(() => inside.messages.slice(moved).some((m) => m.t === 'snap' && m.appearance?.some((a) => a.id === other.id)));
   const stood = inside.snap().state;
