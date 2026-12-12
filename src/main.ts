@@ -1,25 +1,18 @@
 import { viewCull } from './world/viewCull';
-import { buildingBox, cargoBox, towerBox, vehicleBox } from '../shared/boxes.ts';
+import { towerBox } from '../shared/boxes.ts';
 import * as THREE from 'three/webgpu';
 import { BACK, DT, FORWARD, GRAB, isSlipFace, JUMP, quantizeYaw } from '../shared/sim.ts';
 import { quantizePitch } from '../shared/dig.ts';
 import { moveOf } from '../shared/effects.ts';
-import { scrapTarget } from '../shared/scrap.ts';
 import { allBeaten } from '../shared/bosses.ts';
 import { BENCH, CALM, LAB, TEST, WORLD_ID } from '../shared/world.ts';
-import { bedTarget, EMPTY, GROWN, SPROUTS } from '../shared/garden.ts';
-import { BEDROLL, bedLit, isPlaceable, placed } from '../shared/placed.ts';
-import { stationTarget } from '../shared/stations.ts';
-import { isTableId } from '../shared/crash.ts';
+import { placed } from '../shared/placed.ts';
 import { FirstPersonCamera } from './camera';
 import { addCrosshair } from './ui/crosshair';
 import { ShieldFx } from './held/shieldFx';
 import { InventoryHud } from './ui/inventory';
-import { itemLabel } from './ui/inventoryTips';
 import { stormAt } from '../shared/storm.ts';
-import { addItem, debrisItem, SCRAP } from '../shared/items.ts';
-import { isBound, kbd } from './input/bindings';
-import { readInput, takePickup, ui } from './input/input';
+import { readInput, ui } from './input/input';
 import { pollPad } from './input/gamepad';
 import { LocatorBar } from './ui/locator';
 import { Menu } from './ui/menu';
@@ -33,6 +26,8 @@ import { myLook as storedLook } from './profile';
 import { bodyScale, unpackLook } from '../shared/look.ts';
 import { loadScavenger } from './models/scavenger';
 import { Avatars } from './frame/avatars';
+import { Interactions } from './frame/interactions';
+import { Remarks } from './frame/remarks';
 import { play } from './audio/sounds';
 import { Post } from './render/post';
 import * as env from './world/env';
@@ -42,8 +37,7 @@ import { Placer } from './held/placing';
 import { CrashSound } from './audio/crashSound';
 import { listen } from './audio/echo';
 import { tickEchoBus } from './audio/acoustics';
-import { coreCrashSites, crashSitesNear, debrisTarget } from '../shared/crashsites.ts';
-import { CRASH_KINDS } from '../shared/crashKinds.ts';
+import { coreCrashSites, crashSitesNear } from '../shared/crashsites.ts';
 import { clockText } from './world/dayNight';
 import { DebugMenu } from './ui/debugMenu.ts';
 import { AudioBench } from './audio/audioBench';
@@ -59,12 +53,9 @@ import { uiSound } from './audio/uiSound';
 import { slideSound } from './audio/slideSound';
 import { audio } from './audio/audio';
 import { heightAt } from '../shared/terrain.ts';
-import { biome } from '../shared/biomes.ts';
-import { indoors, inShelter } from '../shared/shelters.ts';
-import { waterAt, WELL, wellAt, wellSpec } from '../shared/wells.ts';
+import { indoors } from '../shared/shelters.ts';
 import { wellSound } from './audio/wellSound';
 import { towerSound } from './audio/towerSound';
-import { pickupSound } from './audio/pickupSound';
 import { DynamicResolution } from './render/resolution';
 import { graphics, onGraphics } from './render/graphics';
 import { autoGraphicsFrame } from './render/autoGraphics';
@@ -93,25 +84,18 @@ import { BenchMenu } from './ui/benchMenu';
 import { BuildMenu } from './ui/buildMenu';
 import { machinesAt } from '../shared/crash.ts';
 import { LAB_LOOK } from '../shared/lab.ts';
-import { junkSpec, SALVAGE } from '../shared/salvage.ts';
-import { bagShape, equipped, isBuilding, locatorRange, quality, spyglassZoom, stormWarnS } from '../shared/gear.ts';
-import { lootPrompt } from './world/loot';
+import { equipped, locatorRange, quality, spyglassZoom, stormWarnS } from '../shared/gear.ts';
 import { cartTargets, ownVehicleTargets } from './world/vehicles';
-import { parked, vehicles, vehicleTarget, pillionTarget } from '../shared/vehicles.ts';
-import { cartTarget } from '../shared/cart.ts';
-import { WRENCH } from '../shared/crafting.ts';
+import { parked, vehicles } from '../shared/vehicles.ts';
 import type { Tower } from './world/carts';
 import { corpseTargets } from './world/corpses';
-import { corpsesNear } from '../shared/corpse.ts';
-import { openBoxes, TOWER_REACH_SPOT } from '../shared/storage.ts';
-import { climbingOn, DECK_STEP, GRAB_REACH, SPOT_ITEMS, SPOTS, spotNear, TOWER, towersNear } from '../shared/towers.ts';
+import { climbingOn, SPOTS } from '../shared/towers.ts';
 import { darkAt, windSpeed } from '../shared/power.ts';
 import { Chat } from './ui/chat';
 import { joinGate } from './shell/joinGate';
 import { prologue } from './shell/prologue';
 import { tools } from './input/input';
 import { Trophies } from './world/trophies';
-import { nearPod } from '../shared/podSpot.ts';
 import { isTrophy, trophyFree } from '../shared/trophies.ts';
 import { update } from './shell/update';
 import { registerPooledLights } from './world/pooledLight.ts';
@@ -121,7 +105,7 @@ import { gpuIdle, LoadingGate } from './frame/loadingGate';
 import { Warmup } from './shell/warmup';
 import { DesertStage } from './levels/desert';
 import { StageSwitch, type Stage } from './levels/stage';
-import { doorAt, level } from '../shared/levels.ts';
+import { level } from '../shared/levels.ts';
 import { setGround } from './ground.ts';
 import { buildBed } from './levels/datacenter/ambience';
 import { BEDS } from './audio/audioConfig';
@@ -229,15 +213,6 @@ net.onSite = (m) => {
   } else if (m.t === 'siteDone') teardown.applyDone(m.i);
   else teardown.applyTake(m.i, m.by === net.id);
 };
-// Scrap the machine on the disassembly table, finished or not (what is still on it is destroyed and pays more), if the scrap fits in the bag.
-const scrapBench = (at: string) => {
-  const n = machines.tableMenu(at, net.boxes.bag).scrap;
-  if (!addItem([...(net.boxes.bag ?? [])], SCRAP, n, () => 0, bagShape(net.boxes.equip))) return false;
-  net.benchScrap(at);
-  pickupSound.play();
-  hud.toast(TEXT.notice.got(n, itemLabel(SCRAP)));
-  return true;
-};
 const benchMenu = new BenchMenu(renderer.domElement);
 const buildMenu = new BuildMenu(renderer.domElement); // the wrench's (src/held/placing.ts)
 // The bosses' trophies (shared/trophies.ts): in the menu once won and while not up; their models are made from the bosses'.
@@ -295,14 +270,6 @@ speech.onSaid = (id, showS) => { if (id === 'start') setTimeout(() => hud.oneTim
 guardianFx.onAggro = (kind) => speech.event('aggro', kind);
 guardianFx.onKill = (kind) => speech.event('killed', kind);
 bossFx.onKill = () => speech.event('killed', 'boss');
-/** The find last looked at, so the character remarks on it once per look (src/speechLines.ts 'see'). */
-let seenFind: number | null = null;
-/** The vehicle (id and whether it works) we last looked at, for the speech. */
-let seenVehicle: string | null = null;
-/** The machine or wreck last in reach ('near'), and the item ids in the bag at the last frame ('got'; null until the
- *  bag first arrives: what we log in with is old news). */
-let seenSite: string | null = null;
-let bagIds: Set<number> | null = null;
 const menu = new Menu(renderer.domElement, (v) => post.setAoIntensity(v));
 menu.onSkip = () => net.tutorial('skip');
 const telescope = new Telescope(orbit);
@@ -348,24 +315,7 @@ net.onNotice = (text) => {
   }
   hud.toast(text);
 };
-/** At an electric well that doesn't run (shared/wells.ts), and why: its pump's parts, or its power. */
-function dryWell(m: { x: number; y: number; z: number }): 'parts' | 'power' | null {
-  if (waterAt(m.x, m.y, m.z)) return null;
-  const w = wellAt(m.x, m.y, m.z, 0, placed, true);
-  return w ? (wellSpec(w.parts) ? 'power' : 'parts') : null;
-}
-
-function bagFull() {
-  hud.toast(TEXT.notice.bagFull);
-  uiSound.full();
-  speech.event('bagFull', undefined);
-}
 const placer = new Placer(net, placedView, buildMenu);
-// The cart key (the rotate key, R / d-pad ←, free when nothing's being put down): the cart in view (anyone's) unfolds or packs.
-let cartKey = false;
-addEventListener('keydown', (e) => {
-  if (!ui.inventoryOpen && !e.repeat && !e.ctrlKey && !e.metaKey && isBound('rotate', e.code)) cartKey = true;
-});
 const wiring = new Wiring(net, wireView);
 
 window.addEventListener('resize', () => {
@@ -431,6 +381,9 @@ net.onFace = (facing) => {
   orbit.pitch = 0;
 };
 levels.onBroken = () => { audio.suspendForRecovery(); showReload(TEXT.recovery.update); };
+// What F reaches and does each frame (src/frame/interactions.ts).
+const remarks = new Remarks({ net, speech, sky, survival, storm, gas, bossFx });
+const interactions = new Interactions({ net, orbit, fly, hud, survival, speech, placer, wiring, benchMenu, levels, machines, teardown, lootView, wrecks });
 if (location.search.includes('debug')) Object.assign((window as unknown as { dbg: object }).dbg, { levels, fly, dcBed: { buildBed }, beds: BEDS, fall: () => import('./levels/beginning/sound.ts') });
 terrain.loading = true;
 let joined = false; // until the first welcome, net.me is the default spawn, not our saved position
@@ -621,198 +574,10 @@ renderer.setAnimationLoop((time) => {
   towerSound.update(ear, net.towersAlive, playerHands.held === 'jammer' || playerHands.held === 'receiver',
     windSpeed(net.worldTime(), stormAt(net.storms, ear.x, ear.z, net.serverTime())),
     (id) => SPOTS.reduce((a, _, i) => a + Math.max(0, quality(net.boxes[towerBox(id, i)]?.[0])), 0) / (SPOTS.length * 3), L.things);
-  // What F can reach: the desert's stations, beds, scrap, machines, loot, chests, bikes, only where its things are.
-  const here = net.connected && L.things;
-  // F: use the work station in view, else tend the plant bed in view (planted beds can't be touched
-  // while they grow), else pick up scrap, else (canteen out, at the pump) fill the canteen.
-  const station = here ? stationTarget(net.me, quantizeYaw(orbit.yaw), quantizePitch(orbit.pitch)) : null;
-  // Placing from the hotbar, building with the wrench and G to pick placed things up (src/held/placing.ts); its prompt goes after F's.
-  const placing = placer.update(survival.slot, net.me, quantizeYaw(orbit.yaw), quantizePitch(orbit.pitch), L.building, (t) => hud.toast(t));
-  // A building in view (the windmill, the battery station): F opens it next to the bag, to swap its parts. At a running
-  // well's tap with the water bottle out, F fills the bottle instead (src/survival.ts).
-  const atTap = playerHands.held === 'canteen' && placing.target?.kind === WELL && !!waterAt(net.me.x, net.me.y, net.me.z);
-  const building = !station && placing.target && isBuilding(placing.target.kind) && !atTap ? placing.target : null;
-  const buildingPrompt = building ? TEXT.prompt.open(itemLabel(building.kind)) : null;
-  // Where a radio tower's fixture is fitted (shared/towers.ts SPOTS: its cabinet, the dish deck's and the top deck's
-  // boxes): F opens it next to the bag, to fit its parts.
-  const spot = here && !net.down && !station && !building ? spotNear(s.x, s.y, s.z, TOWER_REACH_SPOT) : null;
-  const fixture = spot && net.boxes[towerBox(spot.t.id, spot.i)] ? towerBox(spot.t.id, spot.i) : null;
-  const fixturePrompt = fixture && spot ? TEXT.prompt.open(itemLabel(SPOT_ITEMS[spot.i])) : null;
-  // A bedroll in view (anyone's): F makes it where we wake up after dying, or stops that (net.spawn).
-  const roll = !station && placing.target?.kind === BEDROLL ? placing.target : null;
-  const rollPrompt = roll ? (net.spawn?.id === roll.id ? TEXT.prompt.dontSleepHere : TEXT.prompt.sleepHere) : null;
-  // A motorcycle in view (shared/vehicles.ts): F repairs a broken one (its part slots next to the bag), gets on a
-  // working one, or opens its cargo from the back. On the bike, F gets off.
-  // A quad someone rides, its back seat free: F gets on behind them. On its back, F gets off.
-  const onBike = s.riding || !!s.pillion;
-  const vehicle = here && !net.down && !onBike && !station && !building
-    ? vehicleTarget(net.me, orbit.yaw, orbit.pitch) : null;
-  const backOf = here && !net.down && !onBike && !station && !building && !vehicle
-    ? pillionTarget(net.me, orbit.yaw, orbit.pitch, (id) => {
-      const o = others.find((q) => q.id === id && q.riding);
-      return o ? { x: o.x, y: o.y, z: o.z, heading: o.facing } : null;
-    }) : null;
-  const ridePrompt = backOf ? TEXT.prompt.getOn : !vehicle ? null : !vehicle.v.up ? TEXT.prompt.repair(itemLabel(vehicle.v.kind))
-    : vehicle.rear ? TEXT.prompt.open(TEXT.boxes.cargo) : TEXT.prompt.getOn;
-  // The cart (shared/cart.ts, anyone's): F on its tongue, linked to a bike or quad, lets it go; anywhere else on it opens
-  // its box.
-  const cart = here && !net.down && !onBike && !station && !building && !vehicle
-    ? cartTarget(net.me, orbit.yaw, orbit.pitch, vehicles) : null;
-  const unhitch = !!cart && cart.tongue && cart.v.hitched !== undefined;
-  const cartPrompt = !cart ? null : unhitch ? TEXT.prompt.unhitch : net.boxes[cargoBox(cart.v.id)] ? TEXT.prompt.open(itemLabel(cart.v.kind)) : null;
-  // The cart, let go of the bike: the cart key unfolds it, or packs it again (server/vehicles.ts unfold). Not with
-  // something in hand that the same key turns (a placeable, the wrench).
-  const heldKind = (net.boxes.bag ?? [])[survival.slot]?.kind;
-  const folding = !!cart && cart.v.hitched === undefined && !(heldKind && (isPlaceable(heldKind) || heldKind === WRENCH));
-  const foldPrompt = folding ? `${kbd('rotate')}${cart!.v.open ? TEXT.prompt.pack : TEXT.prompt.unfold}` : null;
-  if (cartKey && folding) net.unfoldCart(cart!.v.id, !cart!.v.open);
-  cartKey = false;
-  const bed = here && !station ? bedTarget(net.me, quantizeYaw(orbit.yaw), quantizePitch(orbit.pitch), placed) : null;
-  const bedState = bed ? net.garden.get(bed.id) : undefined;
-  const bedStage = bed ? (bedState?.stage ?? EMPTY) : -1;
-  const tend = bedStage === EMPTY ? TEXT.prompt.plantSeeds : bedStage === GROWN ? TEXT.prompt.harvest : null;
-  // Sprouts grow only under a UV lamp (shared/garden.ts).
-  const growing = bedStage === SPROUTS && bed ? (bedLit(bed) ? `<span>${Math.round((bedState?.grow ?? 0) * 100)}%</span>` : `<span class="bad">${TEXT.prompt.needsUvLamp}</span>`) : null;
-  const target = here && !station && !bed ? scrapTarget(net.me, quantizeYaw(orbit.yaw), quantizePitch(orbit.pitch)) : null;
-  // Debris at the crash sites (hull plates, pipes, ...) is picked up as what it gives: scrap or cloth (shared/items.ts debrisItem).
-  const debris = here && !station && !bed && !target ? debrisTarget(net.me, quantizeYaw(orbit.yaw), quantizePitch(orbit.pitch)) : null;
-  const debrisPrompt = debris ? TEXT.prompt.pickUp(itemLabel(debrisItem(CRASH_KINDS[debris.kind].node))) : null;
-  const find = here && !station && !bed && !target && !debris ? lootView.target(net.me, orbit.yaw) : null;
-  const findPrompt = find ? lootPrompt(find, itemLabel) : null;
-  // Machines at the crash sites: a small one is picked up (it goes in the bag); a large one is taken apart where
-  // it lies. A carried one is taken apart on a dismantling bench.
-  const nearSite = here && !station && !bed && !target && !debris && !find ? machines.nearest(net.me.x, net.me.z) : null;
-  const small = nearSite ? junkSpec(nearSite.site.kind).carry && !nearSite.site.lab : false;
-  // A small one is picked up with F; a big one starts its disassembly by itself when you come close (src/teardown).
-  const site = small ? nearSite : null;
-  if (nearSite && !small && !teardown.active) teardown.begin(machines.workSite(nearSite, net.siteLink(nearSite.site.id)));
-  // A machine of the level's own (the beginning's cabinet): the same, in its frame.
-  const levelSite = !teardown.active && net.connected && !net.down && stage.level === net.me.level ? stage.workSite?.(net.me, (id) => net.siteLink(id)) : null;
-  if (levelSite) teardown.begin(levelSite);
-  // A machine on the disassembly table is worked like a big one: it starts by itself when you stand at the table.
-  if (!teardown.active && !benchMenu.isOpen && here) {
-    const b = machines.benchNear(net.me.x, net.me.z, 3.5);
-    const job = b?.site(net.siteLink(b.id), () => scrapBench(b.id));
-    if (job) teardown.begin(job);
-  }
-  // Its frame was scrapped (by us or someone else) while we work on it: it is gone.
-  if (teardown.current && !isTableId(teardown.current.id) && machines.isSpent(teardown.current.id)) teardown.end();
-  // Close to a machine that is not being worked (a small one to carry home): its steps and parts, as when working it.
-  teardown.setNear(site?.junk ? { label: junkSpec(site.site.kind).label, steps: site.junk.steps.filter((s) => !s.done).length, parts: site.junk.slots.filter((s) => !s.taken).length, scrap: false } : null);
-  // Salvage wrecks (src/world/wrecks.ts) are always carried home.
-  const wreck = here && !station && !bed && !target && !debris && !site ? wrecks.nearest(net.me.x, net.me.z) : null;
-  const sitePrompt = site ? (small ? TEXT.prompt.pickUp(junkSpec(site.site.kind).label) : TEXT.prompt.disassemble(junkSpec(site.site.kind).label))
-    : wreck ? TEXT.prompt.pickUp(SALVAGE[wreck.kind].label) : null;
-  const tableAt = station?.kind === 'disassembly' ? station.id : null;
-  const table = tableAt ? machines.tableMenu(tableAt, net.boxes.bag) : null;
-  const use = !station ? null : station.kind === 'workbench' ? TEXT.prompt.useWorkbench : TEXT.prompt.useTable;
-  // A dead player's pack (shared/corpse.ts) lying here: F opens it next to the bag, like a chest.
-  const pack = here && !net.down && !station && !bed && !target && !debris && !find && !site && !wreck
-    && corpsesNear(net.me).some((b) => net.boxes[b]);
-  // A chest in reach (shared/storage.ts): F opens it next to the bag.
-  const chest = here && !net.down && !station && !bed && !target && !debris && !find && !site && !wreck && !pack
-    && openBoxes(net.me).some((b) => b.startsWith('store') && net.boxes[b]);
-  const packPrompt = pack ? TEXT.prompt.openPack : chest ? TEXT.prompt.openChest : null;
-  // A piece that came off a machine and lies by you can be picked up to be turned and taken apart in the hands; F again sets it down.
-  const pieceHere = teardown.active && !teardown.holding ? teardown.pieceNear(net.me) : null;
-  const piecePrompt = teardown.holding ? TEXT.prompt.putDown : pieceHere ? TEXT.prompt.pickUp(pieceHere.label) : null;
-  // A level's door (Level.doors: the datacenter's entrance out in the desert, its exit inside): F goes through, even on
-  // the bike (it stays parked at the door). No text says where it leads.
-  const door = net.connected && !net.down ? doorAt(L, s.x, s.y, s.z) : undefined;
-  const atDoor = door !== undefined;
-  const doorPrompt = atDoor ? TEXT.prompt.open(TEXT.places.steelDoor) : null;
-  // Near the door the level's stage is built ahead, so going in only has to compile it (behind the fade).
-  for (const d of L.doors()) if (Math.hypot(s.x - (d.trigger[0] + d.trigger[1]) / 2, s.z - (d.trigger[4] + d.trigger[5]) / 2) < 60) levels.prefetch(d.to);
-  // What the level asks F for first (the beginning's pod hatch).
-  const levelAct = net.connected && !net.down && stage.level === net.me.level ? (stage.interact?.(net.me, net.boxes.bag) ?? null) : null;
-  // A radio tower's ladder (shared/towers.ts): F grabs it in reach; on it, F steps off at a deck or its foot, or lets go
-  // (shared/sim.ts GRAB). On it, that's all F does.
-  const climbing = !!s.climb;
-  const ladder = here && !net.down && !onBike && (climbing || !use) ? L.ladder?.(s.x, s.y, s.z, climbing ? 0.3 : GRAB_REACH) ?? null : null;
-  const ladderPrompt = !ladder ? null : !climbing ? TEXT.prompt.climb
-    : ladder.decks.some((d) => Math.abs(d - s.y) < DECK_STEP) || s.y <= ladder.bottom + DECK_STEP ? TEXT.prompt.stepOff : TEXT.prompt.letGo;
-  const fPrompt = climbing ? ladderPrompt : levelAct?.prompt ?? doorPrompt ?? piecePrompt ?? use ?? buildingPrompt ?? fixturePrompt ?? ladderPrompt ?? rollPrompt ?? ridePrompt ?? cartPrompt ?? tend ?? target ?? debrisPrompt ?? findPrompt ?? sitePrompt ?? packPrompt;
-  // A wiring coil in hand: stringing power lines between connectors (src/held/wiring.ts).
-  const wirePrompt = wiring.update(survival.slot, net.me, quantizeYaw(orbit.yaw), quantizePitch(orbit.pitch), !net.down && !fly.active, (t) => hud.toast(t));
-  const extra = [growing, wirePrompt, placing.prompt, foldPrompt].filter(Boolean).join(' ');
-  hud.setTarget(fPrompt && extra && typeof fPrompt === 'string' ? `${kbd('interact')}${fPrompt} ${extra}` : (fPrompt ?? (extra || null)));
-  const interact = takePickup() && !fly.active;
-  if (interact && ladderPrompt && (climbing || fPrompt === ladderPrompt)) tools.grab = true;
-  else if (interact && levelAct) levelAct.act();
-  else if (interact && atDoor) net.enter();
-  else if (interact && onBike) tools.getOff = true; // (src/input/input.ts: the bike key's input, one tick)
-  else if (interact && piecePrompt) {
-    if (teardown.holding) teardown.putDown();
-    else teardown.hold(pieceHere!.piece);
-  } else if (interact) {
-    if (use) {
-      if (station!.kind === 'workbench') hud.open();
-      else if (table && (table.job || table.kinds.length)) {
-        benchMenu.open({
-          job: table.job,
-          kinds: table.kinds,
-          place: (kind) => net.crashUse(tableAt!, kind),
-          scrap: () => (teardown.current?.id === tableAt ? teardown.scrap() : scrapBench(tableAt!)),
-        });
-      } else hud.toast(TEXT.notice.nothingToTakeApart);
-    } else if (building) hud.open(buildingBox(building.id));
-    else if (fixture) hud.open(fixture);
-    else if (roll) net.spawnToggle(roll.id);
-    else if (backOf) net.mount(backOf.id);
-    else if (vehicle) {
-      if (!vehicle.v.up) hud.open(vehicleBox(vehicle.v.id));
-      else if (vehicle.rear) hud.open(cargoBox(vehicle.v.id));
-      else net.mount(vehicle.v.id);
-    }
-    else if (cartPrompt && cart) {
-      if (unhitch) net.unhitch(cart.v.id);
-      else hud.open(cargoBox(cart.v.id));
-    }
-    else if (tend && bed) net.tend(bed.id);
-    else if (target) {
-      if (net.pickup(target)) pickupSound.play();
-      else bagFull();
-    } else if (debris) {
-      if (net.debrisTake(debris)) pickupSound.play();
-      else bagFull();
-    } else if (find) {
-      if (net.lootTake(find.id)) pickupSound.play();
-      else bagFull();
-    } else if (site) {
-      net.crashTake(site.site.id);
-    } else if (wreck) net.crashTake(wreck.id);
-    else if (pack || chest) hud.open();
-  }
-  const targeted = levelAct !== null || doorPrompt !== null || piecePrompt !== null || use !== null || buildingPrompt !== null || fixturePrompt !== null || ladderPrompt !== null || rollPrompt !== null || ridePrompt !== null || cartPrompt !== null || tend !== null || target !== null || debrisPrompt !== null || findPrompt !== null || sitePrompt !== null || packPrompt !== null;
+  const reach = interactions.update(L, stage, others);
+  const { targeted, interact } = reach;
   survival.update(frameDt, net.me, targeted, interact && !targeted, clockText(sky.day.tod));
-  const w = net.water;
-  const m = net.me;
-  speech.update(frameDt, { day: sky.day.elevation > 0, indoors: L.indoors || indoors(m.x, m.y, m.z), shelter: L.things && inShelter(m.x, m.y, m.z),
-    atPump: L.things && !!waterAt(m.x, m.y, m.z), dryWell: L.things ? dryWell(m) : null, mudflat: L.things && biome('mudflat', m.x, m.z) > 0.7, heat: survival.heatLevel, rising: w.rising, shade: w.shade, sips: w.sips, maxSips: w.maxSips,
-    storm: storm.level, stormWarning: storm.warning, frontComing: storm.frontComing, choking: storm.choking, lee: storm.lee, gasComing: gas.coming, gassed: gas.gassing, riding: s.riding && !s.tug, boss: bossFx.combat,
-    bag: net.boxes.bag ?? [], dead: survival.dead || net.down !== null, atPod: L.things && nearPod(m.x, m.z, 4),
-    underTower: L.things && towersNear(m.x, m.z, 14).some((t) => m.y < t.y + 3),
-    towerTop: L.things && towersNear(m.x, m.z, 8).some((t) => m.y > t.y + TOWER.height - 0.5), towerVoice: towerSound.hearing,
-    beat: stage.level === m.level && stage.beat ? { ...stage.beat(m), gates: m.gates } : null });
-  const vehicleKey = vehicle ? `${vehicle.v.id}:${vehicle.v.up}` : null;
-  if (vehicleKey !== seenVehicle) {
-    seenVehicle = vehicleKey;
-    if (vehicle) speech.event('vehicle', vehicle.v);
-  }
-  if ((find?.id ?? null) !== seenFind) {
-    seenFind = find?.id ?? null;
-    if (find) speech.event('see', find);
-  }
-  const nearKey = site ? `m${site.site.id}` : wreck ? `w${wreck.id}` : null;
-  if (nearKey !== seenSite) {
-    seenSite = nearKey;
-    if (site) speech.event('near', { kind: site.site.kind, carry: small });
-    else if (wreck) speech.event('near', { kind: wreck.kind, carry: true });
-  }
-  if (net.boxes.bag) {
-    for (const it of net.boxes.bag) if (it && bagIds && !bagIds.has(it.id)) speech.event('got', it);
-    bagIds = new Set(net.boxes.bag.flatMap((it) => (it ? [it.id] : [])));
-  }
+  remarks.update(frameDt, L, stage, reach);
   hud.update(net.me);
 
   const ri = renderer.info.render as { drawCalls?: number; calls?: number; triangles: number };
