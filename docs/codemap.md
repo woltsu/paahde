@@ -218,7 +218,7 @@ when you find it stale.
   minutes by the pod build heat slower and stop short of heatstroke (`Heat.arrivedAt`, set in server/world.ts)
 - `shared/health.ts` — health (`HEALTH_MAX`), apart from heat: blows go through `hurt` in server/world.ts (a shield
   takes each one whole), heatstroke, choking and vortices take it all (`die`); server-side only for now
-- Dying on the client: `src/water.ts` times it (grey `deathGrade` in `src/render/post.ts`, muffle `audio.setMuffled`, the
+- Dying on the client: `src/survival.ts` times it (grey `deathGrade` in `src/render/post.ts`, muffle `audio.setMuffled`, the
   fade to black and back in after the server's `respawn`); under the black `src/shell/deathDust.ts` shows a hint
   (`TEXT.deathHints`) on a dust screen
 - `src/shell/dustScreen.ts` — dust screen: blown sand on the dark with a script of text cards (`DustScript`: prose, title,
@@ -227,7 +227,7 @@ when you find it stale.
   (`src/shell/prologue.ts`) and the death hint are scripts for it
 - `shared/temperature.ts` — air/felt °C by time of day (drives thirst); `shared/shade.ts` — sun ray march (shade;
   counts huts, wrecks, players and bikes, built tarps)
-  tuning, drained and validated in `server/water.ts`, HUD + `playerHands` in `src/water.ts`
+  tuning, drained and validated in `server/water.ts`, HUD in `src/survival.ts`, `playerHands` in `src/held/hands.ts`
 - `shared/storm.ts` — local sandstorms (path, strength, warning) and rare world-wide storm fronts (mega-storms: choke
   you in the open, `sheltered` = a shelter or the lee of rock; death tally in server/world.ts); scheduled by
   `server/storm.ts`, heat in `server/water.ts`, beep/banner/locator in `src/weather/storm.ts`, dust columns and the front's wall
@@ -371,7 +371,7 @@ Everything built is shared, and anyone can take a building down.
   load all the time (`WELL_IDLE_W`, lamp lit); it runs (`PowerState.wells`, `setWellsOn`) while its grid could give the
   pump `wellSpec().watts` right now (wind left over, or a bottle's worth in the batteries), and each bottle filled
   takes that out of them (server/power.ts `pump`). The canteen fills at its spigot (`waterAt`: a pump or a running
-  well, the fill time by the parts; server/water.ts `fill`, src/water.ts); no water table, it goes wherever a building
+  well, the fill time by the parts; server/water.ts `fill`, src/survival.ts); no water table, it goes wherever a building
   can. Drawn with its lamp, wet patch and drip in `src/world/placed.ts`, hum and pump in `src/audio/wellSound.ts`; the
   character remarks on a dry one (`src/speechLines.ts` `well.dry`). Model `tools/blender/well.py`
 - `shared/power.ts` — electricity, somewhat realistic in game time (`GAME_SPEED`: a game day is 30 real min): the

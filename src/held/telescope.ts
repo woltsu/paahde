@@ -1,4 +1,4 @@
-// Spyglass (a hotbar item, src/water.ts). With it out, hold the use button (left/right mouse, E or Q) to
+// Spyglass (a hotbar item, src/survival.ts). With it out, hold the use button (left/right mouse, E or Q) to
 // raise it to the eye; once the raise clip (src/held/viewmodel.ts) has played, the view zooms in behind a round
 // lens mask and the mouse wheel sets the zoom, up to what its parts allow (shared/gear.ts spyglassZoom). In third
 // person the view comes in to the eye first, like a scoped gun's (src/camera.ts aimIn).
@@ -18,7 +18,7 @@ import { wrecksNear } from '../../shared/wrecks.ts';
 import type { FirstPersonCamera } from '../camera';
 import { aimHeld } from '../input/input';
 import type { LocatorTarget } from '../ui/locator';
-import { playerHands } from '../water';
+import { playerHands } from './hands.ts';
 
 /** Length of the TelescopeRaise clip (s): the view zooms once it's at the eye. */
 const RAISE_S = 0.35;

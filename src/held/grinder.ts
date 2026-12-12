@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import { actionHeld } from '../input/input.ts';
 import { grinderSound } from '../audio/grinderSound.ts';
-import { playerHands } from '../water.ts';
+import { playerHands } from './hands.ts';
 
 /** How far (m) the disc reaches from the eye. */
 const REACH = 2.3;

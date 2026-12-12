@@ -48,14 +48,14 @@ export const hazeFalloff = uniform(0.012);
 export const hazeFar = uniform(290);
 /** Heat-haze shimmer strength (post). 0 disables, 1 default, >3 looks like water. */
 export const heatHaze = uniform(1);
-/** Heatstroke coming on, 0 (heat meter at 60% or less) .. 1 (full); set by the HUD (water.ts), drawn by post. */
+/** Heatstroke coming on, 0 (heat meter at 60% or less) .. 1 (full); set by the HUD (src/survival.ts), drawn by post. */
 export const heatstroke = uniform(0);
 /** Heatstroke at a full meter, 0..1 (1: about to die of it): the view darkens (post.ts), as when choking or gassed. */
 export const fainting = uniform(0);
 /** On death the fainting, choking and gas darkness lifts over this long (s) to show the body where it fell, instead of
- *  cutting away; well before the death fade (water.ts) takes the view again. */
+ *  cutting away; well before the death fade (src/survival.ts) takes the view again. */
 export const DARK_LIFT_S = 1.5;
-/** Lying dead, 0..1: the view drains to a hard-contrast grey (post.ts); set by the HUD (water.ts). */
+/** Lying dead, 0..1: the view drains to a hard-contrast grey (post.ts); set by the HUD (src/survival.ts). */
 export const deathGrade = uniform(0);
 // --- Wind, for shaders (fed from wind.ts by dust.ts every frame) ---
 /** Unit xz vector the wind currently blows towards (wobbles a little around the dunes' wind). */

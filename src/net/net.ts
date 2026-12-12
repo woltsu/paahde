@@ -3,7 +3,7 @@
 // - Messages are handled by kind (src/net/handlers.ts): the connection's own here (welcome, snapshots, the clock,
 //   death, teleports), the rest in src/net/terrain.ts, world.ts, items.ts, bots.ts and players.ts.
 // - Terrain: the server owns the edit layer (craters, the wind's healing) and sends absolute values (src/net/terrain.ts).
-// - Survival: heat/canteen state comes from the server ('water'); src/water.ts plays drink/fill and asks.
+// - Survival: heat/canteen state comes from the server ('water'); src/survival.ts plays drink/fill and asks.
 //   Dying moves us to our bedroll or our pod on the server; the next reconciliation snaps there.
 // - Scrap: picked-up pieces are hidden (and lose their hitbox) as soon as we ask; the server sends the
 //   piece back to us if it refuses, and our new bag if it agrees.
@@ -421,7 +421,7 @@ export class Net {
     if (this.connected) this.send({ t: 'ready' });
   }
 
-  /** One sip finished (src/water.ts); the server answers with 'water'. */
+  /** One sip finished (src/survival.ts); the server answers with 'water'. */
   drink() {
     this.send({ t: 'drink' });
   }

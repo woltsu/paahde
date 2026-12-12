@@ -1,11 +1,11 @@
 // Survival: the heat meter and the canteen. Server-authoritative (server/water.ts) and not part of
-// shared/sim.ts, since it never moves the player; the client only draws it (src/water.ts).
+// shared/sim.ts, since it never moves the player; the client only draws it (src/survival.ts).
 //
 // Heat builds up: the hotter it feels (shared/temperature.ts: air temperature by time of day, plus the
 // sun's bonus, or the shade's chill, capped in a shelter), the faster, from nothing at COMFORT_TEMP up a
 // quadratic curve. Below COMFORT_TEMP (a shelter, shade by day, nights) you cool off by yourself. Sips from the water bottle
 // (found broken and repaired, shared/gear.ts) bring it down; a pump or an electric well refills it. A full meter is heatstroke:
-// the view fades out (src/water.ts `fainting`) and STROKE_S later you die, unless a sip brings it back down first.
+// the view fades out (src/survival.ts `fainting`) and STROKE_S later you die, unless a sip brings it back down first.
 
 /** Full heat meter: heatstroke. */
 export const HEAT_MAX = 100;

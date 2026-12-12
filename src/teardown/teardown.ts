@@ -19,7 +19,7 @@ import { Rope } from './rope.ts';
 import { boltTurns } from './boltGesture.ts';
 import { animateMarker, attachAll, lowestOffset, pieceEmpty, restPiece, setSheen, settle, shinyOf, wake, PART_GLOW, slotOpen, stepReady, type Junk, type Piece, type Slot, type Step, type Target } from './junk.ts';
 import { partColor, partName, TeardownUi, type Counts } from './ui.ts';
-import { playerHands } from '../water.ts';
+import { playerHands } from '../held/hands.ts';
 import { uiSound } from '../audio/uiSound.ts';
 import { lower, TEXT } from '../../shared/text.ts';
 

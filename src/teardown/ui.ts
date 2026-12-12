@@ -278,7 +278,7 @@ export class TeardownUi {
     setTimeout(() => el.remove(), 900);
   }
 
-  /** "+ Motor · Quality" flies from (x, y) down to the hotbar (src/water.ts), where the bag is. */
+  /** "+ Motor · Quality" flies from (x, y) down to the hotbar (src/survival.ts), where the bag is. */
   fly(x: number, y: number, part: PartId, tier: Tier) {
     const el = document.createElement('div');
     el.className = 'tdFly';

@@ -45,7 +45,7 @@ import type { FirstPersonCamera } from '../camera';
 import { comfort } from '../input/comfort';
 import { materialColor } from 'three/tsl';
 import { handShade, updateHandShade } from '../world/materialLighting.ts';
-import { playerHands, type Held } from '../water';
+import { playerHands, type Held } from './hands.ts';
 import { jammerModel, LAMP_ON } from '../models/jammer';
 import { grinderModel } from '../models/grinder';
 import { wrenchModel } from '../models/wrench';

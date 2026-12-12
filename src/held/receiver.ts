@@ -13,7 +13,7 @@ import { defineSynth, play } from '../audio/sounds';
 import type { FirstPersonCamera } from '../camera';
 import { useHeld } from '../input/input';
 import type { Net } from '../net/net';
-import { playerHands } from '../water';
+import { playerHands } from './hands.ts';
 
 /** Tick interval (s) facing away and straight at it; pitch (Hz) the same; length (s), level. */
 const SLOW = 1.3;

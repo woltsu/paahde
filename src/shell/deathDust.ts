@@ -1,4 +1,4 @@
-// The few seconds of black between dying and waking up (src/water.ts times them): the loading cover's blown sand
+// The few seconds of black between dying and waking up (src/survival.ts times them): the loading cover's blown sand
 // (src/shell/dustScreen.ts) coming up out of the dark with a hint, about what killed you when there is one for it.
 import type { DeathCause } from '../../shared/protocol.ts';
 import { TEXT, type HintKeys } from '../../shared/text.ts';
@@ -41,7 +41,7 @@ export class DeathDust {
 
   constructor() {
     this.el.id = 'deathDust';
-    // over the death fade's black (#deathFade, src/water.ts), under the menus
+    // over the death fade's black (#deathFade, src/survival.ts), under the menus
     this.el.style.cssText = 'position: fixed; inset: 0; z-index: 22; pointer-events: none; background: #050403; opacity: 0; display: none;';
     document.body.append(this.el);
   }

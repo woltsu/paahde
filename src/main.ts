@@ -70,7 +70,8 @@ import { graphics, onGraphics } from './render/graphics';
 import { autoGraphicsFrame } from './render/autoGraphics';
 import { PERF_RUN, perf } from './render/perf';
 import { statsPref } from './ui/options';
-import { playerHands, Survival } from './water';
+import { Survival } from './survival';
+import { playerHands } from './held/hands.ts';
 import { StormFx } from './weather/storm';
 import { VortexFx } from './weather/vortex';
 import { vorticesNear, type Vortex } from '../shared/vortex.ts';
@@ -628,7 +629,7 @@ renderer.setAnimationLoop((time) => {
   // Placing from the hotbar, building with the wrench and G to pick placed things up (src/held/placing.ts); its prompt goes after F's.
   const placing = placer.update(survival.slot, net.me, quantizeYaw(orbit.yaw), quantizePitch(orbit.pitch), L.building, (t) => hud.toast(t));
   // A building in view (the windmill, the battery station): F opens it next to the bag, to swap its parts. At a running
-  // well's tap with the water bottle out, F fills the bottle instead (src/water.ts).
+  // well's tap with the water bottle out, F fills the bottle instead (src/survival.ts).
   const atTap = playerHands.held === 'canteen' && placing.target?.kind === WELL && !!waterAt(net.me.x, net.me.y, net.me.z);
   const building = !station && placing.target && isBuilding(placing.target.kind) && !atTap ? placing.target : null;
   const buildingPrompt = building ? TEXT.prompt.open(itemLabel(building.kind)) : null;
