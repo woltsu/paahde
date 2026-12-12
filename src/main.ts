@@ -114,7 +114,8 @@ import { isTrophy, trophyFree } from '../shared/trophies.ts';
 import { update } from './shell/update';
 import { registerPooledLights } from './world/pooledLight.ts';
 import { initializeRenderer, showReload } from './shell/recovery.ts';
-import { LOADING_FRAME_MS, slice } from './shell/yield';
+import { slice } from './shell/yield';
+import { gpuIdle, LoadingGate } from './frame/loadingGate';
 import { Warmup } from './shell/warmup';
 import { DesertStage } from './levels/desert';
 import { StageSwitch, type Stage } from './levels/stage';
@@ -268,24 +269,9 @@ const shieldFx = new ShieldFx(scene, () => orbit.camera.position, () => net.id, 
 net.onShieldBreak = (m) => shieldFx.play(m);
 addCrosshair();
 loadScavenger().catch((e) => console.warn('scavenger model failed to load; keeping placeholders', e));
-// Dark until the player model has loaded, so the first frames show no placeholder bodies; after 30 s, whatever has loaded.
-const cover = document.getElementById('cover')!; // in index.html, so it is up before this script has loaded
-// The bar: every model and texture through three's default loading manager (never runs backwards as more loads
-// are queued), then the shaders being built (src/shell/warmup.ts) for the last stretch.
-const LOADS_SHARE = 0.6;
-let coverP = 0;
-let warmP = 0;
-const coverProgress = () => prologue.progress(LOADS_SHARE * coverP + (1 - LOADS_SHARE) * warmP);
-THREE.DefaultLoadingManager.onProgress = (_url, done, total) => {
-  coverP = Math.max(coverP, done / total);
-  coverProgress();
-};
-let loaded = false;
-let coverFrames = 0; // frames drawn behind the cover once loaded (lets shaders compile)
-let bodyLoaded = false;
-let coverTimedOut = false;
-Promise.allSettled([loadScavenger(), viewmodel.ready]).then(() => (bodyLoaded = true));
-setTimeout(() => (coverTimedOut = true), 30_000);
+// Dark until the player model has loaded, so the first frames show no placeholder bodies; after 30 s, whatever has
+// loaded (src/frame/loadingGate.ts). Its warmup is made once the renderer is up: the backend may fall back by then.
+const gate = new LoadingGate([loadScavenger(), viewmodel.ready], () => new Warmup([scene, orbit.camera], () => post.render(), renderer.backend), () => gpuIdle(renderer));
 // What you wear (shared/look.ts), chosen on the main menu (src/ui/lookView.ts); others get it with your 'hello'.
 const myLook = storedLook();
 orbit.stride = bodyScale(unpackLook(myLook)).stride;
@@ -418,15 +404,6 @@ perf.cascades = () => sky.csm.lights.map((l) => l.shadow!.camera);
 const timer = new THREE.Timer();
 const focus = new THREE.Vector3();
 let accumulator = 0;
-let lastLoadFrame = 0;
-let warmed = false;
-let warming = false;
-/** Resolves when the GPU has finished what was sent so far (WebGPU), else after a moment. */
-const gpuIdle = (): Promise<void> => {
-  const queue = (renderer.backend as unknown as { device?: GPUDevice }).device?.queue;
-  return queue ? queue.onSubmittedWorkDone() : new Promise((r) => setTimeout(r, 40));
-};
-const warm = new Warmup([scene, orbit.camera], () => post.render(), renderer.backend);
 // Levels (src/levels/stage.ts): when the server puts us in another level (net.me.level changes: a door, a respawn, the
 // debug menu), the view fades to black, the stage is built on the first visit (its materials compiled behind the black,
 // src/shell/warmup.ts) and swapped in, and the view fades back. While it runs nothing is drawn: the last frame stays under the fade.
@@ -440,7 +417,7 @@ const levels = new StageSwitch(scene, post, desert, async (id) => {
   return DatacenterStage.build(); // (a slice at a time: it may be built ahead while walking up to its door)
 }, async () => {
   const w = new Warmup([scene, orbit.camera], () => post.render(), renderer.backend);
-  await w.run(gpuIdle);
+  await w.run(() => gpuIdle(renderer));
 }, (s) => (stage = s));
 // Through a door you face the way it leads (the state the server put us in), before the next tick turns us back.
 net.onTeleport = (state) => {
@@ -460,15 +437,9 @@ const spawnAt = new URLSearchParams(location.search).get('spawn');
 let faceCrash = spawnAt === 'crash' || spawnAt === 'field' || LAB;
 const statsGraph = new StatsGraph();
 
-/** When the next frame is due, with the FPS target (Options → Graphics): frames before it are skipped. */
-let nextFrameAt = 0;
 renderer.setAnimationLoop((time) => {
   if (!graphicsReady()) { void renderer.setAnimationLoop(null); return; }
-  if (graphics.fpsLimit) {
-    const every = 1000 / graphics.fpsLimit;
-    if (time < nextFrameAt - 1) return;
-    nextFrameAt = time - nextFrameAt > every ? time + every : nextFrameAt + every; // keeps the average on target; no catching up after a stall
-  }
+  if (!gate.due(time)) return;
   perf.frameStart();
   net.telemetry.frame(performance.now());
   timer.update(time);
@@ -488,22 +459,8 @@ renderer.setAnimationLoop((time) => {
   joined = true;
   artBench?.frame(frameDt); // (from the first frame on, so the world streams in round the shot behind the loading screen)
   perf.milestone('joined');
-  // Once the models and terrain are in, draw real frames a few materials at a time (src/shell/warmup.ts): the first full
-  // frame would take seconds to build every shader and freeze the page. Nothing else is drawn until that is done.
-  // (Joined inside a level, a new player's beginning above all, the desert's terrain isn't streamed: nothing to wait for.)
-  const modelsIn = bodyLoaded && (terrain.built || !level(net.me.level).things);
-  if (terrain.built) perf.milestone('terrain-built');
-  if (modelsIn) perf.milestone('models-in');
-  loaded ||= coverTimedOut || warmed;
-  if (loaded) perf.milestone('loaded');
-  // Behind the loading screen, draw at about 15 fps so the page has time for the game on it (src/shell/yield.ts).
-  if (!loaded && time - lastLoadFrame < LOADING_FRAME_MS) return;
-  lastLoadFrame = time;
-  if (loaded && prologue.told() && coverFrames < 3 && ++coverFrames === 3) {
-    cover.style.opacity = '0';
-    setTimeout(() => (prologue.stop(), cover.remove(), perf.milestone('cover-gone')), 500);
-    names.loaded();
-  }
+  const modelsIn = gate.frame(time, terrain.built, terrain.built || !level(net.me.level).things, () => names.loaded());
+  if (modelsIn === null) return;
   if (faceCrash) {
     faceCrash = false;
     const near = crashSitesNear(net.me.x, net.me.z, 200);
@@ -531,7 +488,7 @@ renderer.setAnimationLoop((time) => {
   const others = net.frame(frameDt);
   // The level we're in (shared/levels.ts): what of the desert's goes on here is read off its properties.
   const L = level(net.me.level);
-  if (joined && loaded) levels.follow(net.me.level);
+  if (joined && gate.loaded) levels.follow(net.me.level);
   me.levelFloor = L.flat;
   menu.skippable = L.skippable;
   setGround(net.me.level, net.me.y, net.me.gates);
@@ -867,32 +824,16 @@ renderer.setAnimationLoop((time) => {
     ]);
   }
   teardown.update(frameDt);
-  if (loaded && levels.drawing) {
-    warm.finish();
+  gate.draw(levels.drawing, modelsIn, () => {
     terrain.loading = false;
     renderer.info.reset();
     perf.submitStart();
     post.render();
     perf.submitEnd(renderer);
-  } else if (warming) {
-    warmP = warm.progress;
-    coverProgress();
-  } else if (modelsIn) {
-    // Everything sliceable is in: build the first frame's shaders, post passes included, a few materials per round
-    // (src/shell/warmup.ts) while the prologue on the loading screen keeps going.
-    warming = true;
-    perf.milestone('warmup-start');
-    warm.run(gpuIdle).then(() => {
-      coverP = warmP = 1;
-      coverProgress();
-      warmed = true;
-      perf.milestone('warmed');
-      perf.warmup(warm.stats);
-    });
-  }
+  });
   if (PERF_RUN || BENCH) document.getElementById('name')?.querySelector<HTMLElement>('.skip')?.click(); // (a benchmark, or the art bench, answers the name box itself)
-  perf.frameEnd(ri.drawCalls ?? ri.calls ?? 0, ri.triangles / 1000, resolution.ratio, loaded && coverFrames >= 3 && !document.getElementById('cover') && !document.getElementById('name'), frameDt, (rad) => (orbit.yaw += rad));
+  perf.frameEnd(ri.drawCalls ?? ri.calls ?? 0, ri.triangles / 1000, resolution.ratio, gate.shown && !document.getElementById('cover') && !document.getElementById('name'), frameDt, (rad) => (orbit.yaw += rad));
   autoGraphicsFrame(frameDt, perf.last.cpu, resolution.ratio / Math.min(devicePixelRatio, graphics.resScale), resolution.pixelBound,
-    loaded && coverFrames >= 3 && !document.hidden && !menu.open && !net.down && net.isReady && !document.getElementById('cover'));
+    gate.shown && !document.hidden && !menu.open && !net.down && net.isReady && !document.getElementById('cover'));
 });
 
