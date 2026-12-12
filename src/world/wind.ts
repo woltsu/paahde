@@ -81,7 +81,7 @@ class Wind {
   dz = WIND.z;
   /** Set to a number (m/s at 10 m) to pin the wind, e.g. dbg.wind.override = 14 from the console. */
   override: number | null = null;
-  /** Sandstorm strength where we are, 0..1 (shared/storm.ts; set every frame by src/storm.ts). Storms are
+  /** Sandstorm strength where we are, 0..1 (shared/storm.ts; set every frame by src/weather/storm.ts). Storms are
    *  local, so the "regional" wind here is really the wind around the camera. */
   local = 0;
   /** Speed of the gust pattern drifting downwind (m/s). */

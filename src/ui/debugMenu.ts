@@ -29,7 +29,7 @@ import { BOSS_KINDS, BOSSES, type BossKind } from '../../shared/bosses.ts';
 import { isGear } from '../../shared/gear.ts';
 import { CLOTH, ITEMS, RETIRED, SCRAP, stackOf, WIRING } from '../../shared/items.ts';
 import { TONE_CURVES, toneControl, type ToneCurve } from '../render/post';
-import { summonLocalStorm } from '../storm';
+import { summonLocalStorm } from '../weather/storm';
 import { clockText, timeControl } from '../world/dayNight';
 import type { Net } from '../net/net';
 import type { SummonWhat } from '../../shared/protocol.ts';

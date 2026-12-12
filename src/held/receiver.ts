@@ -41,7 +41,7 @@ export class Receiver {
   }
 
   /** Every frame, after the camera is placed. `held`: the item in hand; `can`: free to use it; `dead`: a storm's static
-   *  has it dead (src/storm.ts toolsDown): no call, and the needle hangs as if nothing answered. */
+   *  has it dead (src/weather/storm.ts toolsDown): no call, and the needle hangs as if nothing answered. */
   update(dt: number, held: Item | null | undefined, can: boolean, dead = false) {
     const kind = playerHands.held === 'receiver' ? receiverBoss(held?.kind) : null;
     const r = playerHands.receiver;

@@ -58,7 +58,7 @@ const css = `
 export class LocatorBar {
   private bar = document.createElement('div');
   private dots = new Map<number, { el: HTMLDivElement; arrow: HTMLDivElement }>();
-  /** Lost in a sandstorm (src/storm.ts): the bar fades out until the dust clears. */
+  /** Lost in a sandstorm (src/weather/storm.ts): the bar fades out until the dust clears. */
   lost = false;
   /** Home: your spawn point, a bedroll (src/net/net.ts `spawn`), or null for where players arrive. */
   bedroll: { x: number; y: number; z: number } | null = null;

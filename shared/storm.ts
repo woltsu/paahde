@@ -166,7 +166,7 @@ export function frontOut(storms: readonly Storm[], t: number): boolean {
 }
 
 /** Any storm's static knocks out our electronics once it blows this hard where you stand (out of a shelter): the wrist
- *  computer (clock, thermometer, locator), the storm detector, the jammer, the receivers. src/storm.ts toolsDown on the
+ *  computer (clock, thermometer, locator), the storm detector, the jammer, the receivers. src/weather/storm.ts toolsDown on the
  *  client, toolsDown() here for the server's checks. */
 export const STATIC_AT = 0.35;
 /** Are tools dead for someone standing at (x, y, z) (feet) at time `t`? */

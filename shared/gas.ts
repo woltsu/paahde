@@ -3,7 +3,7 @@
 // GAS_RISE_S to GAS_DEPTH over the dune corridors' floor (shared/dunes.ts duneFloor), so the crests of big dunes, rock
 // and cliffs stand out of it. It sinks into every shelter, so the usual cover is a trap. It
 // doesn't touch electronics, push or blind machines: it only chokes people whose head is in it, darkening their view
-// until they die (GAS_S; server/world.ts counts it, src/gas.ts mirrors it and draws the view going dark).
+// until they die (GAS_S; server/world.ts counts it, src/weather/gas.ts mirrors it and draws the view going dark).
 //
 // The server (server/storm.ts) picks when, only at night, and broadcasts the list with the storms; everything else is
 // plain math on that list and the server clock, as for storms.

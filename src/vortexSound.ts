@@ -1,4 +1,4 @@
-// The sand vortex's roar (shared/vortex.ts; drawn by src/render/post.ts, felt by src/vortex.ts): synthesised, no samples. From
+// The sand vortex's roar (shared/vortex.ts; drawn by src/render/post.ts, felt by src/weather/vortex.ts): synthesised, no samples. From
 // a kilometre or two off a faint murmur under the wind; closer, a deep, violent roar that swells by the metre, until
 // at its foot it's a freight train of pressure, howling and grit.
 //

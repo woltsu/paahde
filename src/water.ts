@@ -164,7 +164,7 @@ const SHADE_ICON = `<svg class="shadeIcon" viewBox="0 0 16 16"><title>${TEXT.hud
  *  pause of WHEEL_QUIET ms starts a new gesture (which steps at once). */
 const WHEEL_STEP = 150, WHEEL_GAP = 180, WHEEL_QUIET = 220;
 export class Survival {
-  /** A storm's static has the electronics dead (src/storm.ts toolsDown): no clock or thermometer. */
+  /** A storm's static has the electronics dead (src/weather/storm.ts toolsDown): no clock or thermometer. */
   toolsDown = false;
   private net: Net;
   private root = document.createElement('div');

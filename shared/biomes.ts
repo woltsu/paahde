@@ -10,7 +10,7 @@
 // Placement is each biome's own: the mud flats are noise blobs (`blobs`, below), the canyons long gorges laid out
 // along paths (shared/canyons.ts). The terrain reads the weights (shared/dunes.ts, shared/rocks.ts,
 // shared/canyons.ts), so does the renderer (per-vertex attributes in src/world/terrain.ts, shaded in
-// src/world/sandMaterial.ts), the heat (shared/temperature.ts), the haze (src/blownSand.ts), and anything placed in
+// src/world/sandMaterial.ts), the heat (shared/temperature.ts), the haze (src/weather/blownSand.ts), and anything placed in
 // the world (rocksNear keeps finds out of the canyons). The origin stands in for the spawn when a biome grows with
 // distance: the world's origin is always within 600 m of it (shared/origin.ts findOrigin), and its spot is picked from the
 // dunes, which read the biomes, so the biomes cannot measure from the origin itself.
@@ -29,7 +29,7 @@ export type Biome = {
   place: (x: number, z: number) => number;
   /** Extra felt °C from its ground with the sun at its noon height, in direct sun and in shade (shared/temperature.ts). */
   groundHeat?: { sun: number; shade: number };
-  /** The distance haze's density in it, × the dune sea's (src/blownSand.ts). */
+  /** The distance haze's density in it, × the dune sea's (src/weather/blownSand.ts). */
   haze?: number;
   /** Nothing is placed in it: no finds, scrap, wrecks, crash sites or shelters (shared/rocks.ts rocksNear). */
   empty?: boolean;

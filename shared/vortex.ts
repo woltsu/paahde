@@ -194,7 +194,7 @@ export function vortexPull<T extends { x: number; z: number }>(vs: readonly Vort
   return out;
 }
 
-/** How close (0..1, 1 at its core's edge) the nearest vortex is to (x, z): its roar and grit (src/vortex.ts). */
+/** How close (0..1, 1 at its core's edge) the nearest vortex is to (x, z): its roar and grit (src/weather/vortex.ts). */
 export function vortexNear(vs: readonly Vortex[], x: number, z: number, t: number): number {
   let k = 0;
   for (const v of vs) {

@@ -1744,7 +1744,7 @@ Goal of this session: *I can roam around the desert planet with my friends in th
 
 ## Sandstorm dust and smoother crests
 
-Builds on the wind in `src/world/wind.ts` and the grains and plumes in `src/blownSand.ts`.
+Builds on the wind in `src/world/wind.ts` and the grains and plumes in `src/weather/blownSand.ts`.
 
 - **Storm dust** (`src/world/dust.ts`): while `wind.storm` is up, big soft puffs of lifted sand roll
   downwind near the ground. The haze turns patchy, in plumes drifting with the wind; a thin veil covers
@@ -2212,7 +2212,7 @@ The local sandstorms are smaller now (radius 60–130 m, from 140–300), and ra
 - **Tools fail in any storm** (columns too): above `STATIC_AT` (0.35) where you stand, out of a bunker, the electronics
   die: the wrist computer's clock and thermometer and its locator bar vanish, the storm detector goes quiet, the jammer
   won't lock (checked on the server too), and a receiver can't call and its needle hangs dead. Client: `storm.toolsDown`
-  (src/storm.ts); server: `toolsDown()`. Guns, the spyglass and the bike still work.
+  (src/weather/storm.ts); server: `toolsDown()`. Guns, the spyglass and the bike still work.
 - **Debug:** F3 → *Storm front* sends one over everyone (30 s to the first player). `dbg.storm.summonFront(ahead)`
   puts a still one `ahead` m upwind for 3 min, seen only by you (negative: you're in it; you choke on screen but the
   server doesn't know).
@@ -2256,7 +2256,7 @@ The first harvester read as a tank with a turret; it's now a pure juggernaut, an
 ## Poison gas (night weather)
 
 A third kind of weather, only at night (to balance the daytime heat): a heavy yellow-green pollution cloud creeping in
-low over the land (`shared/gas.ts`, scheduled by `server/storm.ts`, client `src/gas.ts`, drawn in `src/post.ts`).
+low over the land (`shared/gas.ts`, scheduled by `server/storm.ts`, client `src/weather/gas.ts`, drawn in `src/post.ts`).
 
 - **Coming:** like a storm front it appears 30 s from the nearest player (`GAS_LEAD_S`), here from a random side, and
   creeps at 9 m/s (`GAS_SPEED`: faster than walking, slower than a slide or a bike). It is 990 m deep (110 s over a

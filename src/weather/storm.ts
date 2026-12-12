@@ -8,15 +8,15 @@
 // Mega-storm fronts: drawn as a wall of dust (post.ts, stormFront), roaring up as it nears; in the lee of rock
 // the grit and the wind ease off, and out in the open the view closes in as you choke (the server's tally,
 // mirrored here: server/world.ts).
-import { indoors, S_HUT, shelterAt, shelterHutInside } from '../shared/shelters.ts';
-import { CHOKE_RECOVER, CHOKE_S, STATIC_AT, FRONT_PASS_S, FRONT_RAMP_MS, FRONT_SPEED, RAMP_MS, frontArrival, frontAt, frontCalm, frontDepth, frontExposure, inStormPath, sheltered, stormCentre, stormEnvelope, stormStrength, type Storm } from '../shared/storm.ts';
-import { WIND } from '../shared/dunes.ts';
-import { ARRIVAL } from '../shared/podSpot.ts';
-import { heightAt } from '../shared/terrain.ts';
-import { defineSynth, play } from './sounds';
-import { choking, DARK_LIFT_S, indoorHutMax, indoorHutMin, indoorSurface, STORM_SLOTS, stormDiscs, stormCalm, stormFront, stormFrontEnv, stormGround, stormHere, stormIndoors } from './world/env';
-import { wind } from './world/wind';
-import { TEXT } from '../shared/text.ts';
+import { indoors, S_HUT, shelterAt, shelterHutInside } from '../../shared/shelters.ts';
+import { CHOKE_RECOVER, CHOKE_S, STATIC_AT, FRONT_PASS_S, FRONT_RAMP_MS, FRONT_SPEED, RAMP_MS, frontArrival, frontAt, frontCalm, frontDepth, frontExposure, inStormPath, sheltered, stormCentre, stormEnvelope, stormStrength, type Storm } from '../../shared/storm.ts';
+import { WIND } from '../../shared/dunes.ts';
+import { ARRIVAL } from '../../shared/podSpot.ts';
+import { heightAt } from '../../shared/terrain.ts';
+import { defineSynth, play } from '../sounds';
+import { choking, DARK_LIFT_S, indoorHutMax, indoorHutMin, indoorSurface, STORM_SLOTS, stormDiscs, stormCalm, stormFront, stormFrontEnv, stormGround, stormHere, stormIndoors } from '../world/env';
+import { wind } from '../world/wind';
+import { TEXT } from '../../shared/text.ts';
 
 /** Seconds between beep bursts while a storm you're in the path of is on its way. */
 const BEEP_EVERY = 2.5;

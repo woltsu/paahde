@@ -11,7 +11,7 @@ import * as THREE from 'three/webgpu';
 import { heightAt } from '../shared/terrain.ts';
 import { ui } from './input/input';
 import type { FlyCam } from './flyCam';
-import type { BlownSand } from './blownSand';
+import type { BlownSand } from './weather/blownSand';
 import { grade, TONE_CURVES, toneControl, type Post, type ToneCurve } from './render/post';
 import { clockText, dayGain, KEY_COLORS, timeControl, type DayNight, type Key } from './world/dayNight';
 import { hazeDensity, hazeFalloff, hazeFar, skyGain, sunDiscRadius } from './world/env';

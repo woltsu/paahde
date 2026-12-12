@@ -140,7 +140,7 @@ export const SYNTHS = {
   'brood-crouch': { trim: 0, what: 'a spiderling crouching to spring: a sharp rising rattle', by: 'src/queenSound.ts' },
   'brood-pop': { trim: 0, what: 'a spiderling running down: a servo whine dying and a snap', by: 'src/queenSound.ts' },
   // Gear and the world's warnings
-  'storm-pips': { trim: 0, what: "a storm on its way: three short pips like a wrist alarm", by: 'src/storm.ts' },
+  'storm-pips': { trim: 0, what: "a storm on its way: three short pips like a wrist alarm", by: 'src/weather/storm.ts' },
   'receiver-tick': { trim: 0, what: "the receiver's tick: a short sine at arg Hz (higher the nearer the signal)", by: 'src/held/receiver.ts' },
   'receiver-sweep': { trim: 0, what: 'the signal going out: a rising sweep with a warble', by: 'src/held/receiver.ts' },
   'shield-hit': { trim: 0, what: "a blow on the shield: a glassy ring (pitched by arg, the plate's tier) and a low thump", by: 'src/held/shieldFx.ts' },
@@ -292,7 +292,7 @@ export const EVENTS = {
   'footstep.sand': { sounds: ['footsteps'], gain: 0.2, vary: 0.08, jitter: 0.15, route: 'panned', ref: 2.5, hear: 30, by: 'src/footsteps.ts step' },
   'footstep.concrete': { sounds: ['footsteps-concrete'], gain: 0.45, vary: 0.08, jitter: 0.15, route: 'panned', ref: 2.5, hear: 30, by: 'src/footsteps.ts step (in shelters)' },
   // Gear and warnings, yours only. The storm's pips: at the default volume a burst peaks at −27.5 LUFS momentary.
-  'storm.warning': { sounds: ['storm-pips'], gain: 0.5, route: 'direct', by: 'src/storm.ts beep' },
+  'storm.warning': { sounds: ['storm-pips'], gain: 0.5, route: 'direct', by: 'src/weather/storm.ts beep' },
   'receiver.tick': { sounds: ['receiver-tick'], gain: 0.13, route: 'direct', arg: 1000, by: 'src/held/receiver.ts tick (arg: Hz)' },
   'receiver.sweep': { sounds: ['receiver-sweep'], gain: 0.12, route: 'direct', by: 'src/held/receiver.ts sweep' },
   // The shield's parts balanced within (−24.7 LUFS together at the wearer, Space-grade); the code passes the level (1 at

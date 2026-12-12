@@ -1,11 +1,11 @@
 // Sand vortices on the client (shared/vortex.ts; the server picks them, server/storm.ts): the one nearest the camera is
 // drawn by the post pass (src/render/post.ts, env.ts vortex), and near it the wind roars and the grit flies (src/world/wind.ts,
 // the storm's grit on the view) the closer you are. The drag is shared/sim.ts's, the death the server's.
-import { indoors } from '../shared/shelters.ts';
-import { heightAt } from '../shared/terrain.ts';
-import { vortexCentre, vortexEnvelope, vortexNear, type Vortex } from '../shared/vortex.ts';
-import { stormHere, vortex } from './world/env';
-import { wind } from './world/wind';
+import { indoors } from '../../shared/shelters.ts';
+import { heightAt } from '../../shared/terrain.ts';
+import { vortexCentre, vortexEnvelope, vortexNear, type Vortex } from '../../shared/vortex.ts';
+import { stormHere, vortex } from '../world/env';
+import { wind } from '../world/wind';
 
 /** How fast the felt vortex follows where you are (s). */
 const TAU = 0.8;

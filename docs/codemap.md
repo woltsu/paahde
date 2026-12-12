@@ -227,17 +227,17 @@ when you find it stale.
   tuning, drained and validated in `server/water.ts`, HUD + `playerHands` in `src/water.ts`
 - `shared/storm.ts` — local sandstorms (path, strength, warning) and rare world-wide storm fronts (mega-storms: choke
   you in the open, `sheltered` = a shelter or the lee of rock; death tally in server/world.ts); scheduled by
-  `server/storm.ts`, heat in `server/water.ts`, beep/banner/locator in `src/storm.ts`, dust columns and the front's wall
+  `server/storm.ts`, heat in `server/water.ts`, beep/banner/locator in `src/weather/storm.ts`, dust columns and the front's wall
   in `src/render/post.ts`
 - `shared/gas.ts` — poison gas (night weather, scheduled with the storms in `server/storm.ts`): a low cloud creeping
   in, rising to `GAS_DEPTH` over the dune floor (`duneFloor`, shared/dunes.ts), so climb a big dune or rock; it fills
-  shelters; chokes in `GAS_S` (`gassed` in server/world.ts); no effect on electronics. Client `src/gas.ts`, drawn in
+  shelters; chokes in `GAS_S` (`gassed` in server/world.ts); no effect on electronics. Client `src/weather/gas.ts`, drawn in
   `src/render/post.ts`
 - `shared/vortex.ts` — sand vortices: a seeded field over the whole desert (3 km squares, some with a vortex circling
   inside for ever on the wall clock, none near the pods), found near a point with `vorticesNear` (the server's
   `StormServer.vorticesNear` adds the debug menu's summoned ones; the clock's zero comes with the storms); faster heading
   downwind; the drag (`vortexPull`, fed to `step()` like the storm's push), death in the core (thrown high,
-  server/world.ts), drones dragged in and torn apart (server/drones.ts `whirl`). Client `src/vortex.ts` (wind, grit) and
+  server/world.ts), drones dragged in and torn apart (server/drones.ts `whirl`). Client `src/weather/vortex.ts` (wind, grit) and
   `src/vortexSound.ts` (its roar), drawn in `src/render/post.ts` (its own reduced-resolution pass, the nearest one). Debug
   menu: summon one, go to one
 

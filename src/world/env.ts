@@ -65,13 +65,13 @@ export const windStrength = uniform(0.5);
 /** Sandstorm envelope, 0 .. 1: dust in the air, haze, sand lifting off the ground. */
 export const sandStorm = uniform(0);
 /** Up to STORM_SLOTS local sandstorms for the post pass's dust volume (post.ts): centre x, z, radius (m)
- *  and strength envelope 0..1 (0 = not drawn). Written by src/storm.ts every frame. */
+ *  and strength envelope 0..1 (0 = not drawn). Written by src/weather/storm.ts every frame. */
 export const STORM_SLOTS = 4;
 export const stormDiscs = Array.from({ length: STORM_SLOTS }, () => uniform(new THREE.Vector4()));
 /** Ground height (m) under each storm's centre: its dust thins out upwards from there. */
 export const stormGround = uniform(new THREE.Vector4());
 /** A mega-storm front for the post pass (post.ts): the unit xz direction it rolls, how far along it its leading
- *  edge is (m, dot with the direction), and how deep its dust is (m). Written by src/storm.ts every frame. */
+ *  edge is (m, dot with the direction), and how deep its dust is (m). Written by src/weather/storm.ts every frame. */
 export const stormFront = uniform(new THREE.Vector4(1, 0, 0, 0));
 /** Where no front blows (shared/storm.ts frontCalm: round where players arrive): x, z, and 1 when there is such a
  *  place (0 in the lab). The front's dust thins out towards it. */
@@ -79,12 +79,12 @@ export const stormCalm = uniform(new THREE.Vector3());
 /** The front's strength envelope 0..1 (0 = not drawn), and the ground height (m) its dust thins upwards from. */
 export const stormFrontEnv = uniform(new THREE.Vector2());
 /** The sand vortex nearest the camera for the post pass (post.ts, shared/vortex.ts): centre x, z, the ground height (m)
- *  under it, and its strength 0..1 (0 = not drawn). Written by src/vortex.ts every frame. */
+ *  under it, and its strength 0..1 (0 = not drawn). Written by src/weather/vortex.ts every frame. */
 export const vortex = uniform(new THREE.Vector4());
 /** Choking in a mega-storm out in the open, 0..1 (1: about to die of it): the view closes in (post.ts). */
 export const choking = uniform(0);
 /** Poison gas for the post pass (post.ts, shared/gas.ts): the unit xz direction it creeps, how far along it its leading
- *  edge is (m, dot with the direction), and how deep the cloud is (m). Written by src/gas.ts every frame. */
+ *  edge is (m, dot with the direction), and how deep the cloud is (m). Written by src/weather/gas.ts every frame. */
 export const gasLayer = uniform(new THREE.Vector4(1, 0, 0, 0));
 /** Its envelope 0..1 (0 = not drawn), and the dune floor it lies on as a plane round the camera: its height there (m)
  *  and slope along x and z (m per m). */
@@ -97,7 +97,7 @@ export const stormHere = uniform(0);
  *  door), so the storm shows outside but the rooms stay clear. */
 export const stormIndoors = uniform(0);
 /** The hut of the shelter the camera is in: its air's box (world min, max; open far below, into the stairwell), and
- *  the sand's height over the shelter. Set with stormIndoors (src/storm.ts). */
+ *  the sand's height over the shelter. Set with stormIndoors (src/weather/storm.ts). */
 export const indoorHutMin = uniform(new THREE.Vector3());
 export const indoorHutMax = uniform(new THREE.Vector3());
 export const indoorSurface = uniform(0);

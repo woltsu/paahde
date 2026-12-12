@@ -10,7 +10,7 @@ import { slice } from '../shell/yield.ts';
 import { footprints, streaks, tyreprints } from '../footprints.ts';
 import { tyreDust } from '../vehicles/tyreDust.ts';
 import { addHeadlights } from '../vehicles/bike.ts';
-import { BlownSand } from '../blownSand.ts';
+import { BlownSand } from '../weather/blownSand.ts';
 import { GuardianFx } from '../bots/guardians.ts';
 import { BossFx } from '../bots/bosses.ts';
 import { TeardownView } from '../teardown/teardown.ts';

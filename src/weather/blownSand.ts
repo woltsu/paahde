@@ -11,11 +11,11 @@
 import * as THREE from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import { cameraPosition, cross, dot, float, instancedBufferAttribute, length, max, normalize, pow, saturate, uv, vec3 } from 'three/tsl';
-import { blend } from '../shared/biomes.ts';
-import { edits, heightAt, normalAt } from '../shared/terrain.ts';
-import { DriftSheet } from './world/driftSheet.ts';
-import { hazeDensity, nightLevel, sunColor, sunDirection } from './world/env.ts';
-import { PEAK_LOCAL, uAt, USTAR_T, ustarFrom10, wind, type WindSample } from './world/wind.ts';
+import { blend } from '../../shared/biomes.ts';
+import { edits, heightAt, normalAt } from '../../shared/terrain.ts';
+import { DriftSheet } from '../world/driftSheet.ts';
+import { hazeDensity, nightLevel, sunColor, sunDirection } from '../world/env.ts';
+import { PEAK_LOCAL, uAt, USTAR_T, ustarFrom10, wind, type WindSample } from '../world/wind.ts';
 
 const G = 9.81;
 
