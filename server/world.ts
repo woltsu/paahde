@@ -601,7 +601,7 @@ function onTutorial(p: Player, what: unknown) {
   if (what === 'skip') return void finishBeginning(p);
   if (what === 'tug') {
     const on = tutorial.mountTug(p.id, p.state);
-    if (on) p.state = on; // the client takes it with the next snapshot (src/net/net.ts reconcile)
+    if (on) p.state = on; // the client takes it with the next snapshot (src/net/prediction.ts reconcile)
     return;
   }
   if (what !== 'hatch') return;
@@ -754,7 +754,7 @@ function onMount(p: Player, id: unknown) {
   const r = v?.rider !== undefined ? vehicleSrv.board(p.id, p.state, id, rider && !rider.down ? rider.state : undefined)
     : vehicleSrv.mount(p.id, p.browserId, p.state, id);
   if (typeof r === 'string') return send(p.ws, { t: 'notice', text: r });
-  p.state = r; // the client takes it with the next snapshot (src/net/net.ts reconcile)
+  p.state = r; // the client takes it with the next snapshot (src/net/prediction.ts reconcile)
 }
 
 /** After a step (`before`: the state it started from): off the bike (the bike key): it's parked where they got off
@@ -766,7 +766,7 @@ function offBike(p: Player, before: PlayerState) {
   if (before.bike && !p.state.bike) vehicleSrv.release(p.id, before.riding ? p.state : undefined);
   else if (p.state.riding && !p.state.tow) {
     const towing = vehicleSrv.tryHitch(p.id, p.state);
-    if (towing) p.state = towing; // the client takes it with the next snapshot (src/net/net.ts reconcile)
+    if (towing) p.state = towing; // the client takes it with the next snapshot (src/net/prediction.ts reconcile)
   }
 }
 
@@ -819,7 +819,7 @@ function shadeCasters(now: number): Caster[] {
 
 // Heat builds up in the sun (server/water.ts); STROKE_S after the meter is full the player dies of heatstroke and respawns
 // at their bedroll or their pod, recovered.
-// The next snapshot carries the new position, which the client snaps to (src/net/net.ts reconcile).
+// The next snapshot carries the new position, which the client snaps to (src/net/prediction.ts reconcile).
 function heat(p: Player, dt: number, tod: number, serverNow: number) {
   const now = Date.now();
   // No weather in here (shared/levels.ts): no storm's shade, front or gas, and no vortex; the heat follows the level's climate.
@@ -1744,7 +1744,7 @@ function carryPassengers() {
       continue;
     }
     vehicleSrv.unboard(p.id);
-    p.state = pillionOff(p.state); // the client takes it with the next snapshot (src/net/net.ts reconcile)
+    p.state = pillionOff(p.state); // the client takes it with the next snapshot (src/net/prediction.ts reconcile)
   }
 }
 

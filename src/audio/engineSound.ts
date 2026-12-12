@@ -104,7 +104,7 @@ const wobble = (t: number, k: number) =>
 
 type Vec = { x: number; y: number; z: number };
 type Vel = { vx: number; vy: number; vz: number };
-/** What a remote rider looks like to us (src/net/net.ts RemotePlayer). */
+/** What a remote rider looks like to us (src/net/prediction.ts RemotePlayer). */
 type Rider = Vec & { id: number; riding: boolean; grounded: boolean; vx: number; vy: number; vz: number; bike: number; tow?: number };
 
 let bodyWave: PeriodicWave | null = null;

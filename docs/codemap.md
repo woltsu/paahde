@@ -9,7 +9,10 @@ when you find it stale.
 - `shared/sim.ts` — deterministic movement/physics, run by **both** client and server (docs/netcode.md)
 - `shared/protocol.ts` — WebSocket message types
 - `src/main.ts` — entry: renderer, scene, fixed-step game loop
-- `src/net/net.ts` — client netcode (prediction, reconciliation, interpolation, reconnect)
+- `src/net/` — client netcode (docs/netcode.md "Client code"): `net.ts` (`Net`: the connection, reconnect, requests, and
+  the messages that are its own), `prediction.ts` (prediction, reconciliation, interpolation, the server clock),
+  `handlers.ts` and the message handlers by kind (`terrain.ts`, `world.ts`, `items.ts`, `bots.ts`, `players.ts`),
+  `telemetry.ts` (stall tracing)
 - `src/bots/` — enemies and bosses as the client has them from the server: `frames.ts` interpolates the 'bots'
   messages, `guardians.ts` (`GuardianFx`) and `bosses.ts` (`BossFx`) drive them and their sound, shake and hits. Their
   models, rigs and views live in `src/world/` (`guardians.ts`, `runner.ts`, `warden.ts`, `<boss kind>.ts`); `src/bots/`

@@ -117,6 +117,17 @@ the connection closes with 1013 and reconnects from a fresh baseline. The browse
 inputs and closes/reconnects if its outgoing socket exceeds 128 KiB. These bounds keep a slow connection from
 turning into unlimited memory growth.
 
+## Client code
+
+`src/net/`: `net.ts` holds `Net`, the one connection: (re)connecting, everything the client asks the server for, and the
+messages that are the connection's own (`welcome`, `snap`, the clock's `epoch`, `version`, `died`/`respawn`, `level`).
+`prediction.ts` is the model above: `Prediction` (our predicted state, pending inputs, `reconcile`, the decaying visual
+offset), `Clock` (server time from the least-delayed snapshot, jitter and the interpolation delay) and `Remotes`
+(snapshots of other players, `interpolate`). Every other message kind has one handler in a table by what it's about
+(`handlers.ts` `Handlers`): `terrain.ts`, `world.ts` (scrap, crash sites, placed things, vehicles, power, weather),
+`items.ts` (boxes, loot, corpses, site sessions), `bots.ts` (enemies, shots) and `players.ts` (water, chat, names,
+notices). A new message kind in `shared/protocol.ts` doesn't compile until it has a handler there.
+
 ## Telemetry (stall tracing)
 
 Clients trace the stalls they see (`src/net/telemetry.ts`) and send them in small batches, with a summary a minute; the

@@ -1,5 +1,5 @@
 // Guardians, drones, runners and wardens between server updates ('bots', ~10 Hz, shared/guardians.ts): drawn BOT_DELAY_MS in the
-// past and interpolated between the two messages around that time, like remote players (src/net/net.ts). Past the latest
+// past and interpolated between the two messages around that time, like remote players (src/net/prediction.ts). Past the latest
 // one (a network stall) they carry on as they were going for up to EXTRAP_MS, then stop and wait.
 import type { ServerMsg } from '../../shared/protocol.ts';
 import { BOT_DELAY_MS, CRAWLER, F_STRIDE, GUARDIAN, type Kind } from '../../shared/guardians.ts';

@@ -1,13 +1,8 @@
-// Client netcode:
-// - Local player: client-side prediction. Every fixed tick we simulate our own input immediately,
-//   send it with a sequence number and keep it as "pending". When a snapshot arrives we take the
-//   server's state for us, drop the inputs it has acknowledged and replay the rest (reconciliation).
-// - Remote players: entity interpolation. We render them INTERP_MS in the past, between the two
-//   snapshots that surround that time, so their motion is smooth despite 20 Hz updates. INTERP_MS
-//   grows by the measured network jitter, so late snapshots don't freeze them and then make them jump.
-// - Clock: the server's time is taken from the least-delayed snapshot (the largest offset seen), not an
-//   average, so the shared clock (wind, interpolation) doesn't wobble with jitter.
-// - Terrain: the server owns the edit layer (craters, the wind's healing) and sends absolute values.
+// Client netcode (docs/netcode.md): the connection, what we ask the server for, and the messages it answers with.
+// - Our own player is predicted and reconciled, other players interpolated, on the server's clock: src/net/prediction.ts.
+// - Messages are handled by kind (src/net/handlers.ts): the connection's own here (welcome, snapshots, the clock,
+//   death, teleports), the rest in src/net/terrain.ts, world.ts, items.ts, bots.ts and players.ts.
+// - Terrain: the server owns the edit layer (craters, the wind's healing) and sends absolute values (src/net/terrain.ts).
 // - Survival: heat/canteen state comes from the server ('water'); src/water.ts plays drink/fill and asks.
 //   Dying moves us to our bedroll or our pod on the server; the next reconciliation snaps there.
 // - Scrap: picked-up pieces are hidden (and lose their hitbox) as soon as we ask; the server sends the
@@ -21,25 +16,21 @@
 // - Loot (shared/loot.ts): what lies in the world, from the server; F asks to take it.
 // - Hands: what we hold (canteen, drinking, filling, a gun raised to aim) is sent when it changes and relayed in snapshots, cosmetic only;
 //   with it the selected hotbar slot.
-import { setWellsOn } from '../../shared/wells.ts';
-import { buildingId, cargoId, grows, vehicleId } from '../../shared/boxes.ts';
-import { NO_PULL, spawnState, step, type PlayerState } from '../../shared/sim.ts';
+import { grows, vehicleId } from '../../shared/boxes.ts';
+import { NO_PULL, type PlayerState } from '../../shared/sim.ts';
 import { level } from '../../shared/levels.ts';
 import { TUG, type TugPlace } from '../../shared/levels/beginning.ts';
 import type { ClientMsg, DeathCause, Hands, Obituary, ServerMsg, SummonWhat } from '../../shared/protocol.ts';
 import { PROTOCOL_VERSION } from '../../shared/protocol.ts';
-import { decodeChunk, MAX_PENDING_INPUTS, unpackPlayerPose, type PlayerAppearance, type RemotePlayerSnap } from '../../shared/network.ts';
-import { heal, pitchFromQ } from '../../shared/dig.ts';
+import { MAX_PENDING_INPUTS } from '../../shared/network.ts';
 import { bagShape } from '../../shared/gear.ts';
 import { boxShape, fitPart, holdsCargo, tryMove, unfitPart } from '../../shared/moves.ts';
 import { debrisItem, roomFor, scrapItem, sortItems, type Slots } from '../../shared/items.ts';
 import type { Loot } from '../../shared/loot.ts';
 import { tools } from '../input/input';
-import { scrapChanged, scrapKey, scrapPiece, scrapTaken, type ScrapPiece } from '../../shared/scrap.ts';
-import { crashChanged, crashSpent, crashTaken, crashVisited } from '../../shared/crash.ts';
-import { setJetCrashes } from '../../shared/jetcrash.ts';
+import { scrapChanged, scrapTaken, type ScrapPiece } from '../../shared/scrap.ts';
+import { crashChanged, crashTaken } from '../../shared/crash.ts';
 import { growChest } from '../../shared/storage.ts';
-import { corpseBox, CORPSES } from '../../shared/corpse.ts';
 import { CRASH_KINDS } from '../../shared/crashKinds.ts';
 import type { CrashPiece } from '../../shared/crashsites.ts';
 import type { SiteLink } from '../teardown/teardown';
@@ -47,76 +38,37 @@ import { serverBuild } from '../shell/update';
 import { PAGE_URL } from '../desktop';
 import { WORLD_ID } from '../../shared/world.ts';
 import { myColor, myLook, myName, worldKey } from '../profile';
-import { Telemetry } from './telemetry';
-
-/** Machine progress and table messages, handed to src/world/crash.ts and the disassembly mode (src/main.ts). */
-export type SiteMsg = Extract<ServerMsg, { t: 'siteState' | 'siteDone' | 'siteTake' | 'sites' | 'siteReset' | 'bench' | 'siteTook' | 'siteRolls' }>;
-import { EDIT_CHUNK, edits, TerrainEdits } from '../../shared/terrain.ts';
 import { stormDrag, type Storm } from '../../shared/storm.ts';
 import { vortexPull, vorticesNear, type Vortex } from '../../shared/vortex.ts';
-import type { Pull } from '../../shared/sim.ts';
 import type { Gas } from '../../shared/gas.ts';
-import { F_STRIDE } from '../../shared/guardians.ts';
 import type { Jet } from '../../shared/jets.ts';
 import type { Harvester } from '../../shared/harvester.ts';
 import { shiftToTimeOfDay } from '../../shared/sun.ts';
-import { setPlaced } from '../../shared/placed.ts';
-import { setVehicles, vehicleById } from '../../shared/vehicles.ts';
+import { vehicleById } from '../../shared/vehicles.ts';
 import type { PowerState } from '../../shared/power.ts';
-import { setWires } from '../../shared/wires.ts';
 import type { BedState } from '../../shared/garden.ts';
+import { Telemetry } from './telemetry';
+import { Clock, Prediction, Remotes, type RemotePlayer } from './prediction.ts';
+import type { Handlers } from './handlers.ts';
+import { TERRAIN } from './terrain.ts';
+import { WORLD } from './world.ts';
+import { ITEMS } from './items.ts';
+import { BOTS, legPosts } from './bots.ts';
+import { PLAYERS } from './players.ts';
 
-const INTERP_MS = 100;
-/** Ceiling on the extra interpolation delay added for jitter. */
-const MAX_JITTER_MS = 300;
+export type { RemotePlayer };
+
+/** Machine progress and table messages, handed to src/world/crash.ts and the disassembly mode (src/main.ts). */
+export type SiteMsg = Extract<ServerMsg, { t: 'siteState' | 'siteDone' | 'siteTake' | 'sites' | 'siteReset' | 'bench' | 'siteTook' | 'siteRolls' }>;
+
 /** A death by a bolt still flying on screen waits for it at most this long (ms). */
 const DEATH_HOLD_MS = 1500;
 /** After a shot, a player's gun stays raised this long (ms), even fired from the hip. */
 const SHOT_RAISED_MS = 1500;
-/** Per snapshot, the clock offset creeps down this much (1 ms/s, to follow drift or a slower route)… */
-const OFFSET_DECAY_MS = 0.05;
-/** …and the jitter estimate decays by this factor (a ~5 s time constant at 20 Hz). */
-const JITTER_DECAY = 0.99;
-
-export type RemotePlayer = {
-  id: number; color: number; x: number; y: number; z: number; facing: number; speed: number; grounded: boolean;
-  look: number; // what they wear (shared/look.ts)
-  vx: number; vz: number;
-  sliding: boolean; // speed (Shift) slide
-  crouching: boolean;
-  pitch: number; // camera pitch in radians (negative = looking down)
-  riding: boolean; // on the sand bike; facing is then the bike's heading
-  nose: number; // the bike's pitch (PlayerState.nose)
-  /** The cart they tow (PlayerState.tow: its vehicle id, 0 none) and its heading (PlayerState.hitch, shared/cart.ts). */
-  tow: number;
-  hitch: number;
-  jumpHeld: boolean; // Space down: a wheelie while riding
-  /** On a radio tower's ladder (PlayerState.climb). */
-  climb: boolean;
-  /** Riding a quad, not a motorcycle (PlayerState.quad); on the back of one, whose (PlayerState.pillion: 0 none). */
-  quad: boolean;
-  /** Riding the beginning's warehouse tug (PlayerState.tug). */
-  tug: boolean;
-  pillion: number;
-  vy: number;
-  /** Kind of the item in their hand (selected hotbar slot), null for none; the gear they wear (wornGear bits). */
-  item: string | null;
-  /** Dead, lying as a ragdoll thrown by this push (m/s); null when alive. */
-  down: [number, number, number] | null;
-  gear: number;
-  /** How good that gear and the item in hand are (shared/gear.ts gearTiers); `bike` their motorcycle (PlayerState.bike). */
-  tiers: number;
-  bike: number;
-  drinking: boolean;
-  /** Filling their canteen at the pump. */
-  filling: boolean;
-  /** Their grinder: 0 not running, 1 the disc runs, 2 it is cutting (the 'hands' message). */
-  grinding: 0 | 1 | 2;
-  /** Gun raised: aiming (the 'hands' message), or a shot of theirs went off just now ('zap'). */
-  aiming: boolean;
-};
-
-type Snapshot = { time: number; players: Map<number, RemotePlayerSnap> };
+/** The messages Net handles itself: the connection, the clock, our own player's prediction and death. */
+type Own = 'epoch' | 'version' | 'welcome' | 'snap' | 'died' | 'respawn' | 'level';
+/** Every other message kind, by what it's about (one handler each: a new kind won't compile until it has one). */
+const HANDLERS: Handlers<Exclude<ServerMsg['t'], Own>> = { ...TERRAIN, ...WORLD, ...ITEMS, ...BOTS, ...PLAYERS };
 
 export class Net {
   status = 'connecting';
@@ -130,38 +82,26 @@ export class Net {
    *  players arrive, and the locator's home is there. */
   spawn: { id: number; x: number; y: number; z: number } | null = null;
   onSpawn?: () => void;
-  /** Predicted local state (authoritative for physics on this client). */
-  me: PlayerState = spawnState();
   /** Where the beginning's warehouse tug stands parked, as the server last said ('tug'; a new object each time). */
   tug: TugPlace = { ...TUG };
-  /** The predicted state one tick before `me`: view() draws between the two. */
-  private prev: PlayerState = this.me;
+  /** Our own player, predicted (src/net/prediction.ts); other players, interpolated; the server's clock. */
+  private readonly prediction = new Prediction();
+  private readonly remotes = new Remotes();
+  private readonly clock = new Clock();
+  /** Predicted local state (authoritative for physics on this client). */
+  get me(): PlayerState { return this.prediction.me; }
   /** Visual offset after a correction, decays to zero so corrections don't look like teleports. */
-  errorX = 0;
-  errorY = 0;
-  errorZ = 0;
+  get errorX() { return this.prediction.errorX; }
+  get errorY() { return this.prediction.errorY; }
+  get errorZ() { return this.prediction.errorZ; }
 
   private ws?: WebSocket;
   private stopped = false;
   private retryTimer?: ReturnType<typeof setTimeout>;
-  private seq = 0;
-  private pending: { seq: number; input: number; yaw: number; drag: number; pull: Pull }[] = [];
-  /** Stop speculative movement if acknowledgments fall too far behind; resume from a fresh authoritative state. */
-  private resyncAfter = 0;
-  private snapshots: Snapshot[] = [];
-  private appearances = new Map<number, PlayerAppearance>();
-  private clockOffset?: number; // serverTime - localTime
-  /** Recent worst snapshot delay beyond the best one (ms), and the eased interpolation delay. */
-  private jitter = 0;
-  private interpMs = INTERP_MS;
   private epoch?: number; // wall-clock ms at server time 0
   private retryMs = 500;
   private browserId: string;
   private joinedOnce = false;
-  /** Take the next reconciliation as a teleport (respawn). */
-  private snapNext = false;
-  /** Chunks we held before a (re)join; whatever the server doesn't resend is dropped. */
-  private staleChunks = new Set<string>();
   /** What's in our hands, and what the server last heard (-1: tell it again, after a (re)join). */
   private hands: Hands = 0;
   private sentHands = -1;
@@ -169,8 +109,8 @@ export class Net {
   private sentSlot = -1;
   private aim = false;
   private sentAim = false;
-  /** When each player (us too) last fired (performance.now() ms): the gun stays up a moment after a shot. */
-  private shotAt = new Map<number, number>();
+  /** When each player (us too) last fired (performance.now() ms): the gun stays up a moment after a shot ('zap'). */
+  readonly shotAt = new Map<number, number>();
 
   /** Loot in the world by id (shared/loot.ts), from the server. */
   loot = new Map<number, Loot>();
@@ -246,8 +186,9 @@ export class Net {
   bossFx: Extract<ServerMsg, { t: 'bossFx' }>[] = [];
   /** Where every live boss is, wherever we are (the receivers' needles, src/held/receiver.ts). */
   called: Extract<ServerMsg, { t: 'called' }>['b'] = [];
-  /** The guardians' planted feet in the latest 'bots', as posts we can't walk through (shared/sim.ts collideLegs). */
-  private legPosts: number[] = [];
+  /** The guardians' planted feet in the latest 'bots' (src/net/bots.ts legPosts), worked out once per message. */
+  private postsOf?: Extract<ServerMsg, { t: 'bots' }>;
+  private posts: number[] = [];
   /** A guardian's laser bolt was fired or burst (src/world/bolts.ts). */
   onBolt?: (msg: Extract<ServerMsg, { t: 'shot' | 'boom' | 'missile' | 'blast' }>) => void;
   /** A chat line from player `id` (us too), src/ui/chat.ts. */
@@ -291,33 +232,25 @@ export class Net {
     clearTimeout(this.dyingTimer);
     this.id = 0;
     this.isReady = false;
-    this.pending = [];
-    this.snapshots = [];
-    this.appearances.clear();
+    this.prediction.pending = [];
+    this.remotes.clear();
     this.status = 'stopped';
     this.ws?.close(1000, 'client stopped');
   }
 
   /** Called once per fixed tick with the sampled input and quantized camera yaw and pitch. */
   tick(input: number, yaw: number, pitch: number) {
-    if (!this.connected || !this.isReady || this.down || this.resyncAfter) return;
-    if (this.pending.length >= MAX_PENDING_INPUTS || (this.ws?.bufferedAmount ?? 0) > 64 * 1024) {
-      this.resyncAfter = this.seq;
-      this.pending = [];
-      this.snapNext = true;
-      return;
-    }
-    this.seq++;
-    this.prev = this.me;
+    const pr = this.prediction;
+    if (!this.connected || !this.isReady || this.down || pr.resyncAfter) return;
+    if (pr.pending.length >= MAX_PENDING_INPUTS || (this.ws?.bufferedAmount ?? 0) > 64 * 1024) return pr.stall();
     // No weather reaches into a level without it (shared/levels.ts; step() ignores it there too).
     const weather = level(this.me.level).weather;
     const drag = weather ? stormDrag(this.storms, this.me.x, this.me.y, this.me.z, this.serverTime()) : 0;
     const near = weather ? vorticesNear(this.me.x, this.me.z, 500, this.vortexZero, this.vortices, this.nearMe) : [];
     const pull = weather ? vortexPull(near, this.me.x, this.me.y, this.me.z, this.serverTime(), { x: 0, z: 0 }) : NO_PULL;
-    this.me = step(this.me, input, yaw, drag, this.legPosts, pull);
-    this.pending.push({ seq: this.seq, input, yaw, drag, pull });
-    this.send({ t: 'input', seq: this.seq, input, yaw, pitch });
-    this.telemetry.sent(this.seq);
+    const seq = pr.step(input, yaw, drag, pull, this.legPosts());
+    this.send({ t: 'input', seq, input, yaw, pitch });
+    this.telemetry.sent(seq);
   }
 
   /** Pick up a scrap piece: hidden now, confirmed (items) or put back by the server. False if the bag is full. */
@@ -404,12 +337,12 @@ export class Net {
     return true;
   }
 
-  /** Debug menu: repaired gear of every kind. */
   /** Dev test lab: put one machine (or all) back together (shared/lab.ts). */
   labReset(id?: string) {
     if (this.connected) this.send({ t: 'labReset', id });
   }
 
+  /** Debug menu: repaired gear of every kind. */
   debugGear(tier = 0) {
     if (this.connected) this.send({ t: 'debugGear', tier });
   }
@@ -498,7 +431,6 @@ export class Net {
     return performance.now() - (this.shotAt.get(id) ?? -Infinity) < SHOT_RAISED_MS;
   }
 
-  /** A laser rifle shot from (x, y, z) to (ex, ey, ez); `hit`: weak point i of walker g, as we saw it (shared/rifle.ts). */
   /** The receiver in hand sends its signal: its boss is called (shared/bosses.ts). */
   call() {
     this.send({ t: 'call' });
@@ -509,6 +441,7 @@ export class Net {
     this.send({ t: 'jam', kind, id, x, y, z, dx, dy, dz });
   }
 
+  /** A laser rifle shot from (x, y, z) to (ex, ey, ez); `hit`: weak point i of walker g, as we saw it (shared/rifle.ts). */
   fire(x: number, y: number, z: number, ex: number, ey: number, ez: number, hit?: { g: number; i: number } | { d: number } | { j: number } | { h: number; hi: number } | { b: number; bi: number } | { n: number } | { r: number; ri: number } | { w: number; wi: number }) {
     const r = (n: number) => Math.round(n * 100) / 100;
     this.shotAt.set(this.id, performance.now());
@@ -557,7 +490,6 @@ export class Net {
     }
   }
 
-  /** Plant or harvest a plant bed (its placed id); the server answers with 'garden' (and 'tended' to us). */
   /** Stand up broken vehicle `id` (shared/vehicles.ts), its part slots all filled; the server answers 'vehicles'. */
   repairVehicle(id: number) {
     if (this.connected) this.send({ t: 'repairVehicle', id });
@@ -584,6 +516,7 @@ export class Net {
     if (this.connected) this.send({ t: 'upgradeCart', id });
   }
 
+  /** Plant or harvest a plant bed (its placed id); the server answers with 'garden' (and 'tended' to us). */
   tend(bed: number) {
     if (this.connected) this.send({ t: 'tend', bed });
   }
@@ -623,57 +556,14 @@ export class Net {
     if (this.connected) this.send({ t: 'craft', recipe });
   }
 
-  private applyScrap(msg: Extract<ServerMsg, { t: 'scrap' }>) {
-    if (msg.reset) scrapTaken.clear();
-    for (let i = 0; i + 2 < msg.taken.length; i += 3) {
-      const pc = scrapPiece(msg.taken[i], msg.taken[i + 1], msg.taken[i + 2]);
-      if (pc) scrapTaken.add(pc.key);
-    }
-    for (let i = 0; i + 2 < msg.back.length; i += 3) scrapTaken.delete(scrapKey(msg.back[i], msg.back[i + 1], msg.back[i + 2]));
-    scrapChanged();
-  }
-
-  private applyTerrainEdit(chunks: Extract<ServerMsg, { t: 'terrainEdit' }>['chunks']) {
-    for (const [cx, cz, cells] of chunks) {
-      // A live edit can arrive before that chunk's baseline. Clear the previous connection's version first;
-      // the later full chunk supplies the rest, or this was a new chunk whose untouched cells are zero.
-      if (this.staleChunks.delete(TerrainEdits.key(cx, cz))) edits.deleteChunk(cx, cz);
-      for (let i = 0; i + 1 < cells.length; i += 2) {
-        const index = cells[i];
-        edits.setMm(cx * EDIT_CHUNK + index % EDIT_CHUNK, cz * EDIT_CHUNK + Math.floor(index / EDIT_CHUNK), cells[i + 1]);
-      }
-    }
-  }
-
-  private applyTerrainChunks(msg: Extract<ServerMsg, { t: 'terrainChunks' }>) {
-    if (msg.reset) {
-      this.staleChunks.clear();
-      for (const [cx, cz] of edits.entries()) this.staleChunks.add(TerrainEdits.key(cx, cz));
-    }
-    for (const c of msg.chunks) {
-      const mm = decodeChunk(c);
-      if (!mm) continue;
-      this.staleChunks.delete(TerrainEdits.key(c.cx, c.cz));
-      edits.setChunk(c.cx, c.cz, mm);
-    }
-    for (const [cx, cz] of msg.remove ?? []) edits.deleteChunk(cx, cz);
-    if (msg.done) {
-      for (const k of this.staleChunks) {
-        const [cx, cz] = k.split(',').map(Number);
-        edits.deleteChunk(cx, cz);
-      }
-      this.staleChunks.clear();
-    }
-  }
-
   /** Server clock in ms (local clock until the first snapshot), for effects all players should share. */
   serverTime(): number {
-    return performance.now() + (this.clockOffset ?? 0);
+    return this.clock.now();
   }
 
   /** Shared wall clock (Unix ms) on the server's time, for the day/night cycle. Local clock until welcome. */
   worldTime(): number {
-    return this.epoch === undefined || this.clockOffset === undefined ? Date.now() : this.serverTime() + this.epoch;
+    return this.epoch === undefined || this.clock.offset === undefined ? Date.now() : this.serverTime() + this.epoch;
   }
 
   /** Debug menu: move the shared clock so the time of day becomes `tod` for everyone (the server may refuse). */
@@ -710,28 +600,23 @@ export class Net {
    * runs two ticks) drawing the latest tick alone moves in uneven steps, which shows on the bike's 26 m/s.
    */
   view(alpha: number) {
-    const a = this.prev, b = this.me;
-    return {
-      x: a.x + (b.x - a.x) * alpha + this.errorX,
-      y: a.y + (b.y - a.y) * alpha + this.errorY,
-      z: a.z + (b.z - a.z) * alpha + this.errorZ,
-      heading: a.riding === b.riding ? lerpAngle(a.heading, b.heading, alpha) : b.heading, // mounting sets it
-      facing: lerpAngle(a.facing, b.facing, alpha),
-      nose: a.riding === b.riding ? a.nose + (b.nose - a.nose) * alpha : b.nose,
-      hitch: a.tow === b.tow ? lerpAngle(a.hitch, b.hitch, alpha) : b.hitch, // hitching sets it
-    };
+    return this.prediction.view(alpha);
   }
 
   /** Decay the visual error and interpolate remote players for this render frame. */
   frame(dtSeconds: number): RemotePlayer[] {
-    const k = Math.exp(-dtSeconds * 15);
-    this.errorX *= k;
-    this.errorY *= k;
-    this.errorZ *= k;
-    // Ease towards the target delay so remote players slow down or speed up a little instead of jumping.
-    const target = INTERP_MS + Math.min(this.jitter, MAX_JITTER_MS);
-    this.interpMs += (target - this.interpMs) * (1 - Math.exp(-dtSeconds * 2));
-    return this.interpolate(performance.now() + (this.clockOffset ?? 0) - this.interpMs);
+    this.prediction.decay(dtSeconds);
+    return this.remotes.interpolate(this.clock.renderTime(dtSeconds), this.id, (id) => this.justFired(id));
+  }
+
+  /** The guardians' planted feet as posts we can't walk through (shared/sim.ts collideLegs), from the latest 'bots'. */
+  private legPosts(): number[] {
+    const latest = this.bots.at(-1);
+    if (latest !== this.postsOf) {
+      this.postsOf = latest;
+      this.posts = legPosts(latest);
+    }
+    return this.posts;
   }
 
   private connect() {
@@ -755,12 +640,9 @@ export class Net {
     ws.onclose = (e) => {
       this.telemetry.closed(e.code);
       this.id = 0;
-      this.pending = [];
-      this.resyncAfter = 0;
-      this.snapshots = [];
-      this.appearances.clear();
-      this.clockOffset = undefined; // a restarted server has a new clock
-      this.jitter = 0;
+      this.prediction.drop();
+      this.remotes.clear();
+      this.clock.reset(); // a restarted server has a new clock
       this.dying = null; // the server's welcome says whether we're alive
       clearTimeout(this.dyingTimer);
       if (this.stopped) return;
@@ -780,228 +662,62 @@ export class Net {
 
   private onMessage(msg: ServerMsg) {
     if (this.stopped) return;
-    if (msg.t === 'epoch') {
-      this.epoch = msg.epoch;
-      return;
-    }
-    if (msg.t === 'version') {
-      if (msg.protocol !== PROTOCOL_VERSION) { this.stop(); this.onIncompatible?.(); return; }
-      return serverBuild(msg.build);
-    }
-    if (msg.t === 'lives') return this.onLives?.(msg.n, msg.beaten);
-    if (msg.t === 'terrainChunks') return this.applyTerrainChunks(msg);
-    if (msg.t === 'terrainEdit') return this.applyTerrainEdit(msg.chunks);
-    if (msg.t === 'terrainHeal') return void heal(edits);
-    if (msg.t === 'scrap') return this.applyScrap(msg);
-    if (msg.t === 'items') {
-      this.boxes[msg.box] = msg.slots;
-      return this.onItems?.(msg.box, msg.got);
-    }
-    if (msg.t === 'corpses') {
-      if (msg.reset) {
-        for (const id of CORPSES.keys()) delete this.boxes[corpseBox(id)];
-        CORPSES.clear();
-      }
-      for (const id of msg.remove) {
-        CORPSES.delete(id);
-        delete this.boxes[corpseBox(id)];
-      }
-      for (const c of msg.add) CORPSES.set(c.id, c);
-      return this.onCorpses?.();
-    }
-    if (msg.t === 'loot') {
-      if (msg.reset) this.loot.clear();
-      for (const id of msg.remove) this.loot.delete(id);
-      for (const l of msg.add) this.loot.set(l.id, l);
-      return this.onLoot?.();
-    }
-    if (msg.t === 'crash') {
-      if (msg.reset) crashTaken.clear();
-      for (const id of msg.taken) crashTaken.add(id);
-      for (const id of msg.back) crashTaken.delete(id);
-      return crashChanged();
-    }
-    if (msg.t === 'crashSpent') {
-      if (msg.reset) crashSpent.clear();
-      for (const id of msg.spent) crashSpent.add(id);
-      return crashChanged();
-    }
-    if (msg.t === 'crashVisited') {
-      if (msg.reset) crashVisited.clear();
-      for (const id of msg.visited) crashVisited.add(id);
-      return crashChanged();
-    }
-    if (msg.t === 'scrapGot') return this.onScrapGot?.(msg.n, msg.dropped);
-    if (msg.t === 'siteState' || msg.t === 'siteDone' || msg.t === 'siteTake' || msg.t === 'sites' || msg.t === 'siteReset' || msg.t === 'bench' || msg.t === 'siteTook' || msg.t === 'siteRolls') {
-      return this.onSite?.(msg);
-    }
-    if (msg.t === 'water') {
-      this.water = { heat: msg.heat, sips: msg.sips, maxSips: msg.maxSips, rising: msg.rising, temp: msg.temp, shade: msg.shade, at: performance.now() };
-      return this.onWater?.(msg);
-    }
-    if (msg.t === 'died') {
-      // Killed by a bolt still flying on our screen (late after a stall): fall when it gets here, not before.
-      if (msg.bolt !== undefined && this.holdDeath?.(msg.bolt)) {
-        this.dying = msg;
-        this.dyingTimer = setTimeout(() => this.boltArrived(msg.bolt!), DEATH_HOLD_MS);
+    switch (msg.t) {
+      case 'epoch':
+        this.epoch = msg.epoch;
         return;
-      }
-      return this.fall(msg);
+      case 'version':
+        if (msg.protocol !== PROTOCOL_VERSION) { this.stop(); this.onIncompatible?.(); return; }
+        return serverBuild(msg.build);
+      case 'welcome': return this.welcome(msg);
+      case 'snap': return this.snap(msg);
+      case 'died':
+        // Killed by a bolt still flying on our screen (late after a stall): fall when it gets here, not before.
+        if (msg.bolt !== undefined && this.holdDeath?.(msg.bolt)) {
+          this.dying = msg;
+          this.dyingTimer = setTimeout(() => this.boltArrived(msg.bolt!), DEATH_HOLD_MS);
+          return;
+        }
+        return this.fall(msg);
+      case 'respawn':
+        if (this.dying) this.fall(this.dying);
+        this.down = null;
+        this.prediction.snapNext = true; // the next snapshot has us back at the bedroll or our pod: jump there, don't glide
+        if (msg.facing !== undefined) this.onFace?.(msg.facing); // (woken by our cart, facing it)
+        return;
+      case 'level': return this.teleport(msg.state);
+      default: return (HANDLERS[msg.t] as (net: Net, msg: ServerMsg) => void)(this, msg);
     }
-    if (msg.t === 'level') return this.teleport(msg.state);
-    if (msg.t === 'tug') return void (this.tug = { x: msg.x, z: msg.z, heading: msg.heading });
-    if (msg.t === 'snapshots') return this.onSnapshotList?.(msg.list, msg.saved);
-    if (msg.t === 'snapshot') return this.onSnapshot?.(msg.slot);
-    if (msg.t === 'respawn') {
-      if (this.dying) this.fall(this.dying);
-      this.down = null;
-      this.snapNext = true; // the next snapshot has us back at the bedroll or our pod: jump there, don't glide
-      if (msg.facing !== undefined) this.onFace?.(msg.facing); // (woken by our cart, facing it)
-      return;
-    }
-    if (msg.t === 'wires') {
-      setWires(msg.list);
-      return this.onPlaced?.();
-    }
-    if (msg.t === 'towers') {
-      this.towersAlive = new Set(msg.alive);
-      return this.onTowers?.();
-    }
-    if (msg.t === 'power') {
-      this.power = { gen: msg.gen, store: msg.store, lit: msg.lit, wells: msg.wells };
-      setWellsOn(msg.wells);
-      return this.onPower?.();
-    }
-    if (msg.t === 'spawn') {
-      this.spawn = msg.id !== null && msg.at ? { id: msg.id, ...msg.at } : null;
-      this.onSpawn?.();
-      return;
-    }
-    if (msg.t === 'placed') {
-      setPlaced(msg.list);
-      // A building picked up: its box is gone with it.
-      for (const box of Object.keys(this.boxes)) if (buildingId(box) >= 0 && !msg.list.some((p) => p.id === buildingId(box))) delete this.boxes[box];
-      return this.onPlaced?.();
-    }
-    if (msg.t === 'vehicles') {
-      setVehicles(msg.list);
-      this.myVehicles = new Set(msg.mine);
-      for (const box of Object.keys(this.boxes)) {
-        const id = Math.max(vehicleId(box), cargoId(box));
-        if (id >= 0 && !msg.list.some((v) => v.id === id)) delete this.boxes[box];
-      }
-      return this.onVehicles?.();
-    }
-    if (msg.t === 'garden') {
-      this.garden = new Map(msg.beds.map((b) => [b.id, b]));
-      return this.onPlaced?.();
-    }
-    if (msg.t === 'notice') return this.onNotice?.(msg.text);
-    if (msg.t === 'tended') return this.onTended?.(msg.what);
-    if (msg.t === 'storms') {
-      this.storms = msg.storms;
-      this.gas = msg.gas ?? [];
-      this.vortices = msg.vortices ?? [];
-      this.vortexZero = msg.vortexZero ?? NaN;
-      return;
-    }
-    if (msg.t === 'jets') {
-      this.jets = msg.jets;
-      return;
-    }
-    if (msg.t === 'jetCrashes') {
-      setJetCrashes(msg.list, !!msg.reset);
-      return;
-    }
-    if (msg.t === 'harvesters') {
-      this.harvesters = msg.harvesters;
-      return;
-    }
-    if (msg.t === 'shot' || msg.t === 'boom' || msg.t === 'missile' || msg.t === 'blast') return this.onBolt?.(msg);
-    if (msg.t === 'zap') {
-      this.shotAt.set(msg.by, performance.now());
-      return this.onZap?.(msg);
-    }
-    if (msg.t === 'toss' || msg.t === 'tossEnd') return this.onToss?.(msg);
-    if (msg.t === 'swing') return this.onSwing?.(msg);
-    if (msg.t === 'chat') return this.onChat?.(msg);
-    if (msg.t === 'names') {
-      if (msg.reset) this.names.clear();
-      for (const [id, name] of msg.names) this.names.set(id, name);
-      return;
-    }
-    if (msg.t === 'obituary') return this.onObituary?.(msg);
-    if (msg.t === 'joined') return this.onJoined?.(msg);
-    if (msg.t === 'obituaries') return this.onObituaries?.(msg.list);
-    if (msg.t === 'shieldBreak') return this.onShieldBreak?.(msg);
-    if (msg.t === 'called') {
-      this.called = msg.b;
-      return;
-    }
-    if (msg.t === 'bosses') {
-      this.bosses.push(msg);
-      if (this.bosses.length > 12) this.bosses.shift();
-      return;
-    }
-    if (msg.t === 'bossFx') {
-      if (this.bossFx.length < 64) this.bossFx.push(msg);
-      return;
-    }
-    if (msg.t === 'bots') {
-      // From another level than the last ones (we moved): nothing to blend them with.
-      if ((msg.lv ?? 0) !== (this.bots.at(-1)?.lv ?? 0)) this.bots.length = 0;
-      this.bots.push(msg);
-      if (this.bots.length > 12) this.bots.shift();
-      const f = msg.f ?? [], posts: number[] = [];
-      for (let i = 0; i + F_STRIDE <= f.length; i += F_STRIDE) if (f[i + 5] === 0) posts.push(f[i + 2], f[i + 3], f[i + 4]);
-      this.legPosts = posts;
-      return;
-    }
-    if (msg.t === 'welcome') {
-      this.id = msg.id;
-      this.joinedOnce = true;
-      this.down = null;
-      this.color = msg.color;
-      this.epoch = msg.epoch;
-      this.me = this.prev = msg.state;
-      this.seq = 0;
-      this.resyncAfter = 0;
-      this.telemetry.opened();
-      this.sentHands = -1;
-      this.sentSlot = -1;
-      this.retryMs = 500;
-      this.status = 'online';
-      if (this.isReady) this.send({ t: 'ready' });
-      return;
-    }
-    if (msg.t === 'snap') {
-      // A snapshot can arrive late but never early: the largest offset is the least-delayed one. Creep
-      // down slowly so clock drift and a slower route are still followed.
-      const offset = msg.time - performance.now();
-      this.clockOffset = this.clockOffset === undefined ? offset : Math.max(offset, this.clockOffset - OFFSET_DECAY_MS);
-      this.jitter = Math.max(this.clockOffset - offset, this.jitter * JITTER_DECAY);
+  }
 
-      for (const a of msg.appearance ?? []) this.appearances.set(a.id, a);
-      const players = new Map(msg.players.map((p) => [p[0], unpackPlayerPose(p, this.appearances.get(p[0]) ?? { id: p[0], color: 0xffffff })]));
-      for (const id of this.appearances.keys()) if (!players.has(id)) this.appearances.delete(id);
-      this.snapshots.push({ time: msg.time, players });
-      while (this.snapshots.length > 30) this.snapshots.shift();
+  private welcome(msg: Extract<ServerMsg, { t: 'welcome' }>) {
+    this.id = msg.id;
+    this.joinedOnce = true;
+    this.down = null;
+    this.color = msg.color;
+    this.epoch = msg.epoch;
+    this.prediction.start(msg.state);
+    this.telemetry.opened();
+    this.sentHands = -1;
+    this.sentSlot = -1;
+    this.retryMs = 500;
+    this.status = 'online';
+    if (this.isReady) this.send({ t: 'ready' });
+  }
 
-      this.telemetry.snap(msg.time, msg.ack);
-      this.reconcile(msg.state, msg.ack);
-    }
+  private snap(msg: Extract<ServerMsg, { t: 'snap' }>) {
+    this.clock.sample(msg.time);
+    this.remotes.add(msg);
+    this.telemetry.snap(msg.time, msg.ack);
+    // In another level than we predicted (a respawn out of one): the others we drew are in the old place.
+    if (this.prediction.reconcile(msg.state, msg.ack, this.legPosts())) this.remotes.keepLast();
   }
 
   /** We are somewhere else now (another level, shared/levels.ts): what we predicted from here on is void, and the others
    *  we were drawing are in the old place. main.ts sees net.me.level change and switches the stage. */
   private teleport(state: PlayerState) {
-    this.pending = [];
-    this.resyncAfter = 0;
-    this.me = this.prev = state;
-    this.errorX = this.errorY = this.errorZ = 0;
-    this.snapNext = true;
-    this.snapshots = [];
-    this.appearances.clear();
+    this.prediction.teleport(state);
+    this.remotes.clear();
     this.onTeleport?.(state);
   }
   /** Put somewhere else by the server (a door): main.ts turns the camera the way we now face. */
@@ -1049,80 +765,15 @@ export class Net {
     this.dying = null;
     clearTimeout(this.dyingTimer);
     this.down = msg.push ?? [0, 0, 0];
-    this.pending = []; // the server drops whatever we sent after dying, so don't replay it
-    this.resyncAfter = 0;
+    this.prediction.drop(); // the server drops whatever we sent after dying, so don't replay it
     this.onDied?.(msg.cause);
-  }
-
-  private reconcile(server: PlayerState, ack: number) {
-    if (this.resyncAfter && ack >= this.resyncAfter) { this.resyncAfter = 0; this.snapNext = true; }
-    // In another level than we predicted (a respawn out of one): nothing pending replays there.
-    if ((server.level ?? 0) !== this.me.level) {
-      this.pending = [];
-      this.snapNext = true;
-      this.snapshots = this.snapshots.slice(-1);
-    }
-    this.pending = this.pending.filter((p) => p.seq > ack);
-    let s: PlayerState = {
-      x: server.x, y: server.y, z: server.z, vx: server.vx, vy: server.vy, vz: server.vz, facing: server.facing,
-      grounded: server.grounded, airJumps: server.airJumps, jumpHeld: server.jumpHeld, landTicks: server.landTicks,
-      sliding: server.sliding, crouching: server.crouching, slideCool: server.slideCool, slideSpent: server.slideSpent,
-      riding: server.riding, bikeHeld: server.bikeHeld, heading: server.heading, bike: server.bike,
-      nose: server.nose ?? 0, noseSpin: server.noseSpin ?? 0, level: server.level ?? 0, gates: server.gates ?? 0,
-      tow: server.tow ?? 0, hitch: server.hitch ?? 0, climb: server.climb ?? false,
-      ...(server.quad ? { quad: true } : {}), ...(server.tug ? { tug: true } : {}), ...(server.pillion ? { pillion: server.pillion } : {}),
-      ...(server.effects ? { effects: server.effects } : {}),
-    };
-    for (const p of this.pending) s = step(s, p.input, p.yaw, p.drag, this.legPosts, p.pull);
-    this.errorX += this.me.x - s.x;
-    this.errorY += this.me.y - s.y;
-    this.errorZ += this.me.z - s.z;
-    // Big jumps (respawn, long lag) should snap, not glide.
-    if (this.snapNext || Math.hypot(this.errorX, this.errorY, this.errorZ) > 3) this.errorX = this.errorY = this.errorZ = 0;
-    this.snapNext = false;
-    // Move the previous tick with the correction, so view() between them doesn't jump either.
-    const p = this.prev;
-    this.prev = { ...p, x: p.x + s.x - this.me.x, y: p.y + s.y - this.me.y, z: p.z + s.z - this.me.z, heading: p.heading + s.heading - this.me.heading,
-      tow: s.tow, hitch: p.tow === s.tow ? p.hitch + s.hitch - this.me.hitch : s.hitch };
-    this.me = s;
-  }
-
-  private interpolate(renderTime: number): RemotePlayer[] {
-    const snaps = this.snapshots;
-    if (snaps.length === 0) return [];
-    let i = snaps.length - 1;
-    while (i > 0 && snaps[i - 1].time > renderTime) i--;
-    const b = snaps[i];
-    const a = snaps[i - 1] ?? b;
-    const t = b.time === a.time ? 1 : Math.min(1, Math.max(0, (renderTime - a.time) / (b.time - a.time)));
-    const out: RemotePlayer[] = [];
-    for (const pb of b.players.values()) {
-      if (pb.id === this.id) continue;
-      const pa = a.players.get(pb.id) ?? pb;
-      const pick = t < 0.5 ? pa : pb; // discrete fields come from the nearer snapshot
-      out.push({
-        id: pb.id, color: pb.color, look: pb.look ?? 0,
-        x: pa.x + (pb.x - pa.x) * t, y: pa.y + (pb.y - pa.y) * t, z: pa.z + (pb.z - pa.z) * t,
-        facing: lerpAngle(pa.facing, pb.facing, t), speed: Math.hypot(pick.vx, pick.vz), vx: pick.vx, vz: pick.vz, grounded: pick.grounded, sliding: pick.sliding ?? false, crouching: pick.crouching ?? false,
-        riding: pick.riding ?? false, nose: (pa.nose ?? 0) + ((pb.nose ?? 0) - (pa.nose ?? 0)) * t,
-        tow: pick.tow ?? 0, hitch: (pa.tow ?? 0) === (pb.tow ?? 0) ? lerpAngle(pa.hitch ?? 0, pb.hitch ?? 0, t) : (pick.hitch ?? 0), jumpHeld: pick.jumpHeld ?? false, climb: pick.climb ?? false, quad: pick.quad ?? false, tug: pick.tug ?? false, pillion: pick.pillion ?? 0, vy: pick.vy, item: pick.item ?? null, gear: pick.gear ?? 0, tiers: pick.tiers ?? 0, bike: pick.bike ?? 0, drinking: pick.hands === 2, filling: pick.hands === 3, grinding: pick.hands === 5 ? 2 : pick.hands === 4 ? 1 : 0,
-        aiming: pick.aim === 1 || this.justFired(pb.id),
-        pitch: pitchFromQ(pa.pitch ?? 32768) * (1 - t) + pitchFromQ(pb.pitch ?? 32768) * t, down: pb.down ?? null,
-      });
-    }
-    return out;
   }
 
   private send(msg: ClientMsg) {
     if (this.ws?.readyState !== WebSocket.OPEN) return;
-    if (this.ws.bufferedAmount > 128 * 1024) { this.ws.close(4008, 'resync'); this.id = 0; this.pending = []; return; }
+    if (this.ws.bufferedAmount > 128 * 1024) { this.ws.close(4008, 'resync'); this.id = 0; this.prediction.pending = []; return; }
     this.ws.send(JSON.stringify(msg));
   }
-}
-
-function lerpAngle(a: number, b: number, t: number): number {
-  const d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
-  return a + d * t;
 }
 
 export { getBrowserId } from '../profile';
