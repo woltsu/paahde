@@ -2,7 +2,7 @@
 // broken and repaired at the workbench (the graviton pistol never found), held from the hotbar, the things that can
 // fight the walkers (shared/guardians.ts). Each walker carries glowing red weak points; a crawler's breaks at a hit, a
 // guardian's cracks (blinking) and breaks at the second (GUARDIAN_POINT_HP), and once every one of them is broken it
-// dies: it collapses where it stands (src/world/guardians.ts), smoking, and drops parts. Their hulls are plate
+// dies: it collapses where it stands (src/world/guardianWalker.ts), smoking, and drops parts. Their hulls are plate
 // (shared/enemies.ts armor): only weak points are hurt, but by the graviton pistol (bites), which kills whatever it
 // touches. Drones, jets and spiderlings are thin-skinned: any gun hurts them.
 //

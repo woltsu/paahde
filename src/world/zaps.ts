@@ -1,6 +1,6 @@
 // What a laser rifle shot looks like (shared/rifle.ts, src/held/rifle.ts): the beam from the muzzle to where it stopped,
 // a flash of light at the muzzle, sparks where it struck, the red glass of a shot-out weak point flying, and the
-// smoke that keeps pouring out of broken weak points and dead walkers (src/world/guardians.ts). Purely visual.
+// smoke that keeps pouring out of broken weak points and dead walkers (src/world/guardianWalker.ts). Purely visual.
 //
 // Pools, one draw call each: sparks and smoke are instanced sprites (like src/tyreDust.ts), the glass is an
 // instanced mesh. Beams are few and short-lived (a mesh each).

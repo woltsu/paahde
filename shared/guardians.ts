@@ -1,5 +1,5 @@
 // Guardians and drones: the desert's machines. Server-simulated (server/guardians.ts), sent to clients ~10 times a
-// second ('bots', shared/protocol.ts) and drawn by src/world/guardians.ts (the legs are client-side IK) and
+// second ('bots', shared/protocol.ts) and drawn by src/world/guardians.ts and guardianWalker.ts (the legs are client-side IK) and
 // src/world/drones.ts.
 //
 // Two kinds of walker (KINDS), built from the same parts at different scales:
@@ -46,7 +46,7 @@ export const SOCKETS: Record<3 | 4, [number, number][]> = {
 };
 /** A foot at rest stands this far out from the body's centre, along its socket's direction. */
 export const REST_R = 14;
-/** A planted foot steps once its rest spot is this far away (server/guardians.ts for guardians, src/world/guardians.ts
+/** A planted foot steps once its rest spot is this far away (server/guardians.ts for guardians, src/world/guardianWalker.ts
  *  for crawlers); a stopped body settles feet that are off by SETTLE. Lengths × scale. */
 export const STEP_DIST = 9;
 export const SETTLE = 1.2;

@@ -1,5 +1,5 @@
 // What every boss view (src/world/<kind>.ts, drawn by src/bots/bosses.ts) is made of: the interface it implements and
-// the glowing weak point lens they all carry, the same red glass in a dark rim as the walkers' (src/world/guardians.ts).
+// the glowing weak point lens they all carry, the same red glass in a dark rim as the walkers' (src/world/guardianWalker.ts).
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { BossSnap } from '../../shared/bosses.ts';

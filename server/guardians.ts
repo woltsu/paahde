@@ -945,7 +945,7 @@ export class GuardianServer {
 
   /**
    * Where weak point `i` of `g` is, as the server reckons it (into `out`). Only the client draws the legs (two-bone IK,
-   * src/world/guardians.ts pose), so this redoes that IK from what the server has: the body BODY_H over its feet's
+   * src/world/guardianWalker.ts pose), so this redoes that IK from what the server has: the body BODY_H over its feet's
    * average height (level: the drawn one tilts to the plane of its feet and dips on a spring), each hip socket turned
    * with the yaw, the ankle over the server's foot (a swinging foot is taken at where it lands), the knee bent up and out
    * the same way; a knee's lens is put at the knee itself (its offset down the shin is under a metre). The belly's and
@@ -1120,7 +1120,7 @@ export class GuardianServer {
 
 const _pt = { x: 0, y: 0, z: 0 };
 
-/** The weak points of `g` hit but still whole (bit i: point i): a guardian's cracked ones, blinking (src/world/guardians.ts). */
+/** The weak points of `g` hit but still whole (bit i: point i): a guardian's cracked ones, blinking (src/world/guardianWalker.ts). */
 function cracked(g: Guardian): number {
   let m = 0;
   for (let i = 0; i < g.points; i++) if (g.hits[i] > 0 && !(g.broken & (1 << i))) m |= 1 << i;

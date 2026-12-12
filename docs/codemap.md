@@ -435,7 +435,7 @@ Everything built is shared, and anyone can take a building down.
   shared/terrain.ts `shotSolid`, so a hut, solar shed or radio tower hides you); walkers, bolts (bursting on the sand or
   a wall, `shotGround`; the burst's blast only on those it sees) and missiles simulated in `server/guardians.ts`, which ticks
   the drones (`server/drones.ts`; their beams call the guardians, `alert`), what both share in `server/bots.ts`; legs
-  are client IK in `src/world/guardians.ts`, bolts `src/world/bolts.ts`, drones `src/world/drones.ts`, glue/sound/shake
+  are client IK in `src/world/guardianWalker.ts` (`Walker`; kept by `Guardians` in `src/world/guardians.ts`), bolts `src/world/bolts.ts`, drones `src/world/drones.ts`, glue/sound/shake
   in `src/bots/guardians.ts`, `src/guardianSound.ts`
 - `shared/runner.ts` — the runner: a four-legged hunting robot after Spot, far bigger than a horse, with great hinged insect jaws, and an armed variant (a heavy rail gun on a robotic arm on its back, `RunnerKind`, held steady in the world by the arm's IK as it runs); rig numbers
   shared with its model `tools/blender/runner.py` (-> `runner.glb`), its speeds, turn rates, weak points (`RUNNER_POINTS`, `RP_*`), states (`R_*`)
