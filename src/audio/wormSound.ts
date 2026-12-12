@@ -10,6 +10,7 @@
 import { audio } from './audio';
 import { defineSynth, play } from './sounds';
 import { guardianSound } from './guardianSound';
+import { whiteNoise } from './noise';
 
 /** The rumble: heard within RUMBLE_HEAR m, full level within RUMBLE_REF (1/d past it). */
 const RUMBLE_HEAR = 600;
@@ -18,14 +19,7 @@ const RUMBLE_GAIN = 0.32;
 
 type P = { x: number; y: number; z: number };
 
-let noiseBuf: AudioBuffer | null = null;
-function noise(ctx: BaseAudioContext) {
-  if (noiseBuf) return noiseBuf;
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return noiseBuf;
-}
+const noise = whiteNoise(2);
 
 type Rumble = { gain: GainNode; panner: PannerNode; lp: BiquadFilterNode; saws: OscillatorNode[]; srcs: AudioScheduledSourceNode[] };
 

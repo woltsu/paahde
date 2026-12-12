@@ -583,6 +583,9 @@ Everything built is shared, and anyone can take a building down.
   it): swap or rebalance sounds here; `tools/audio-config.test.mjs` keeps it in step with `public/audio/`, the synths
   defined and the code. `src/audio/sounds.ts` — the sample bank, `defineSynth`, and `play(event, at, ear, { level, arg })`
   for either kind (`playSound`, `playSample` for one sound by a route)
+- `src/audio/noise.ts` — the synths' noise: `whiteNoise(s)` (a module's own cached white buffer), `whiteBuffer`,
+  `loopNoise` (pink/brown/white loops with crossfaded ends), `fillNoise`; `src/audio/envelope.ts` — `hiss` (filtered noise
+  burst) and `tone` (swept oscillator) with attack and exponential decay, for shots and impacts
 - `src/audio/audioBench.ts` — the audio workbench (?debug: F3 → "Audio workbench", opening on the left): any event, sample or synth played from a spot
   round you through the game's graph, trims and gains edited live, "Copy edits" for the config
 - `tools/audio-bench.html`, `tools/audio-bench.ts`, `tools/audio-measure.mjs` — real browser sound graphs captured

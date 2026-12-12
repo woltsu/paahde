@@ -10,18 +10,12 @@
 // OfflineAudioContext at the default volume, ffmpeg ebur128): −31 LUFS integrated, about the footsteps on concrete;
 // true peak ≤ −14 dBTP.
 import { defineSynth, play } from './sounds';
+import { whiteNoise } from './noise';
 
 /** Levels: the hand's knock and the foot's, and each one's ring. */
 const HAND = 0.11, FOOT = 0.155, RING = 0.02;
 
-let noiseBuf: AudioBuffer | null = null;
-function noise(ctx: BaseAudioContext) {
-  if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return noiseBuf;
-}
+const noise = whiteNoise(1);
 
 /** One hand (`hand`) or foot landing on a rung, into `out` at the context's time `t`; `r` (0..1) varies it. */
 export function clank(ctx: BaseAudioContext, out: AudioNode, hand: boolean, t: number, r: number) {

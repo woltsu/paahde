@@ -6,6 +6,7 @@
 // like the datacenter's (docs/audio.md "The beginning's fall"): `?debug` exposes `dbg.fall` (buildFall) to repeat it.
 import { audio } from '../../audio/audio.ts';
 import { BEDS } from '../../audio/audioConfig.ts';
+import { fillNoise } from '../../audio/noise';
 
 /** Its levels: BEDS.fall in src/audio/audioConfig.ts (roar, groan, boom, chime, the pod's), read as each sound plays. */
 const L = () => BEDS.fall;
@@ -19,13 +20,9 @@ export type Fall = { roar: GainNode; groan: GainNode; boom: (when: number, size:
 
 /** Brown noise, `seconds` long (it loops under a lowpass). */
 function brown(ctx: BaseAudioContext, seconds: number): AudioBuffer {
-  const n = Math.floor(ctx.sampleRate * seconds), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
-  let last = 0, seed = 0x51ab3c7d;
-  for (let i = 0; i < n; i++) {
-    const w = ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
-    last = (last + 0.02 * w) / 1.02;
-    d[i] = last * 3.5;
-  }
+  const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
+  let seed = 0x51ab3c7d;
+  fillNoise(buf.getChannelData(0), 'brown', () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   return buf;
 }
 

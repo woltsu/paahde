@@ -25,6 +25,7 @@
 import { audio } from './audio';
 import { echoBus } from './acoustics';
 import { bikeCruise } from '../../shared/sim.ts';
+import { whiteBuffer } from './noise';
 
 /** The revs: idle and redline (the limiter holds it there), and the motor frequency (Hz) at each. */
 const IDLE_RPM = 1500;
@@ -149,11 +150,7 @@ class Motor {
     this.out = gain(0);
     this.engine = gain(0);
     this.engine.connect(this.out);
-    if (!noise) {
-      noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.1), ctx.sampleRate);
-      const d = noise.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
+    if (!noise) noise = whiteBuffer(ctx, 0.1);
     this.bodyLp = ctx.createBiquadFilter();
     this.bodyLp.type = 'lowpass';
     this.bodyLp.Q.value = 0.5;

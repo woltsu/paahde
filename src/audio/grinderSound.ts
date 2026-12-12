@@ -15,6 +15,7 @@
 // the graph and check it against the −23 LUFS mix target in CLAUDE.md.
 import { audio } from './audio';
 import { EYE_HEIGHT } from '../../shared/dig.ts';
+import { crossfadeEnds, loopNoise } from './noise';
 
 const NOISE_S = 3;
 /** Level at full slider volume, full revs and full contact. */
@@ -39,29 +40,6 @@ const REMOTE_MAX = 4;
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
-function noise(ctx: AudioContext, kind: 'white' | 'pink' | 'brown'): AudioBuffer {
-  const len = Math.floor(ctx.sampleRate * NOISE_S);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  let b0 = 0, b1 = 0, b2 = 0, last = 0;
-  for (let i = 0; i < len; i++) {
-    const w = Math.random() * 2 - 1;
-    if (kind === 'white') d[i] = w;
-    else if (kind === 'brown') {
-      last = (last + 0.02 * w) / 1.02;
-      d[i] = last * 3.5;
-    } else {
-      // Pink (Paul Kellet's economy filter).
-      b0 = 0.99765 * b0 + w * 0.099046;
-      b1 = 0.963 * b1 + w * 0.2965164;
-      b2 = 0.57 * b2 + w * 1.0526913;
-      d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2;
-    }
-  }
-  fadeEnds(ctx, d);
-  return buf;
-}
-
 /** Clicks, each one to three milliseconds of hard noise: sparks ticking off the disc. They come in bursts and gaps (the rate jumps
  *  about every 30-120 ms) so the crackle is ragged, not a steady rain. */
 function crackle(ctx: AudioContext): AudioBuffer {
@@ -84,25 +62,15 @@ function crackle(ctx: AudioContext): AudioBuffer {
       click--;
     }
   }
-  fadeEnds(ctx, d);
+  crossfadeEnds(d, ctx.sampleRate);
   return buf;
-}
-
-/** Crossfade the ends so the loop has no click. */
-function fadeEnds(ctx: AudioContext, d: Float32Array) {
-  const len = d.length;
-  const fade = Math.floor(ctx.sampleRate * 0.05);
-  for (let i = 0; i < fade; i++) {
-    const a = i / fade;
-    d[i] = d[i] * a + d[len - fade + i] * (1 - a);
-  }
 }
 
 type Buffers = { white: AudioBuffer; pink: AudioBuffer; brown: AudioBuffer; spark: AudioBuffer };
 let cached: { ctx: AudioContext; bufs: Buffers } | null = null;
 /** The loops every voice plays, made once per context (each voice reads them from its own offset, so they are not in step). */
 function buffers(ctx: AudioContext): Buffers {
-  if (cached?.ctx !== ctx) cached = { ctx, bufs: { white: noise(ctx, 'white'), pink: noise(ctx, 'pink'), brown: noise(ctx, 'brown'), spark: crackle(ctx) } };
+  if (cached?.ctx !== ctx) cached = { ctx, bufs: { white: loopNoise(ctx, 'white', NOISE_S), pink: loopNoise(ctx, 'pink', NOISE_S), brown: loopNoise(ctx, 'brown', NOISE_S), spark: crackle(ctx) } };
   return cached.bufs;
 }
 

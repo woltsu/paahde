@@ -17,55 +17,20 @@ import { audio } from './audio';
 import type { P } from './acoustics';
 import { defineSynth, play } from './sounds';
 import { rifleSound } from './rifleSound';
+import { whiteNoise } from './noise';
+import { hiss as noiseHiss, tone as oscTone } from './envelope';
 
 /** The engine drone: heard within ENGINE_HEAR, full within ENGINE_REF (1/d past it). */
 const ENGINE_HEAR = 900;
 const ENGINE_REF = 40;
 const ENGINE_GAIN = 0.1;
 
-let noiseBuf: AudioBuffer | null = null;
-function noise(ctx: BaseAudioContext) {
-  if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return noiseBuf;
-}
+const noise = whiteNoise(2);
 
-/** Filtered noise from t, `len` s, rising in `a` to `peak` and decaying. */
-function hiss(ctx: BaseAudioContext, to: AudioNode, t: number, len: number, type: BiquadFilterType, f: number, q: number, peak: number, a = 0.01) {
-  const n = ctx.createBufferSource();
-  n.buffer = noise(ctx);
-  n.loop = true;
-  const bp = ctx.createBiquadFilter();
-  bp.type = type;
-  bp.frequency.value = f;
-  bp.Q.value = q;
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(peak, t + a);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  n.connect(bp).connect(g).connect(to);
-  n.start(t, Math.random());
-  n.stop(t + len + 0.05);
-  return bp;
-}
-
-/** An oscillator from t: f0 → f1 over `len`, decaying from `peak`. */
-function tone(ctx: BaseAudioContext, to: AudioNode, t: number, len: number, type: OscillatorType, f0: number, f1: number, peak: number, a = 0.01) {
-  const o = ctx.createOscillator();
-  o.type = type;
-  o.frequency.setValueAtTime(f0, t);
-  o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + len);
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(peak, t + a);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  o.connect(g).connect(to);
-  o.start(t);
-  o.stop(t + len + 0.05);
-  return o;
-}
+const hiss = (ctx: BaseAudioContext, to: AudioNode, t: number, len: number, type: BiquadFilterType, f: number, q: number, peak: number, a = 0.01) =>
+  noiseHiss(ctx, { buffer: noise(ctx), loop: true }, to, t, len, { type, f, q }, peak, a);
+const tone = (ctx: BaseAudioContext, to: AudioNode, t: number, len: number, type: OscillatorType, f0: number, f1: number, peak: number, a = 0.01) =>
+  oscTone(ctx, to, t, len, type, f0, f1, peak, a);
 
 type Engine = { srcs: AudioScheduledSourceNode[]; gain: GainNode; lp: BiquadFilterNode; panner: PannerNode };
 
@@ -107,7 +72,6 @@ class ColossusSound {
   incoming(x: number, y: number, z: number, ear: P, len: number) {
     if (len > 0.05) play('colossus.incoming', { x, y: y + 15, z }, ear, { arg: len });
   }
-
 
   /** Its furnace drone at (x, y, z) every frame while drawn (`speed` 0..1, `angry` hunting); `off` fades it out. */
   engine(x: number, y: number, z: number, ear: P | null, speed: number, angry: boolean, off = false) {
@@ -183,7 +147,6 @@ class ColossusSound {
 }
 
 export const colossusSound = new ColossusSound();
-
 
 // The one-shots, as synths (src/audio/audioConfig.ts SYNTHS), played by their colossus.* events, which hold their levels and
 // reach. `arg`: 'big' for the big stomp's foot and lift; seconds for the tell, charge, klaxon and incoming whistle.

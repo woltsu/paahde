@@ -14,16 +14,9 @@ import type { P } from './acoustics';
 import { defineSynth, play } from './sounds';
 import { guardianSound } from './guardianSound';
 import { rifleSound } from './rifleSound';
+import { whiteNoise } from './noise';
 
-
-let noiseBuf: AudioBuffer | null = null;
-function noise(ctx: BaseAudioContext) {
-  if (noiseBuf) return noiseBuf;
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return noiseBuf;
-}
+const noise = whiteNoise(2);
 
 /** A noise burst through a filter into `o` at t: rises in `att`, decays over `dur`. */
 function burst(ctx: BaseAudioContext, o: AudioNode, t: number, dur: number, type: BiquadFilterType, f: number, q: number, level: number, att = 0.004) {

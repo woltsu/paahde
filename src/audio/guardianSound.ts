@@ -18,6 +18,7 @@ import { audio } from './audio';
 import { SPEED_OF_SOUND, type P } from './acoustics';
 import { defineSynth, play } from './sounds';
 import type { JetKind } from '../../shared/jetbreak.ts';
+import { whiteNoise } from './noise';
 
 /** Drone buzz within this distance (m), at most this many at once. */
 const BUZZ_HEAR = 110;
@@ -50,14 +51,7 @@ const DRONE_JET_HEAR = 2200;
 type Buzz = { id: number; osc: OscillatorNode; whine: OscillatorNode; gain: GainNode; panner: PannerNode };
 type Roar = { srcs: AudioBufferSourceNode[]; gain: GainNode; hiss: GainNode; air: BiquadFilterNode; panner: PannerNode; whine?: OscillatorNode };
 
-let noiseBuf: AudioBuffer | null = null;
-function noise(ctx: BaseAudioContext) {
-  if (noiseBuf) return noiseBuf;
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return noiseBuf;
-}
+const noise = whiteNoise(2);
 
 function panner(ctx: AudioContext, x: number, y: number, z: number, ref: number) {
   const p = ctx.createPanner();

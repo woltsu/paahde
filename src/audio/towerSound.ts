@@ -16,6 +16,7 @@
 // ≤ −18 dBTP.
 import { audio } from './audio';
 import { CABINET, DECKS, LAMP_Y, TOWER, towersNear, towerToWorld, type Tower } from '../../shared/towers.ts';
+import { whiteNoise } from './noise';
 
 type P = { x: number; y: number; z: number };
 
@@ -34,14 +35,7 @@ export const LATTICE = 0.22;
 /** The radio's own level, after its clipping: sets where it sits in the mix (measured, above). */
 const RADIO = 0.2;
 
-let noiseBuf: AudioBuffer | null = null;
-function noise(ctx: BaseAudioContext) {
-  if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return noiseBuf;
-}
+const noise = whiteNoise(3);
 
 const gainOf = (ctx: BaseAudioContext, v: number) => {
   const g = ctx.createGain();

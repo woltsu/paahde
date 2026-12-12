@@ -6,6 +6,7 @@ import { duneFloor, WORLD_SEED } from '../../shared/dunes.ts';
 import { GAS_DEPTH, GAS_GRACE_S, GAS_RECOVER, GAS_S, gasArrival, gasBehind, gasDepth, gasEnvelope, gasExposure, type Gas } from '../../shared/gas.ts';
 import { audio } from '../audio/audio';
 import { DARK_LIFT_S, gasEnv, gasLayer, gassed } from '../world/env';
+import { whiteBuffer } from '../audio/noise';
 
 /** Speech: gas this close (s) to reaching us; breathed this long (s) before saying so. */
 const COMING_SAY_S = 20;
@@ -31,10 +32,7 @@ export class GasFx {
 
   constructor() {
     audio.onStart((ctx, out) => {
-      const len = ctx.sampleRate * 2;
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const buf = whiteBuffer(ctx, 2);
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.loop = true;

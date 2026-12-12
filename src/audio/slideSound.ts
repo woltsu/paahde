@@ -7,6 +7,7 @@
 // Plays through the shared output in src/audio/audio.ts (volume slider, limiter); every level change is ramped.
 import { audio } from './audio';
 import { echoBus } from './acoustics';
+import { loopNoise } from './noise';
 
 const NOISE_S = 3;
 /** Level at full slider volume, full amount and speed. */
@@ -22,33 +23,6 @@ const OUT = 0.12;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
-function noise(ctx: AudioContext, brown: boolean): AudioBuffer {
-  const len = Math.floor(ctx.sampleRate * NOISE_S);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  let b0 = 0, b1 = 0, b2 = 0, last = 0;
-  for (let i = 0; i < len; i++) {
-    const w = Math.random() * 2 - 1;
-    if (brown) {
-      last = (last + 0.02 * w) / 1.02;
-      d[i] = last * 3.5;
-    } else {
-      // Pink (Paul Kellet's economy filter).
-      b0 = 0.99765 * b0 + w * 0.099046;
-      b1 = 0.963 * b1 + w * 0.2965164;
-      b2 = 0.57 * b2 + w * 1.0526913;
-      d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2;
-    }
-  }
-  // Crossfade the ends so the loop has no click.
-  const fade = Math.floor(ctx.sampleRate * 0.05);
-  for (let i = 0; i < fade; i++) {
-    const a = i / fade;
-    d[i] = d[i] * a + d[len - fade + i] * (1 - a);
-  }
-  return buf;
-}
-
 class SlideSound {
   private nodes: { band: BiquadFilterNode; out: GainNode } | null = null;
   private on = false;
@@ -59,7 +33,7 @@ class SlideSound {
     audio.onStart((ctx, dest) => {
       const src = (brown: boolean) => {
         const s = ctx.createBufferSource();
-        s.buffer = noise(ctx, brown);
+        s.buffer = loopNoise(ctx, brown ? 'brown' : 'pink', NOISE_S);
         s.loop = true;
         s.start(ctx.currentTime + Math.random() * 0.1);
         return s;

@@ -23,51 +23,13 @@ import type { P } from './acoustics';
 import { rifleSound } from './rifleSound';
 import { guardianSound } from './guardianSound';
 import { defineSynth, play, type Voice } from './sounds';
+import { whiteNoise } from './noise';
+import { hiss as noiseHiss, tone } from './envelope';
 
-const noiseBufs = new WeakMap<BaseAudioContext, AudioBuffer>();
-function noise(ctx: BaseAudioContext) {
-  let b = noiseBufs.get(ctx);
-  if (b) return b;
-  b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  noiseBufs.set(ctx, b);
-  return b;
-}
+const noise = whiteNoise(2);
 
-/** Filtered noise from t for `len` s: attack `a`, exponential decay from `peak`. */
-function hiss(ctx: BaseAudioContext, to: AudioNode, t: number, len: number, type: BiquadFilterType, f: number, q: number, peak: number, a = 0.002) {
-  const n = ctx.createBufferSource();
-  n.buffer = noise(ctx);
-  const bp = ctx.createBiquadFilter();
-  bp.type = type;
-  bp.frequency.value = f;
-  bp.Q.value = q;
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(peak, t + a);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  n.connect(bp).connect(g).connect(to);
-  n.start(t, Math.random());
-  n.stop(t + len + 0.05);
-  return bp;
-}
-
-/** An oscillator from t: frequency f0 → f1 over `len`, attack `a`, exponential decay from `peak`. */
-function tone(ctx: BaseAudioContext, to: AudioNode, t: number, len: number, type: OscillatorType, f0: number, f1: number, peak: number, a = 0.003) {
-  const o = ctx.createOscillator();
-  o.type = type;
-  o.frequency.setValueAtTime(f0, t);
-  o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + len);
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(peak, t + a);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  o.connect(g).connect(to);
-  o.start(t);
-  o.stop(t + len + 0.05);
-  return o;
-}
+const hiss = (ctx: BaseAudioContext, to: AudioNode, t: number, len: number, type: BiquadFilterType, f: number, q: number, peak: number, a?: number) =>
+  noiseHiss(ctx, { buffer: noise(ctx) }, to, t, len, { type, f, q }, peak, a);
 
 // The voices, built on any context into `o` from time `t` (so they can be rendered offline and measured).
 

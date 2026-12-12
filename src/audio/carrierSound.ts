@@ -13,6 +13,7 @@
 import { audio } from './audio';
 import { SPEED_OF_SOUND } from './acoustics';
 import { defineSynth, play } from './sounds';
+import { whiteNoise } from './noise';
 
 /** Thrum: heard within HEAR m, full level within REF (1/d past it); the whoosh opens up within NEAR. */
 const HEAR = 3200;
@@ -46,14 +47,7 @@ function panner(ctx: AudioContext, at: P, ref: number) {
   return p;
 }
 
-let noiseBuf: AudioBuffer | null = null;
-function noise(ctx: BaseAudioContext) {
-  if (noiseBuf) return noiseBuf;
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return noiseBuf;
-}
+const noise = whiteNoise(2);
 
 type Voice = {
   stop: (() => void)[];
@@ -303,7 +297,6 @@ export class CarrierSound {
 }
 
 export const carrierSound = new CarrierSound();
-
 
 // Its gun drones' one-shots, as synths (src/audio/audioConfig.ts SYNTHS), played by the carrier.* events (route 'spatial'),
 // which hold their levels and reach.

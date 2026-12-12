@@ -19,49 +19,13 @@
 // assets' levels alone do not predict that mix.
 import type { P } from './acoustics';
 import { defineSynth, play, type Voice } from './sounds';
+import { whiteNoise } from './noise';
+import { hiss as noiseHiss, tone } from './envelope';
 
-let noiseBuf: AudioBuffer | null = null;
-function noise(ctx: BaseAudioContext) {
-  if (noiseBuf) return noiseBuf;
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return noiseBuf;
-}
+const noise = whiteNoise(2);
 
-/** Filtered noise from t for `len` s: attack `a`, exponential decay. */
-function hiss(ctx: BaseAudioContext, to: AudioNode, t: number, len: number, type: BiquadFilterType, f: number, q: number, peak: number, a = 0.002) {
-  const n = ctx.createBufferSource();
-  n.buffer = noise(ctx);
-  const bp = ctx.createBiquadFilter();
-  bp.type = type;
-  bp.frequency.value = f;
-  bp.Q.value = q;
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(peak, t + a);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  n.connect(bp).connect(g).connect(to);
-  n.start(t, Math.random());
-  n.stop(t + len + 0.05);
-  return bp;
-}
-
-/** An oscillator from t: frequency f0 → f1 over `len`, exponential decay from `peak`. */
-function tone(ctx: BaseAudioContext, to: AudioNode, t: number, len: number, type: OscillatorType, f0: number, f1: number, peak: number, a = 0.003) {
-  const o = ctx.createOscillator();
-  o.type = type;
-  o.frequency.setValueAtTime(f0, t);
-  o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + len);
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(peak, t + a);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  o.connect(g).connect(to);
-  o.start(t);
-  o.stop(t + len + 0.05);
-  return o;
-}
+const hiss = (ctx: BaseAudioContext, to: AudioNode, t: number, len: number, type: BiquadFilterType, f: number, q: number, peak: number, a?: number) =>
+  noiseHiss(ctx, { buffer: noise(ctx) }, to, t, len, { type, f, q }, peak, a);
 
 const chargeS = (arg: number | string | undefined) => (typeof arg === 'number' ? Math.max(0.05, arg) : 0.5);
 

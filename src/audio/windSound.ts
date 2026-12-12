@@ -28,6 +28,7 @@ import { echoBus } from './acoustics';
 import { enclosure } from './echo';
 import { uAt, ustarFrom10, wind, type WindSample } from '../world/wind';
 import { heightAt } from '../../shared/terrain.ts';
+import { loopNoise } from './noise';
 
 const NOISE_S = 4;
 /** Ear height above the sand (m). */
@@ -69,35 +70,6 @@ const smooth = (a: number, b: number, x: number) => {
 /** Smooth pseudo-noise in about [-1, 1]. */
 const wobble = (t: number, k: number) =>
   (Math.sin(t * 1.13 + k) + Math.sin(t * 2.71 + 2.3 * k) * 0.6 + Math.sin(t * 5.37 + 4.1 * k) * 0.35) / 1.95;
-
-function noiseBuffer(ctx: AudioContext, brown: boolean): AudioBuffer {
-  const len = Math.floor(ctx.sampleRate * NOISE_S);
-  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) {
-    const d = buf.getChannelData(c);
-    // Pink (Paul Kellet's economy filter) or brown (leaky integrated white) noise.
-    let b0 = 0, b1 = 0, b2 = 0, last = 0;
-    for (let i = 0; i < len; i++) {
-      const w = Math.random() * 2 - 1;
-      if (brown) {
-        last = (last + 0.02 * w) / 1.02;
-        d[i] = last * 3.5;
-      } else {
-        b0 = 0.99765 * b0 + w * 0.099046;
-        b1 = 0.963 * b1 + w * 0.2965164;
-        b2 = 0.57 * b2 + w * 1.0526913;
-        d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2;
-      }
-    }
-    // Crossfade the ends so the loop has no click.
-    const fade = Math.floor(ctx.sampleRate * 0.05);
-    for (let i = 0; i < fade; i++) {
-      const a = i / fade;
-      d[i] = d[i] * a + d[len - fade + i] * (1 - a);
-    }
-  }
-  return buf;
-}
 
 type Graph = {
   ctx: AudioContext;
@@ -157,8 +129,8 @@ export class WindSound {
     peak.Q.value = 0.8;
     peak.gain.value = 2;
     master.connect(bandHp).connect(bandLp).connect(peak).connect(muffle).connect(out);
-    const pink = noiseBuffer(ctx, false);
-    const brown = noiseBuffer(ctx, true);
+    const pink = loopNoise(ctx, 'pink', NOISE_S, 2);
+    const brown = loopNoise(ctx, 'brown', NOISE_S, 2);
     // Each layer reads the loop from a different offset so they stay uncorrelated.
     const source = (buf: AudioBuffer, offset: number) => {
       const n = ctx.createBufferSource();

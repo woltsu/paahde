@@ -10,6 +10,7 @@
 import { audio } from './audio';
 import { SPEED_OF_SOUND } from './acoustics';
 import { CHARGE, CORES, SPEED } from '../../shared/harvester.ts';
+import { whiteNoise } from './noise';
 
 /** Heard within HEAR m, full level within REF (1/d past it); the treads and drum are heard within NEAR. */
 const HEAR = 1500;
@@ -27,14 +28,7 @@ const CHARGE_GAIN = 1.6;
 
 type P = { x: number; y: number; z: number };
 
-let noiseBuf: AudioBuffer | null = null;
-function noise(ctx: AudioContext) {
-  if (noiseBuf) return noiseBuf;
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return noiseBuf;
-}
+const noise = whiteNoise(2);
 
 type Voice = {
   id: number;

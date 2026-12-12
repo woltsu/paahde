@@ -10,6 +10,7 @@
 // ebur128): the hum −47 LUFS at REF, an ambience you notice only up close; the pump running −31 LUFS at REF, about the
 // pour of the bottle filling under it (src/audio/drinkSound.ts); true peak ≤ −23 dBTP.
 import { audio } from './audio';
+import { whiteNoise } from './noise';
 
 type P = { x: number; y: number; z: number };
 
@@ -23,14 +24,7 @@ const PUMP = 0.27;
 const SPIN_UP = 0.18;
 const RUN_DOWN = 0.35;
 
-let noiseBuf: AudioBuffer | null = null;
-function noise(ctx: BaseAudioContext) {
-  if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return noiseBuf;
-}
+const noise = whiteNoise(2);
 
 export type WellVoice = { stop: (() => void)[]; gain: GainNode; pump: GainNode; motor: OscillatorNode[]; panner: PannerNode };
 

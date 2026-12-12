@@ -24,6 +24,7 @@ import * as kills from '../ui/kills';
 import { playerHands } from './hands.ts';
 import type { Drones } from '../world/drones';
 import type { Jets } from '../world/jets';
+import { whiteBuffer } from '../audio/noise';
 
 /** How fast the hand comes up to point it (s, full raise). */
 const RAISE_S = 0.25;
@@ -150,9 +151,7 @@ export class Jammer {
   }
 
   private makeVoice(ctx: AudioContext, out: AudioNode): Voice {
-    const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const buf = whiteBuffer(ctx, 1);
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;

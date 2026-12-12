@@ -17,6 +17,7 @@
 import { audio } from './audio';
 import { indoors } from '../../shared/shelters.ts';
 import { CORE_R, vortexCentre, vortexEnvelope, type Vortex } from '../../shared/vortex.ts';
+import { loopNoise } from './noise';
 
 /** Heard from this far (m); its level there (dB under the foot's); how the level falls with distance (dB go with
  *  distance^FALL: > 1 keeps it loud near and drops it away far off). */
@@ -37,31 +38,6 @@ const NOISE_S = 4;
 const wobble = (t: number, k: number) =>
   (Math.sin(t * 1.13 + k) + Math.sin(t * 2.71 + 2.3 * k) * 0.6 + Math.sin(t * 5.37 + 4.1 * k) * 0.35) / 1.95;
 
-function noise(ctx: BaseAudioContext, brown: boolean): AudioBuffer {
-  const len = Math.floor(ctx.sampleRate * NOISE_S);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  let b0 = 0, b1 = 0, b2 = 0, last = 0;
-  for (let i = 0; i < len; i++) {
-    const w = Math.random() * 2 - 1;
-    if (brown) {
-      last = (last + 0.02 * w) / 1.02;
-      d[i] = last * 3.5;
-    } else {
-      b0 = 0.99765 * b0 + w * 0.099046;
-      b1 = 0.963 * b1 + w * 0.2965164;
-      b2 = 0.57 * b2 + w * 1.0526913;
-      d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2;
-    }
-  }
-  const fade = Math.floor(ctx.sampleRate * 0.05);
-  for (let i = 0; i < fade; i++) {
-    const a = i / fade;
-    d[i] = d[i] * a + d[len - fade + i] * (1 - a);
-  }
-  return buf;
-}
-
 /** The roar's graph into `out`; `set` drives it: closeness `k` 0..1 (1 at its foot), `pan` −1..1 (left..right), under
  *  ground or not, at time `t` (s). */
 export function vortexVoice(ctx: BaseAudioContext, out: AudioNode) {
@@ -77,7 +53,7 @@ export function vortexVoice(ctx: BaseAudioContext, out: AudioNode) {
     g.gain.value = v;
     return g;
   };
-  const brown = noise(ctx, true), pink = noise(ctx, false);
+  const brown = loopNoise(ctx, 'brown', NOISE_S), pink = loopNoise(ctx, 'pink', NOISE_S);
   const source = (buf: AudioBuffer, offset: number) => {
     const n = ctx.createBufferSource();
     n.buffer = buf;
