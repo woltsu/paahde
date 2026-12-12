@@ -405,7 +405,7 @@ Everything built is shared, and anyone can take a building down.
   `speed`, `noJump`, `noSlide`), `ITEM_EFFECTS` (kind → its effects: the piercer is `bulky` in hand). The server sets
   shared/sim.ts `PlayerState.effects` (a bit per effect) each tick from bag and hand (server/world.ts simulate:
   `effectsOf`); step() reads it on foot through `moveOf`; the snapshot carries it to prediction. Shown as chips in the
-  item tooltip (src/ui/inventory.ts `effectChips`). A new effect: an entry in `EFFECTS` (and in `moveOf` if it changes
+  item tooltip (src/ui/inventoryTips.ts `effectChips`). A new effect: an entry in `EFFECTS` (and in `moveOf` if it changes
   something new), named on items in `ITEM_EFFECTS`.
 - `shared/gear.ts` — gear found broken and repaired with parts at the workbench (part slots, quality, what each does);
   `shared/moves.ts` the move and repair rules for client and server (tryMove, fitPart, unfitPart, boxShape);

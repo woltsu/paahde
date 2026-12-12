@@ -3,7 +3,7 @@
  * (`carried`, the hand included). The piercer is bulky in hand: half speed on foot, no jump, air jump or slide.
  *
  * - EFFECTS: what each effect does (its movement modifiers, read by shared/sim.ts) and how it reads in an item's
- *   tooltip (a chip in its tone: src/ui/inventory.ts). Add an effect here, then name it on items in ITEM_EFFECTS.
+ *   tooltip (a chip in its tone: src/ui/inventoryTips.ts). Add an effect here, then name it on items in ITEM_EFFECTS.
  * - The server works out a player's effects each tick from their bag and hand (server/world.ts simulate: effectsOf)
  *   into PlayerState.effects, a bit per effect, so step() stays a function of state and input and the snapshot
  *   carries it to the client's prediction (src/net/prediction.ts reconcile).

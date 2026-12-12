@@ -8,7 +8,7 @@ import { BUILDS, CART_UPGRADES, countMatching, type Recipe } from '../../shared/
 import type { Slots } from '../../shared/items.ts';
 import { ctl, isBound } from '../input/bindings';
 import { onCloseMenus, ui } from '../input/input';
-import { itemIcon, itemLabel } from './inventory';
+import { itemIcon, itemLabel } from './inventoryTips';
 import { TEXT } from '../../shared/text.ts';
 
 const css = `

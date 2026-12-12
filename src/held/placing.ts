@@ -20,7 +20,7 @@ import { yawFromQ } from '../../shared/sim.ts';
 import { isBound, kbd } from '../input/bindings';
 import { actionHeld, ui, useHeld } from '../input/input';
 import type { BuildMenu } from '../ui/buildMenu';
-import { itemLabel } from '../ui/inventory';
+import { itemLabel } from '../ui/inventoryTips';
 import type { Net } from '../net/net';
 import type { PlacedView } from '../world/placed';
 import { TEXT } from '../../shared/text.ts';
