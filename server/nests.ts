@@ -25,7 +25,7 @@ export const NEAR_R = 480, LEAVE_R = 650;
 const SEND_R = 400;
 /** A shot ending this close (m, flat) to one hits it (it's drawn a little behind, running: some slack). */
 const HIT_R = 4;
-/** The client draws bots this far (ms) behind (src/world/botFrames.ts BOT_DELAY_MS). */
+/** The client draws bots this far (ms) behind (src/bots/frames.ts BOT_DELAY_MS). */
 const DRAW_DELAY = 250;
 /** How they hunt (server/brood.ts Hunt): a little less keen than the queen's, more of them. */
 const SIGHT = 130, SHARE = 10, TURN = 8, GAP = 1.5, TURNS = 650, WIDE = 10, BODY_R = 0.5;

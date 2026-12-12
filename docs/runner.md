@@ -53,13 +53,13 @@ See it: `models-lab.html?runner` (four at once), `?runner=prowl`, `?runner=armed
 ## Sync and the view
 
 'bots' `r` (`RUNNER_STRIDE`, shared/runner.ts): id, kind, x, z, yaw, state, hunt (2: you), look and its point, gun
-(-1 carried, 0 raised, 1 charging), broken, dead (s), snap (its last bite), lunge (its wreck's last waking). `runnersAt` (src/world/botFrames.ts)
+(-1 carried, 0 raised, 1 charging), broken, dead (s), snap (its last bite), lunge (its wreck's last waking). `runnersAt` (src/bots/frames.ts)
 interpolates it `BOT_DELAY_MS` behind like the walkers; `Runners` (src/world/runner.ts) drives a `Runner` per one:
 `alert` while charging, `look` while it stares, aims or charges, `charging` for the coils, `fire()` on the 'shot',
 `snap()` on a new bite, `dead` for the slump (body down onto its belly, rolled, eyes out, jaws slack), `lunge()` on its
 wreck waking (and `snap()` `RUNNER_WAKE_MS` later, when the server bites). The rifle tests
 shots against `Runner.raycast` (boxes: hull, head, eyes, vents, gun housing and core; a weak point counts reached no
-more than 0.25 m past the armour round it). `GuardianFx.updateRunners` (src/guardians.ts) does the rest: aggro
+more than 0.25 m past the armour round it). `GuardianFx.updateRunners` (src/bots/guardians.ts) does the rest: aggro
 ('runner' speech), combat, kills, the gun's whine and shot, bites, its wreck's warning (`runner.wake`: a servo groan under a ratchet quickening to the snap, on the warning bus),
 deaths, footfalls and dust.
 
@@ -188,6 +188,6 @@ its loop it sprints a third to two thirds of a lap round the player (22–38 m o
 | tools/runner.test.mjs | its behaviour |
 | src/models/runnerLab.ts | the models lab's runners |
 | tools/blender/runner.py | the model → public/models/runner.glb (one node per part, the pivots documented at its top; `--preview <dir>` renders PNGs) |
-| src/guardians.ts | hosts `Runners` (`GuardianFx.runners`, `updateRunners`): sound, shake, aggro, kills |
+| src/bots/guardians.ts | hosts `Runners` (`GuardianFx.runners`, `updateRunners`): sound, shake, aggro, kills |
 
 Cost: ~5.7k triangles plain, ~7.7k armed, 16 rigid parts (no skinning), all casting shadows; no LOD yet.

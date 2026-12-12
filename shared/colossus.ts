@@ -81,7 +81,7 @@ export const FALL_S = 4.8;
 export const FALL_FROM = 12;
 export const FALL_TO = 66;
 
-/** The client draws the bosses this far in the past (src/world/botFrames.ts BOT_DELAY_MS): footfalls (their craters
+/** The client draws the bosses this far in the past (src/bots/frames.ts BOT_DELAY_MS): footfalls (their craters
  *  and kills) happen on the server this much later than the foot comes down, so they line up with what's seen. */
 export const SEEN_LAG_MS = 250;
 

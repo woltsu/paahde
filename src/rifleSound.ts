@@ -175,7 +175,7 @@ class RifleSound {
     play('blaster.shot', at, ear);
   }
 
-  /** A guardian's cannon firing at `at`, heard from `ear` (src/guardians.ts): a rifle shot an octave down. */
+  /** A guardian's cannon firing at `at`, heard from `ear` (src/bots/guardians.ts): a rifle shot an octave down. */
   cannon(at: P, ear: P) {
     play('cannon.shot', at, ear);
   }

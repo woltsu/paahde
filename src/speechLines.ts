@@ -16,7 +16,7 @@ import { RELIC_DROPS } from '../shared/tables.ts';
 import { COMPONENTS, SALVAGE } from '../shared/salvage.ts';
 import { TEXT } from '../shared/text.ts';
 import { GATE } from '../shared/levels/beginning.ts';
-import type { Aggro, Kill } from './guardians';
+import type { Aggro, Kill } from './bots/guardians';
 
 /** What a line can look at, sampled every frame by src/main.ts. */
 export type SpeechState = {
@@ -80,7 +80,7 @@ export type SpeechEvents = {
   bagFull: undefined;
   /** Back on our feet after dying. */
   respawn: undefined;
-  /** Something turned on us (src/guardians.ts). */
+  /** Something turned on us (src/bots/guardians.ts). */
   aggro: Aggro;
   /** Something we shot or jammed lately just died (src/ui/kills.ts). */
   killed: Kill | 'boss';

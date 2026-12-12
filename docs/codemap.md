@@ -10,6 +10,10 @@ when you find it stale.
 - `shared/protocol.ts` — WebSocket message types
 - `src/main.ts` — entry: renderer, scene, fixed-step game loop
 - `src/net.ts` — client netcode (prediction, reconciliation, interpolation, reconnect)
+- `src/bots/` — enemies and bosses as the client has them from the server: `frames.ts` interpolates the 'bots'
+  messages, `guardians.ts` (`GuardianFx`) and `bosses.ts` (`BossFx`) drive them and their sound, shake and hits. Their
+  models, rigs and views live in `src/world/` (`guardians.ts`, `runner.ts`, `warden.ts`, `<boss kind>.ts`); `src/bots/`
+  builds no meshes
 - `src/input/input.ts` — keyboard → input bitmask
 - `src/input/gamepad.ts` — gamepad (third-person shooter layout): presses the keys bound to each action as synthetic key
   events, so rebinding and every key reader just work; right stick → `FirstPersonCamera.look`; layout in its header. In
@@ -432,15 +436,15 @@ Everything built is shared, and anyone can take a building down.
   a wall, `shotGround`; the burst's blast only on those it sees) and missiles simulated in `server/guardians.ts`, which ticks
   the drones (`server/drones.ts`; their beams call the guardians, `alert`), what both share in `server/bots.ts`; legs
   are client IK in `src/world/guardians.ts`, bolts `src/world/bolts.ts`, drones `src/world/drones.ts`, glue/sound/shake
-  in `src/guardians.ts`, `src/guardianSound.ts`
+  in `src/bots/guardians.ts`, `src/guardianSound.ts`
 - `shared/runner.ts` — the runner: a four-legged hunting robot after Spot, far bigger than a horse, with great hinged insect jaws, and an armed variant (a heavy rail gun on a robotic arm on its back, `RunnerKind`, held steady in the world by the arm's IK as it runs); rig numbers
   shared with its model `tools/blender/runner.py` (-> `runner.glb`), its speeds, turn rates, weak points (`RUNNER_POINTS`, `RP_*`), states (`R_*`)
   and its 'bots' `r` layout (`RUNNER_STRIDE`). Its AI is `server/runners.ts` (`RunnerServer`, owned and ticked by
   `server/guardians.ts`: sent for someone out in the open, stalks, charges and bites (committed within `COMMIT_R`: a late
   sidestep dodges) or, armed, shoots the guardians' bolts from afar; hits checked against where it was drawn; its wreck
   bites whoever lingers at its head, `wreck`); drawn
-  from `runnersAt` (`src/world/botFrames.ts`) by `Runners` in `src/world/runner.ts` (`Runner`: rig, IK, trot/gallop gait,
-  `fire`, `snap`, the death slump, the wreck's `lunge`, `raycast` hit boxes; `Prowl` moves one about for show), glue/sound in `src/guardians.ts`
+  from `runnersAt` (`src/bots/frames.ts`) by `Runners` in `src/world/runner.ts` (`Runner`: rig, IK, trot/gallop gait,
+  `fire`, `snap`, the death slump, the wreck's `lunge`, `raycast` hit boxes; `Prowl` moves one about for show), glue/sound in `src/bots/guardians.ts`
   `updateRunners`; seen in the models lab (`models-lab.html?runner`, `src/models/runnerLab.ts`); docs/runner.md
 - `shared/warden.ts` — the warden: a humanoid guard robot after Atlas (~2.4 m, ring-lamp head, a cannon for a right
   forearm) whose torso turns freely on its waist, so it faces and aims any way while its legs walk another. Indoors only:
@@ -449,7 +453,7 @@ Everything built is shared, and anyone can take a building down.
   woken by someone near, hunts on the move round them in straight legs it can walk, firing the guardians' bolts (flown
   in its level), headless it fires blind, lost it walks home and curls up; hits checked against where it was drawn,
   folded or not); synced as 'bots' `w` (in a level, a 'bots' of its own with `lv`), drawn in every level by `Wardens`
-  from `wardensAt` (`src/world/botFrames.ts`), glue in `src/guardians.ts` `updateWardens`;
+  from `wardensAt` (`src/bots/frames.ts`), glue in `src/bots/guardians.ts` `updateWardens`;
   tests `tools/warden.test.mjs`. Rig numbers shared with `tools/blender/warden.py` (-> `warden.glb`), speeds, turn rates;
   `src/world/warden.ts` (`Warden`: biped gait with planted feet, pole-vector two-bone IK for legs and arms, the
   unwrapped waist yaw, head, cannon aim and recoil, its curled-up storage form (`fold`), death; weak points face and back (`WP_*`), `raycast` hit boxes via
@@ -477,14 +481,14 @@ Everything built is shared, and anyone can take a building down.
 - `shared/bosses.ts` — bosses (one-of-a-kind giants with health, weak points to shoot that regrow, HUD bar
   `src/ui/bossBar.ts`): called with receivers (gear: uranium cell + an enemy's part, `RECEIVERS`/`RELICS`; `onCall` in
   server/world.ts, needle `src/receiver.ts`) or F3; every kind beaten wins the world (`beaten` in server/world.ts,
-  trophies `src/world/trophies.ts`). `server/bosses.ts` spawns and ticks one brain per kind, `src/bosses.ts`
+  trophies `src/world/trophies.ts`). `server/bosses.ts` spawns and ticks one brain per kind, `src/bots/bosses.ts`
   interpolates them and handles the weak points; spoils in `shared/tables.ts` BOSS_SPOILS. Shared by the brains:
   delayed blasts (`server/blasts.ts`: due, blast, ball, column) and players' smoothed velocities (`server/tracks.ts`
   Tracks, also the crawler packs')
 - `shared/worldState.ts` — world state grown from the bosses beaten (`worldState(beaten)`, derived, never stored);
   server/world.ts `applyWorldState` applies it at start and on each kind's first kill. Stages: one boss → runners
 - Each kind follows one pattern: numbers in `shared/<kind>.ts`, brain `server/<kind>.ts`, view `src/world/<kind>.ts`
-  (built on `src/world/bossParts.ts`), sound `src/<kind>Sound.ts`, model `tools/blender/<kind>.py`. The kinds:
+  (built on `src/world/bossParts.ts`, registered in `src/bots/bosses.ts` VIEWS), sound `src/<kind>Sound.ts`, model `tools/blender/<kind>.py`. The kinds:
   - worm — 200 m, swims through the sand, bursts out under prey, charges half out of it, or flies a huge arc firing
     missiles from its back; Terraria-style head steering, segments follow its path
   - carrier — the hive carrier: huge four-fan drone that bombs from its belly, fan hubs are its weak points

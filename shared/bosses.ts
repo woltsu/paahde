@@ -1,6 +1,6 @@
 // Bosses: the desert's biggest machines, one of a kind each, seldom seen. Server-simulated (server/bosses.ts, one
 // brain per kind in server/<kind>.ts), sent to players near them ~10 times a second ('bosses', shared/protocol.ts)
-// and drawn by src/bosses.ts (one view per kind in src/world/<kind>.ts).
+// and drawn by src/bots/bosses.ts (one view per kind in src/world/<kind>.ts).
 //
 // Every boss is fought the same way for now: it carries glowing weak points (BOSSES[kind].points); a rifle or pistol
 // hit on one (the shooter's client finds the hit against what it draws, the server checks the shot ended near the

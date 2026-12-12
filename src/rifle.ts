@@ -40,7 +40,7 @@ import type { Harvesters } from './world/harvesters';
 import type { Runners } from './world/runner';
 import type { Wardens } from './world/warden';
 import type { Brood } from './world/brood';
-import { bossFx } from './bosses';
+import { bossFx } from './bots/bosses';
 import { MINION } from '../shared/bosses.ts';
 import { zaps } from './world/zaps';
 import * as kills from './ui/kills';
@@ -203,11 +203,11 @@ export class Rifle {
   forceFire = false;
   /** Where player `id`'s drawn gun's muzzle is (world), or null (not drawn, or no gun in hand). */
   remoteMuzzle: (id: number, out: THREE.Vector3) => THREE.Vector3 | null = () => null;
-  /** The solar farms' nests' spiderlings (src/guardians.ts), to shoot at. */
+  /** The solar farms' nests' spiderlings (src/bots/guardians.ts), to shoot at. */
   nest: Brood | null = null;
-  /** The runners (src/guardians.ts), to shoot at. */
+  /** The runners (src/bots/guardians.ts), to shoot at. */
   runners: Runners | null = null;
-  /** The wardens (src/guardians.ts), to shoot at. */
+  /** The wardens (src/bots/guardians.ts), to shoot at. */
   wardens: Wardens | null = null;
   /** Plasma bolts in flight (the blaster's: shared/rifle.ts PLASMA_SPEED). Ours fly the bolt's path (plasmaAt) from the
    *  eye `o` along `d` and strike whatever they meet as drawn that frame; drawn from the muzzle (`off`: muzzle - eye,

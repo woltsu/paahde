@@ -17,7 +17,7 @@ import { nearStorm, type Storm } from '../../shared/storm.ts';
 import { sunElevation } from '../../shared/sun.ts';
 import { heightAt } from '../../shared/terrain.ts';
 import { timeOfDay } from './dayNight';
-import type { DroneFrame } from './botFrames.ts';
+import type { DroneFrame } from '../bots/frames.ts';
 import { zaps } from './zaps.ts';
 import { tyreDust } from '../tyreDust.ts';
 import { glowsThroughDust } from '../render/post.ts';
@@ -325,7 +325,7 @@ export class Drones {
     this.shoves.add(id, knockSpeed(push, 'drone'), dx, dy, dz);
   }
 
-  /** A shot-down drone hit the sand at (x, y, z) (src/guardians.ts: the bang). */
+  /** A shot-down drone hit the sand at (x, y, z) (src/bots/guardians.ts: the bang). */
   onCrash: (x: number, y: number, z: number) => void = () => {};
   /** The drones still flying, where they're drawn (the jammer's targets). */
   *flying(): Generator<{ id: number; x: number; y: number; z: number }> {

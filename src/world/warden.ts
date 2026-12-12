@@ -23,7 +23,7 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { blindOffset, WARDEN, WARDEN_HIPS_TURN, WARDEN_RUN, WARDEN_TORSO_TURN, WARDEN_WALK, WP_BACK, WP_FACE } from '../../shared/warden.ts';
-import type { WardenFrame } from './botFrames';
+import type { WardenFrame } from '../bots/frames';
 import { castBoxes, nearer, type Hit, type HitBox } from './hitBoxes';
 
 const PARTS = [
@@ -838,7 +838,7 @@ export class Patrol {
 const SHOW_R = 500;
 
 /**
- * The wardens as the server has them (server/wardens.ts, 'bots' `w`: src/world/botFrames.ts wardensAt), each drawn by a
+ * The wardens as the server has them (server/wardens.ts, 'bots' `w`: src/bots/frames.ts wardensAt), each drawn by a
  * `Warden`: its path, what it aims at (headless, the server's blind aim), its coils charging and cannon fired on the
  * server's word (`fire`), its weak points broken (its head blown apart, its back's vents), dead. The rifle tests shots
  * against them (`raycast`).

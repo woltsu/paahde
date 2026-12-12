@@ -158,12 +158,12 @@ dead (s), fold. In a level other than the desert, a 'bots' with only `w` and `lv
 each tick (empty too, so the client stops drawing the last it heard of); the client drops its buffer when `lv` changes
 and draws only those of the level it's in. `Wardens` and the bolts are drawn in the scene itself (`GuardianFx`'s
 `common`), not the desert stage's root, so they show in every level, on `src/ground.ts` `groundAt`. Combat music
-indoors follows `GuardianFx.wardenCombat`. `wardensAt` (src/world/botFrames.ts)
+indoors follows `GuardianFx.wardenCombat`. `wardensAt` (src/bots/frames.ts)
 interpolates it `BOT_DELAY_MS` behind; `Wardens` (src/world/warden.ts) drives a `Warden` per one (`auto` off: its
 coils charge on `charging`, it fires on 'shot' through `fire()`, aims where it's told), breaks its weak points as
 `broken` says (`setBroken`: blasts for new ones, none for one we came upon already broken), slumps when `dead`. The
 rifle tests shots against `Wardens.raycast` (src/rifle.ts, 'fire' with `w`/`wi`). `GuardianFx.updateWardens`
-(src/guardians.ts) does the rest: aggro ('warden' speech), combat, kills, the cannon's charge whine, its shots'
+(src/bots/guardians.ts) does the rest: aggro ('warden' speech), combat, kills, the cannon's charge whine, its shots'
 muzzle, the head's and back's blasts (`BLASTS.wardenHead`, `wardenBack`), the stump's sparks, footfalls.
 
 ## Weak points, losing its head
@@ -206,7 +206,7 @@ blow-up are seen in the lab).
 | shared/levels.ts `wardens`, shared/levels/datacenter.ts `DC_WARDENS`, shared/campus.ts `campusWardens`, `inCampusHall` | the posts, and where it may go in the campus |
 | tools/warden.test.mjs | its behaviour |
 | src/world/warden.ts | `Warden` (rig, gait, IK, waist, head, arms, cannon, lamp, death, hit boxes, the head blowing apart, headless), `Patrol` (the show's driver), `Wardens` (the server's, drawn) |
-| src/guardians.ts | hosts `Wardens` (`GuardianFx.wardens`, `updateWardens`): sound, effects, aggro, kills |
+| src/bots/guardians.ts | hosts `Wardens` (`GuardianFx.wardens`, `updateWardens`): sound, effects, aggro, kills |
 | src/world/hitBoxes.ts | shots against boxes on a drawn pose, weak points first (the runner's too) |
 | src/models/wardenLab.ts | the models lab's wardens |
 | tools/blender/warden.py | the model → public/models/warden.glb (pivots documented at its top; `--preview <dir>` renders PNGs) |

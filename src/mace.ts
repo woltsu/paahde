@@ -42,7 +42,7 @@ export class Mace {
   private swishAt = 0;
   /** Someone's swing seen (their id: ours too), for their avatar's stroke (src/models/scavenger.ts swing). */
   onSwung: ((by: number) => void) | null = null;
-  /** The solar farms' nests' spiderlings (src/guardians.ts), to hit. */
+  /** The solar farms' nests' spiderlings (src/bots/guardians.ts), to hit. */
   nest: Brood | null = null;
 
   constructor(view: FirstPersonCamera, net: Net, guardians: Guardians) {

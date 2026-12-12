@@ -125,7 +125,7 @@ export const LUNGE_SPEED = 18;
 export const LUNGE_OVER = 2;
 export const LUNGE_HIT_R = 0.4;
 export const LUNGE_REST_MS = 700;
-/** How far behind the server clock (ms) clients draw the walkers and drones (src/world/botFrames.ts): two updates
+/** How far behind the server clock (ms) clients draw the walkers and drones (src/bots/frames.ts): two updates
  *  and some jitter. */
 export const BOT_DELAY_MS = 250;
 /** A crawler's lunge as sent ('bots' gun, shared/protocol.ts): none, crouched to spring, springing, standing after. */

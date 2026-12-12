@@ -41,7 +41,7 @@ import {
 } from '../../shared/guardians.ts';
 import { heightAt, normalAt } from '../../shared/terrain.ts';
 import { GUARDIAN_POINT_HP, HIT_PAD, kills, weakPoints, WRECK_S, WRECK_SINK, type Gun, type WeakPoint } from '../../shared/rifle.ts';
-import type { GuardianFrame } from './botFrames.ts';
+import type { GuardianFrame } from '../bots/frames.ts';
 import { zaps } from './zaps.ts';
 
 /** Drawn within this distance (m), by kind. Lengths and times below are for scale 1; a walker of scale s uses
@@ -883,7 +883,7 @@ export class Guardians {
   private shoves = new Shoves();
   /** Every foot that lands (src/guardianSound.ts, dust, shake). */
   onFootfall: (f: Footfall) => void = () => {};
-  /** Weak points shattering, legs giving out, wrecks hitting the sand (src/guardians.ts: sound, dust). */
+  /** Weak points shattering, legs giving out, wrecks hitting the sand (src/bots/guardians.ts: sound, dust). */
   onEvent: (e: WalkerEvent) => void = () => {};
 
   private scene: THREE.Object3D;

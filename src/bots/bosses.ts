@@ -3,20 +3,20 @@
 // points (shattering, smoking, the rifle's hit test, raycast), the bang when one dies, and the server's one-offs
 // ('bossFx') handed to the view.
 import * as THREE from 'three/webgpu';
-import { MINION, type BossKind, type BossSnap } from '../shared/bosses.ts';
-import type { ServerMsg } from '../shared/protocol.ts';
-import { heightAt } from '../shared/terrain.ts';
-import { brokenLensMat, lensMat, type BossCtx, type BossView } from './world/bossParts';
-import { BOT_DELAY_MS } from './world/botFrames';
-import { CarrierView } from './world/carrier';
-import { ColossusView } from './world/colossus';
-import { QueenView } from './world/queen';
-import { WormView } from './world/worm';
-import { zaps } from './world/zaps';
-import { rifleSound } from './rifleSound';
-import { play } from './sounds';
-import { claim } from './ui/kills';
-import type { Net } from './net';
+import { MINION, type BossKind, type BossSnap } from '../../shared/bosses.ts';
+import type { ServerMsg } from '../../shared/protocol.ts';
+import { heightAt } from '../../shared/terrain.ts';
+import { brokenLensMat, lensMat, type BossCtx, type BossView } from '../world/bossParts';
+import { BOT_DELAY_MS } from './frames';
+import { CarrierView } from '../world/carrier';
+import { ColossusView } from '../world/colossus';
+import { QueenView } from '../world/queen';
+import { WormView } from '../world/worm';
+import { zaps } from '../world/zaps';
+import { rifleSound } from '../rifleSound';
+import { play } from '../sounds';
+import { claim } from '../ui/kills';
+import type { Net } from '../net';
 
 type BossesMsg = Extract<ServerMsg, { t: 'bosses' }>;
 

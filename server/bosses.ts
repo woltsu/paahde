@@ -184,7 +184,7 @@ export class BossServer {
   private seeing = new Map<number, boolean>();
 
   /** The 'bosses' messages for player `me` at (x, z) this tick: the bosses near them; nothing while there are none,
-   *  but one empty list once they've gone (src/bosses.ts shows the last list it got), and ahead of the first list
+   *  but one empty list once they've gone (src/bots/bosses.ts shows the last list it got), and ahead of the first list
    *  after a gap an empty one stamped the tick before (the view interpolates as if it had got the empties all along). */
   msgs(now: number, me: number, x: number, z: number): ServerMsg[] {
     if (this.snapsAt !== now) {

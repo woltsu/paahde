@@ -23,7 +23,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   R_CHARGE, RP_CORE, RP_EYES, RP_VENT_L, RP_VENT_R, RUNNER, RUNNER_GALLOP, RUNNER_SPRINT, RUNNER_TROT, RUNNER_WAKE_MS, RUNNER_WALK, type RunnerKind, WRECK_MAW,
 } from '../../shared/runner.ts';
-import type { RunnerFrame } from './botFrames';
+import type { RunnerFrame } from '../bots/frames';
 import { castBoxes, nearer, type HitBox } from './hitBoxes';
 
 /** Its wreck's jaws drawn back this long (s) before they snap. */
@@ -645,7 +645,7 @@ export class Prowl {
 const SHOW_R = 500;
 
 /**
- * The runners as the server has them (server/runners.ts, 'bots' `r`: src/world/botFrames.ts runnersAt), each drawn by
+ * The runners as the server has them (server/runners.ts, 'bots' `r`: src/bots/frames.ts runnersAt), each drawn by
  * a `Runner`: its path, what it stares at, hot (alert) while it charges, its gun raised, charged and fired on the
  * server's word (fire), its jaws snapping on a bite, slumping when it dies. The rifle tests shots against them
  * (raycast).

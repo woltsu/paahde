@@ -327,7 +327,7 @@ export class Jets {
   onHit: (x: number, y: number, z: number) => void = () => {};
   /** A downed jet's nose went into the sand at (x, y, z), diving along (dx, dy, dz). */
   onCrash: (x: number, y: number, z: number, dx: number, dy: number, dz: number) => void = () => {};
-  /** A piece of the broken plane hit the sand hard at (x, y, z), `size` m across (sand thrown up and a thud, src/guardians.ts). */
+  /** A piece of the broken plane hit the sand hard at (x, y, z), `size` m across (sand thrown up and a thud, src/bots/guardians.ts). */
   onSplash: (x: number, y: number, z: number, size: number) => void = () => {};
   /** The jet our jammer is on and how far its lock has built (0..1), or null (src/jammer.ts). */
   jamming: { id: number; level: number } | null = null;

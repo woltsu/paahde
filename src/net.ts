@@ -238,10 +238,10 @@ export class Net {
   jets: Jet[] = [];
   /** Harvesters out (shared/harvester.ts), times on the server clock. */
   harvesters: Harvester[] = [];
-  /** Recent 'bots' messages (guardians and drones, shared/guardians.ts), oldest first; src/world/botFrames.ts
+  /** Recent 'bots' messages (guardians and drones, shared/guardians.ts), oldest first; src/bots/frames.ts
    *  interpolates them. */
   bots: Extract<ServerMsg, { t: 'bots' }>[] = [];
-  /** Recent 'bosses' messages (shared/bosses.ts), oldest first, and the one-offs not yet handled (src/bosses.ts). */
+  /** Recent 'bosses' messages (shared/bosses.ts), oldest first, and the one-offs not yet handled (src/bots/bosses.ts). */
   bosses: Extract<ServerMsg, { t: 'bosses' }>[] = [];
   bossFx: Extract<ServerMsg, { t: 'bossFx' }>[] = [];
   /** Where every live boss is, wherever we are (the receivers' needles, src/receiver.ts). */
@@ -528,7 +528,7 @@ export class Net {
     this.send({ t: 'swing', x: r(x), y: r(y), z: r(z), ...on });
   }
 
-  /** Guardian `g`'s foot came down on us (src/guardians.ts). */
+  /** Guardian `g`'s foot came down on us (src/bots/guardians.ts). */
   stomped(g: number) {
     this.send({ t: 'stomped', g });
   }

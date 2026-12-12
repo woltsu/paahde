@@ -34,7 +34,7 @@ import { Tracks, type TrackOpts } from './tracks.ts';
 import type { Boss, BossOut, BossPlayer, Brain } from './bosses.ts';
 import { huntLings, setLing, type Ling } from './brood.ts';
 
-/** The client draws bosses this far (ms) behind the server (src/world/botFrames.ts BOT_DELAY_MS). */
+/** The client draws bosses this far (ms) behind the server (src/bots/frames.ts BOT_DELAY_MS). */
 const DRAW_DELAY = 250;
 /** Stabs are worked out (holes, deaths) only with someone within MARK_R (m). Every hole's cells go to everyone and
  *  the wind's healing passes resend them until it has filled in (minutes), so holes are rationed: a bucket of

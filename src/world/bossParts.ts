@@ -1,4 +1,4 @@
-// What every boss view (src/world/<kind>.ts, drawn by src/bosses.ts) is made of: the interface it implements and
+// What every boss view (src/world/<kind>.ts, drawn by src/bots/bosses.ts) is made of: the interface it implements and
 // the glowing weak point lens they all carry, the same red glass in a dark rim as the walkers' (src/world/guardians.ts).
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -14,20 +14,20 @@ export type BossCtx = {
   ear: THREE.Vector3;
   /** Us (feet), or null before we've spawned. */
   me: { x: number; y: number; z: number } | null;
-  /** Server time the snapshot is for (ms, drawn a little in the past, src/world/botFrames.ts BOT_DELAY_MS). */
+  /** Server time the snapshot is for (ms, drawn a little in the past, src/bots/frames.ts BOT_DELAY_MS). */
   time: number;
   dt: number;
-  /** Shake and dust for something heavy at (x, y, z) (src/guardians.ts). */
+  /** Shake and dust for something heavy at (x, y, z) (src/bots/guardians.ts). */
   thump(x: number, y: number, z: number, weight: number, puffs: number, speed: number, size: number): void;
   /** Shake the camera this much (m) at least. */
   shake(amount: number): void;
 };
 
 export interface BossView {
-  /** Everything of it that stays in the scene (src/bosses.ts turns its shadows off when it's far). */
+  /** Everything of it that stays in the scene (src/bots/bosses.ts turns its shadows off when it's far). */
   readonly root: THREE.Object3D;
   /** Weak point i is points[i], a weakPoint() group placed on the model (its world scale is the lens radius, m);
-   *  src/bosses.ts shatters it and tests shots against it. A hidden one (or one under the sand) can't be hit. */
+   *  src/bots/bosses.ts shatters it and tests shots against it. A hidden one (or one under the sand) can't be hit. */
   readonly points: THREE.Object3D[];
   /** Don't interpolate BossSnap.s between messages (take the newer one's). */
   readonly snapS?: boolean;

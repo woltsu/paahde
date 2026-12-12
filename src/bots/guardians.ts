@@ -1,42 +1,42 @@
 // Guardians and night drones on the client (shared/guardians.ts): interpolates the server's 'bots' messages
-// (src/world/botFrames.ts), walks the guardians (src/world/guardians.ts) and flies the drones
+// (src/bots/frames.ts), walks the guardians (src/world/guardians.ts) and flies the drones
 // (src/world/drones.ts), and does what makes them feel big and dangerous: footfall sound, dust and camera shake,
 // the horn when one comes for you, the cannon (src/world/bolts.ts: charge whine, zap, burst), the missiles a drone
 // calls down (src/world/missiles.ts: jet roar, blast), a chirp when a drone locks on. Also flies the fixed-wing
 // drones (src/world/jets.ts) and their roar, and the harvesters (src/world/harvesters.ts): their rumble (a roar when
 // one charges), the ground trembling near one, the shots that land in their maws, their death.
 import * as THREE from 'three/webgpu';
-import { BOT_DELAY_MS, dronesAt, guardiansAt, runnersAt, wardensAt } from './world/botFrames';
-import { Drones } from './world/drones';
-import { Guardians, type Footfall } from './world/guardians';
-import { BLASTS, blasts } from './world/blasts';
-import { Bolts } from './world/bolts';
-import { Missiles } from './world/missiles';
-import { Jets } from './world/jets';
-import { Harvesters } from './world/harvesters';
-import { Brood } from './world/brood';
-import { NEST_N, NEST_STRIDE, nestPerches, type Perch } from '../shared/nest.ts';
-import { SP_DIE, SP_PERCH } from '../shared/queen.ts';
-import { solarAt } from '../shared/solarfarms.ts';
-import { harvesterSound } from './harvesterSound';
-import { SPEED } from '../shared/harvester.ts';
-import { jetAt, jetPose, type JetPose } from '../shared/jets.ts';
-import { SPEED_OF_SOUND } from './acoustics';
-import { CHARGE_MS, CRAWLER, FIRE_R, FOOT_CRUSH_R, GUARDIAN, KINDS, LUNGE_DASH, LUNGE_HIT_R, LUNGE_WIND, LUNGE_WIND_MS } from '../shared/guardians.ts';
-import { guardianSound } from './guardianSound';
-import { rifleSound } from './rifleSound';
-import { gunSound } from './gunSound';
-import { play } from './sounds';
-import { tyreDust } from './tyreDust';
-import { zaps } from './world/zaps';
-import type { Net } from './net';
-import { claim } from './ui/kills';
-import { Runners } from './world/runner';
-import { Wardens } from './world/warden';
-import { WARDEN_CHARGE_MS } from '../shared/warden.ts';
-import { GUN_CHARGE_MS as RUNNER_CHARGE_MS } from '../shared/runner.ts';
-import { heightAt } from '../shared/terrain.ts';
-import { groundAt } from './ground.ts';
+import { BOT_DELAY_MS, dronesAt, guardiansAt, runnersAt, wardensAt } from './frames';
+import { Drones } from '../world/drones';
+import { Guardians, type Footfall } from '../world/guardians';
+import { BLASTS, blasts } from '../world/blasts';
+import { Bolts } from '../world/bolts';
+import { Missiles } from '../world/missiles';
+import { Jets } from '../world/jets';
+import { Harvesters } from '../world/harvesters';
+import { Brood } from '../world/brood';
+import { NEST_N, NEST_STRIDE, nestPerches, type Perch } from '../../shared/nest.ts';
+import { SP_DIE, SP_PERCH } from '../../shared/queen.ts';
+import { solarAt } from '../../shared/solarfarms.ts';
+import { harvesterSound } from '../harvesterSound';
+import { SPEED } from '../../shared/harvester.ts';
+import { jetAt, jetPose, type JetPose } from '../../shared/jets.ts';
+import { SPEED_OF_SOUND } from '../acoustics';
+import { CHARGE_MS, CRAWLER, FIRE_R, FOOT_CRUSH_R, GUARDIAN, KINDS, LUNGE_DASH, LUNGE_HIT_R, LUNGE_WIND, LUNGE_WIND_MS } from '../../shared/guardians.ts';
+import { guardianSound } from '../guardianSound';
+import { rifleSound } from '../rifleSound';
+import { gunSound } from '../gunSound';
+import { play } from '../sounds';
+import { tyreDust } from '../tyreDust';
+import { zaps } from '../world/zaps';
+import type { Net } from '../net';
+import { claim } from '../ui/kills';
+import { Runners } from '../world/runner';
+import { Wardens } from '../world/warden';
+import { WARDEN_CHARGE_MS } from '../../shared/warden.ts';
+import { GUN_CHARGE_MS as RUNNER_CHARGE_MS } from '../../shared/runner.ts';
+import { heightAt } from '../../shared/terrain.ts';
+import { groundAt } from '../ground.ts';
 
 /** Footfalls shake the camera within this distance (m), up to SHAKE metres at the foot. */
 const SHAKE_R = 90;

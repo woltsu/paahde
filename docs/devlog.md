@@ -730,7 +730,7 @@ beside it for now.
   about) and leave after 6–10 min; F3 brings one to you for 10 min. For now each is fought the same way: glowing weak
   points (the walkers' red lenses) to shoot, all of them broken and it dies and leaves 5–8 Quality/Space-grade parts
   over its wreck (shared/tables.ts BOSS_SPOILS). Framework: server/bosses.ts (spawning, rifle hits, one brain per kind
-  in server/<kind>.ts handing back deaths, craters and one-off effects), src/bosses.ts (interpolation, weak points,
+  in server/<kind>.ts handing back deaths, craters and one-off effects), src/bots/bosses.ts (interpolation, weak points,
   one view per kind in src/world/<kind>.ts), 'bosses' / 'bossFx' messages.
 - **The worm** (the Borer: shared/worm.ts, server/worm.ts, src/world/worm.ts, src/wormSound.ts, tools/blender/worm.py):
   a mechanical worm a hundred metres long, 22 armoured ring segments behind a maw of three jaws with a grinder spinning

@@ -79,7 +79,7 @@ export function blastSpec(strength: number, o: Partial<BlastSpec> = {}): BlastSp
   };
 }
 
-/** The explosions the game sets off (src/rifle.ts, src/guardians.ts, src/world/colossus.ts, src/world/carrier.ts). */
+/** The explosions the game sets off (src/rifle.ts, src/bots/guardians.ts, src/world/colossus.ts, src/world/carrier.ts). */
 export const BLASTS = {
   /** The blaster's burst: hot and quick, yellow-white, little smoke; its ring is the burst's reach. */
   blaster: blastSpec(BLAST_R * 0.75, { tint: new THREE.Color(1, 0.95, 0.85), soot: 0.3, ring: BLAST_R * 1.05, shake: 0.9, debris: 0, scorch: 1.5 }),

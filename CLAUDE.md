@@ -21,7 +21,7 @@ Every push to `main` deploys to dev (https://dev.paahde.herkku.org/) within a fe
 - `shared/tables.ts` & `shared/lootRoll.ts` — loot tables/recipes and seeded dice; `shared/enemies.ts` — destroyable/lootable enemy registry.
 - `shared/text.ts` — all player-visible text (`TEXT`).
 - `tools/` — `blender/` & `models/` scripts, `econsim/`, `bench/`. `public/` — static assets. `deploy/`, `Dockerfile`, `.github/workflows/` — don't change without asking.
-- Boss pattern: `shared/<kind>.ts`, `server/<kind>.ts`, `src/world/<kind>.ts`, `src/<kind>Sound.ts`, `tools/blender/<kind>.py`, registered in `shared/bosses.ts`.
+- Boss pattern: `shared/<kind>.ts`, `server/<kind>.ts`, `src/world/<kind>.ts` (view), `src/<kind>Sound.ts`, `tools/blender/<kind>.py`, registered in `shared/bosses.ts` and `src/bots/bosses.ts` (client state; `src/bots/` holds enemies' client state, `src/world/` their models).
 
 ### Read before touching
 

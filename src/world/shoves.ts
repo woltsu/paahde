@@ -1,9 +1,9 @@
 // Our own hits' knockback (shared/knockback.ts), shown at once. The server moves what's knocked, but walkers and drones
-// are drawn BOT_DELAY_MS in the past (src/world/botFrames.ts), so our hit would be seen to shove it only that much
+// are drawn BOT_DELAY_MS in the past (src/bots/frames.ts), so our hit would be seen to shove it only that much
 // later. Until the frames catch up, each is drawn as far along as the knock has carried it now, less what the delayed
 // frames already show: knockOffset(t) - knockOffset(t - delay), which goes back to 0 as they arrive.
 import { knockOffset } from '../../shared/knockback.ts';
-import { BOT_DELAY_MS } from './botFrames';
+import { BOT_DELAY_MS } from '../bots/frames';
 
 type Shove = { at: number; v: number; dx: number; dy: number; dz: number };
 

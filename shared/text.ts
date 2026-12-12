@@ -853,7 +853,7 @@ const en = {
     gasIndoors: "Something's seeping in down here. I have to get out and up.",
     gassed: ["Shit, I can't breathe this! Up, get up!", 'My eyes are burning. Higher, I need to get higher!'],
     boss: 'Oh no. Oh, shit.',
-    /** Something turning on us (src/guardians.ts Aggro), by kind: a walker hunting us, a drone's light locked on, a
+    /** Something turning on us (src/bots/guardians.ts Aggro), by kind: a walker hunting us, a drone's light locked on, a
      *  harvester charging at us. */
     aggro: {
       guardian: ["Shit, the big one's seen me. Keep moving!", "Oh hell, that giant's coming for me. Don't stand still."],
