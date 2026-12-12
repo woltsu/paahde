@@ -25,6 +25,7 @@
 // Model: public/models/colossus.glb (tools/blender/colossus.py), one node per part with its origin at its joint;
 // each part drawn as two merged meshes (lit and glowing), boxes standing in until it has loaded.
 import * as THREE from 'three/webgpu';
+import { flat } from './flat.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOSSES, type BossSnap } from '../../shared/bosses.ts';
@@ -77,7 +78,7 @@ const missileGeo = (() => {
   const body = new THREE.CylinderGeometry(0.35, 0.35, 3, 8).rotateX(Math.PI / 2);
   const nose = new THREE.ConeGeometry(0.35, 1, 8).rotateX(Math.PI / 2).translate(0, 0, 2);
   const fins = [0, 1].map((i) => new THREE.BoxGeometry(1.5, 0.06, 0.6).rotateZ((i * Math.PI) / 2).translate(0, 0, -1.3));
-  return mergeGeometries([body.toNonIndexed(), nose.toNonIndexed(), ...fins.map((f) => f.toNonIndexed())]);
+  return mergeGeometries([flat(body), flat(nose), ...fins.map(flat)]);
 })();
 const missileMat = new THREE.MeshStandardNodeMaterial({ color: 0x3a302a, roughness: 0.5, metalness: 0.6 });
 /** The landing spot: a ring on the sand MISSILE_KILL_R across. */
@@ -122,12 +123,12 @@ function flatten(o: THREE.Object3D): Geo {
     const src = mesh.geometry.clone().applyMatrix4(inv.clone().multiply(mesh.matrixWorld));
     // One draw per material group in the glTF: split by groups (or the whole thing).
     const groups = src.groups.length ? src.groups : [{ start: 0, count: src.index ? src.index.count : src.attributes.position.count, materialIndex: 0 }];
-    const flat = src.index ? src.toNonIndexed() : src;
+    const tris = flat(src);
     for (const g of groups) {
       const mat = mats[g.materialIndex ?? 0] ?? mats[0];
       const part = new THREE.BufferGeometry();
       for (const k of ['position', 'normal']) {
-        const a = flat.attributes[k] as THREE.BufferAttribute;
+        const a = tris.attributes[k] as THREE.BufferAttribute;
         part.setAttribute(k, new THREE.BufferAttribute((a.array as Float32Array).slice(g.start * 3, (g.start + g.count) * 3), 3));
       }
       const n = g.count, col = new Float32Array(n * 3);

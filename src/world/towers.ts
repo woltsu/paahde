@@ -9,6 +9,7 @@
 // about a pixel (a vertex shader push along their normals by distance), so the tower still stands on the horizon as a
 // thin dark spike, as a real one does; its lamp is scaled up with distance likewise, so it blinks from kilometres.
 import * as THREE from 'three/webgpu';
+import { flat } from './flat.ts';
 import { color, float, max, mix, modelWorldMatrix, normalLocal, positionLocal, smoothstep, step, uniform, vec4 } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
@@ -172,7 +173,7 @@ function dishGeometry(r: number): THREE.BufferGeometry {
   const drum = new THREE.CylinderGeometry(r, r * 0.97, r * 0.42, 24, 1, false).rotateX(Math.PI / 2);
   const dome = new THREE.SphereGeometry(r * 1.6, 24, 4, 0, Math.PI * 2, 0, 0.67).rotateX(Math.PI / 2).translate(0, 0, r * 0.21 - r * 1.6 * Math.cos(0.67));
   const mount = box(-0.12, 0.12, -r * 0.6, r * 0.6, -r * 0.5, -r * 0.2);
-  return mergeGeometries([drum.toNonIndexed(), dome.toNonIndexed(), mount.toNonIndexed()]);
+  return mergeGeometries([flat(drum), flat(dome), flat(mount)]);
 }
 
 /** A drum dish on a leg: its middle this far out from the leg's axis; its mount pipe this far out, the stand-off arms
@@ -258,7 +259,7 @@ export class Towers {
       new THREE.CylinderGeometry(0.015, 0.03, 3, 4, 1, true).translate(0, LAMP_Y + 1.8, 0),
       new THREE.CylinderGeometry(0.62, 0.62, 0.1, 10).translate(0, TOWER.height + 0.05, 0),
       ...gussets,
-    ].map((g) => g.toNonIndexed()));
+    ].map(flat));
     // The cabinet: a steel box, its door on the +a face standing open, a sunshade on four short posts over it; the
     // boxes on the decks, each against the rail on the deck's far side from the ladder, standing on two feet.
     const { at, hw, hd, h } = CABINET;
@@ -269,7 +270,7 @@ export class Towers {
       ...[-1, 1].flatMap((sa) => [-1, 1].map((sb) => post(at + sa * (hd - 0.06), sb * (hw - 0.06)))),
       box(at + hd, at + hd + 0.05, 0.1, h - 0.1, -hw, -hw + 0.06), // hinge side
       box(at + hd, at + hd + 0.04, 0.12, h - 0.15, -hw - 1.1, -hw), // the door, swung back
-    ].map((g) => g.toNonIndexed()));
+    ].map(flat));
     const jbox = (k: number) => {
       const y = DECKS[k], a = -deckRadius(k) / 2 + RAIL.r; // against the rail (the deck's edge, its inradius)
       return [
@@ -277,10 +278,10 @@ export class Towers {
         ...[-0.35, 0.35].map((b) => box(a + 0.05, a + 0.19, y, y + 0.35, b - 0.04, b + 0.04)),
       ];
     };
-    const boxes = mergeGeometries([...jbox(DISH_DECK), ...jbox(TOP_DECK)].map((g) => g.toNonIndexed()));
+    const boxes = mergeGeometries([...jbox(DISH_DECK), ...jbox(TOP_DECK)].map(flat));
     this.geo = {
       lattice: latticeGeometry(),
-      decks: mergeGeometries(DECKS.map((_, k) => deckGeometry(k).toNonIndexed())),
+      decks: mergeGeometries(DECKS.map((_, k) => flat(deckGeometry(k)))),
       rails: mergeGeometries(DECKS.map((_, k) => railGeometry(k))),
       ladder: ladderGeometry(),
       piers: mergeGeometries(piers),
@@ -352,7 +353,7 @@ export class Towers {
     }
     // The steel the dishes and panels hang on (this tower's own, merged): pieces built in a local frame, then placed.
     const mounts: THREE.BufferGeometry[] = [];
-    const mount = (m: THREE.Matrix4, ...geos: THREE.BufferGeometry[]) => geos.forEach((geo) => mounts.push(geo.toNonIndexed().applyMatrix4(m)));
+    const mount = (m: THREE.Matrix4, ...geos: THREE.BufferGeometry[]) => geos.forEach((geo) => mounts.push(flat(geo).applyMatrix4(m)));
     const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
     // Dishes in the drum covers on the legs under the dish deck, in rows (three to a row, one to a leg), each on a
     // pipe held out from its leg by two arms, facing out; some gone (the pipe left), some hanging off the upper arm,
@@ -391,7 +392,7 @@ export class Towers {
     add(mergeGeometries([
       box(-0.22, 0.22, 0, 0.08, -0.18, 0.18), box(-0.22, -0.14, 0, BIG.pin + 0.1, -0.12, 0.12), box(0.14, 0.22, 0, BIG.pin + 0.1, -0.12, 0.12),
       new THREE.CylinderGeometry(0.07, 0.07, 0.6, 6).rotateZ(Math.PI / 2).translate(0, BIG.pin, 0),
-    ].map((geo) => geo.toNonIndexed())), this.mats.grate, yoke);
+    ].map(flat)), this.mats.grate, yoke);
     const pivot = new THREE.Group();
     pivot.position.y = BIG.pin;
     add(this.geo.bigDish, this.mats.dish, pivot).position.z = 0.9;

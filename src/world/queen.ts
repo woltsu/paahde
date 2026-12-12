@@ -17,6 +17,7 @@
 // - The brood (src/world/brood.ts): when the server opens the sac (BossSnap.s[S_BROOD + 1]) its halves part a little,
 //   pulsing, glowing inside, with a groan and scrabbling, and the spiderlings tumble out from under it.
 import * as THREE from 'three/webgpu';
+import { flat } from './flat.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOSSES, type BossSnap } from '../../shared/bosses.ts';
@@ -91,7 +92,7 @@ function merge(o: THREE.Object3D): Geo {
     const c3 = emissive ? mat.emissive.clone().multiplyScalar(2.5) : (mat.color ?? new THREE.Color(0.3, 0.3, 0.3));
     for (let i = 0; i < n; i++) col.set([c3.r, c3.g, c3.b], i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    (mat.name === 'QueenGut' ? gut : emissive ? glow : lit).push(g.index ? g.toNonIndexed() : g);
+    (mat.name === 'QueenGut' ? gut : emissive ? glow : lit).push(flat(g));
   });
   const m = (a: THREE.BufferGeometry[]) => (a.length ? mergeGeometries(a)! : null);
   return { lit: m(lit), glow: m(glow), gut: m(gut) };
@@ -119,7 +120,7 @@ function load(): Promise<void> {
 /** Stand-in boxes with the real parts' origins, until the model has loaded. */
 function boxes(): Record<Part, Geo> {
   const b = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => {
-    const g = new THREE.BoxGeometry(w, h, d).translate(x, y, z).toNonIndexed();
+    const g = flat(new THREE.BoxGeometry(w, h, d).translate(x, y, z));
     const col = new Float32Array(g.attributes.position.count * 3).fill(0.12);
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     return { lit: g, glow: null, gut: null };

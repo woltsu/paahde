@@ -13,6 +13,7 @@
 // under them is dug, or more cells' stones have been laid out; cells are laid out a few per frame (GEN_PER_FRAME) so
 // riding fast doesn't hitch.
 import * as THREE from 'three/webgpu';
+import { flat } from './flat.ts';
 import { attribute, mix } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cellKey } from '../../shared/cellCache.ts';
@@ -91,7 +92,7 @@ function stoneGeometry(profile: number, v: number): THREE.BufferGeometry {
   }
   geo.scale(1 / rMax, 1 / yMax, 1 / rMax);
   // Faceted stones get hard edges; boulders stay smooth.
-  if (!round) geo = geo.toNonIndexed();
+  if (!round) geo = flat(geo);
   geo.computeVertexNormals();
   // Per vertex: x paler/darker sandstone, y desert varnish, z darkening at its foot (where it meets the sand).
   const pos = geo.attributes.position as THREE.BufferAttribute, nor = geo.attributes.normal as THREE.BufferAttribute;

@@ -11,6 +11,7 @@
 // faces throws it towards you, a star of light flares on the horizon (one additive quad, drawn inside the far plane in
 // the campus's direction, hidden while the dunes between are in the way).
 import * as THREE from 'three/webgpu';
+import { flat } from './flat.ts';
 import {
   abs, cameraPosition, clamp, color, dot, exp, float, floor, fract, fwidth, max, mix, normalLocal, normalWorld, positionLocal,
   mx_noise_float, positionWorld, reflect, select, sin, smoothstep, step, uniform, uv, vec2, vec3,
@@ -143,7 +144,7 @@ function pyramidFrame(p: Pyramid): THREE.BufferGeometry {
     parts.push(bar(f.at(1, 0), f.at(0, 1), f.n, w * 2.2, d * 1.6)); // the ridge
     parts.push(bar(f.at(-1, 0), f.at(1, 0), f.n, w * 3, d * 2)); // the foot
   }
-  return mergeGeometries(parts.map((g) => g.toNonIndexed()));
+  return mergeGeometries(parts.map(flat));
 }
 
 /** A pyramid's glass: one triangle a face, uv = face coordinates (X, T) for the panes. */
@@ -335,7 +336,7 @@ export class CampusView {
       g.add(mesh);
       return mesh;
     };
-    const merged = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)));
+    const merged = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts.map(flat));
     // The blocks: each a box from its underside (down into the sand, or over a ground floor's rooms), a parapet round its
     // roof but on its bare sides (where it meets another block, or the ramp's sand buries it). The parapets along a stop
     // at the ones across it, so no two share a face at the corners (that z-fights).
