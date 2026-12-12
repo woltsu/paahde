@@ -17,7 +17,7 @@ Every push to `main` deploys to dev (https://dev.paahde.herkku.org/) within a fe
 
 - `shared/` — client + server code: `sim.ts` (deterministic movement/physics), `protocol.ts` (WS messages), terrain, biomes, sites, weather, power, enemies, bosses, gear.
 - `server/` — `index.ts` front server, `world.ts` authoritative per-world process (forked per world), `db.ts` SQLite, one module per system.
-- `src/` — client: `main.ts` loop, `net.ts` netcode, `world/` scene, `teardown/` disassembly, `audio/` sound, HUD/input modules.
+- `src/` — client: `main.ts` loop, `net/` netcode, `render/` post pass & graphics settings, `world/` scene, `teardown/` disassembly, `audio/` sound, HUD/input modules.
 - `shared/tables.ts` & `shared/lootRoll.ts` — loot tables/recipes and seeded dice; `shared/enemies.ts` — destroyable/lootable enemy registry.
 - `shared/text.ts` — all player-visible text (`TEXT`).
 - `tools/` — `blender/` & `models/` scripts, `econsim/`, `bench/`. `public/` — static assets. `deploy/`, `Dockerfile`, `.github/workflows/` — don't change without asking.
