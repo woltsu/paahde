@@ -225,7 +225,7 @@ when you find it stale.
   minutes by the pod build heat slower and stop short of heatstroke (`Heat.arrivedAt`, set in server/world.ts)
 - `shared/health.ts` — health (`HEALTH_MAX`), apart from heat: blows go through `hurt` in server/world.ts (a shield
   takes each one whole), heatstroke, choking and vortices take it all (`die`); server-side only for now
-- Dying on the client: `src/survival.ts` times it (grey `deathGrade` in `src/render/post.ts`, muffle `audio.setMuffled`, the
+- Dying on the client: `src/survival.ts` times it (grey `deathGrade` in `src/render/grade.ts`, muffle `audio.setMuffled`, the
   fade to black and back in after the server's `respawn`); under the black `src/shell/deathDust.ts` shows a hint
   (`TEXT.deathHints`) on a dust screen
 - `src/shell/dustScreen.ts` — dust screen: blown sand on the dark with a script of text cards (`DustScript`: prose, title,

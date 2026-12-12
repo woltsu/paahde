@@ -1,6 +1,6 @@
 // Poison gas on the client (shared/gas.ts; the server picks when, server/storm.ts): the low cloud the post pass draws
-// (post.ts, gasLayer), its hiss as it creeps near, and choking in it: the server's tally (server/world.ts) mirrored
-// here, so the view darkens towards black as death comes (gassed, post.ts). No banner and no beep: the storm detector
+// (src/render/gas.ts, gasLayer), its hiss as it creeps near, and choking in it: the server's tally (server/world.ts) mirrored
+// here, so the view darkens towards black as death comes (gassed, src/render/grade.ts). No banner and no beep: the storm detector
 // doesn't hear it; you see it and smell it (the character says so).
 import { duneFloor, WORLD_SEED } from '../../shared/dunes.ts';
 import { GAS_DEPTH, GAS_GRACE_S, GAS_RECOVER, GAS_S, gasArrival, gasBehind, gasDepth, gasEnvelope, gasExposure, type Gas } from '../../shared/gas.ts';

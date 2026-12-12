@@ -5,7 +5,7 @@
 //
 // In the dust you lose the locator bar (src/ui/locator.ts): no bearings on home or the others.
 //
-// Mega-storm fronts: drawn as a wall of dust (post.ts, stormFront), roaring up as it nears; in the lee of rock
+// Mega-storm fronts: drawn as a wall of dust (src/render/storm.ts, stormFront), roaring up as it nears; in the lee of rock
 // the grit and the wind ease off, and out in the open the view closes in as you choke (the server's tally,
 // mirrored here: server/world.ts).
 import { indoors, S_HUT, shelterAt, shelterHutInside } from '../../shared/shelters.ts';

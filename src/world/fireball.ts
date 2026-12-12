@@ -18,7 +18,7 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { graphics, onGraphics } from '../render/graphics.ts';
-import { glowsHot } from '../render/post.ts';
+import { glowsHot } from '../render/glow.ts';
 import { hazeColor, hazeColorFor, hazeFactor, moonColor, nightLevel, sunColor, sunDirection } from './env.ts';
 
 type N = Node<'vec3'>;
@@ -85,7 +85,7 @@ function material(s: Omit<Slot, 'mesh' | 'age' | 'look' | 'base'>, seed: number)
   const centre = c3(s.centre), radius = f1(s.radius), heat = f1(s.heat), dens = f1(s.dens), erode = f1(s.erode);
   const boil = f1(s.boil), squash = f1(s.squash), flash = f1(s.flash), soot = f1(s.soot), gain = f1(s.gain);
   const plane = s.plane as unknown as Node<'vec4'>, tint = c3(s.tint);
-  // The fire's own glow, without the smoke, for the bloom (post.ts glowsHot): set by the march below.
+  // The fire's own glow, without the smoke, for the bloom (src/render/glow.ts glowsHot): set by the march below.
   const fire = vec3(0).toVar('fireGlow');
   const out = Fn(() => {
     const ro = cameraPosition;

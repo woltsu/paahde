@@ -2,6 +2,13 @@
 
 Three tools, from quick to thorough. Numbers from the first runs are in the devlog of whoever changes performance next; write new ones down.
 
+The rendering code lives in `src/render/`: `graphics.ts` (the settings and presets), `autoGraphics.ts` (Auto),
+`resolution.ts` (adaptive resolution), `perf.ts` and `gpuTiming.ts` (frame timing), and the post pass: `post.ts` (`Post`,
+the composer: scene pass, heat haze and occlusion, bloom, eye adaptation) with its parts `dust.ts` (the weather's dust
+along the view ray: `storm.ts` columns and front, `vortex.ts` in its own reduced-resolution pass, `gas.ts`), `flare.ts`
+(sun glare), `grade.ts` and `tone.ts` (grade, tone curves, the screen's own effects) and `glow.ts` (bloom settings and
+the `glow`/`hot` targets materials write).
+
 ## Quality presets
 
 Options → Graphics starts with **Auto, Low, Medium, High, Ultra**. Individual edits show **Custom** and turn Auto off; display mode is independent.

@@ -8,7 +8,7 @@
 // everyone the same way (shared/gas.ts), by day too.
 // "Guardian here" / "Drone here" bring the nearest guardian, or a drone (by day too), to you, for everyone; "Jet here"
 // sends a jet over you (the drone and the flying wing take turns); "Crawlers here" sets a pack of crawlers on you.
-// "Tone" switches the tone curve live (post.ts toneControl); "white" is the filmic curve's white point.
+// "Tone" switches the tone curve live (src/render/tone.ts toneControl); "white" is the filmic curve's white point.
 // "Audio workbench" (at the top) opens src/audio/audioBench.ts on the left: any sound event, sample or synth played round you,
 // levels tuned live; it closes with its own Close button or this one again.
 // "Fly camera" (src/flyCam.ts) leaves the body and flies the view freely, for shooting video; "Hide HUD" clears the
@@ -28,7 +28,7 @@ import { onCloseMenus, ui } from '../input/input';
 import { BOSS_KINDS, BOSSES, type BossKind } from '../../shared/bosses.ts';
 import { isGear } from '../../shared/gear.ts';
 import { CLOTH, ITEMS, RETIRED, SCRAP, stackOf, WIRING } from '../../shared/items.ts';
-import { TONE_CURVES, toneControl, type ToneCurve } from '../render/post';
+import { TONE_CURVES, toneControl, type ToneCurve } from '../render/tone';
 import { summonLocalStorm } from '../weather/storm';
 import { clockText, timeControl } from '../world/dayNight';
 import type { Net } from '../net/net';

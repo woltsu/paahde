@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 import type { LightsNode } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { abs, color, exp, float, fwidth, max, sin, smoothstep, texture, time, uv, vec2, vec3 } from 'three/tsl';
-import { glowsHot } from '../render/post.ts';
+import { glowsHot } from '../render/glow.ts';
 import { glbMaterial } from './glbMaterial.ts';
 import { codeStream } from './codeStream.ts';
 import { dropTerminalSound, offerTerminalSound } from './terminalSound.ts';
@@ -67,7 +67,7 @@ function loadFont(face: Face): Promise<boolean> {
 
 /** Beyond this (m) a screen holds its last frame. */
 const RANGE = 16;
-/** How much of the phosphor's light goes to the bloom (src/render/post.ts glowsHot): a soft halo round the text and the glass. */
+/** How much of the phosphor's light goes to the bloom (src/render/glow.ts glowsHot): a soft halo round the text and the glass. */
 const SCREEN_BLOOM = 0.35;
 const MARGIN = 16;
 /** Texture uploads per second, at most. */

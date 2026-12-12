@@ -29,7 +29,7 @@ import { carrierSound } from '../audio/carrierSound';
 import { guardianSound } from '../audio/guardianSound';
 import { rifleSound } from '../audio/rifleSound';
 import { play } from '../audio/sounds';
-import { glowsThroughDust } from '../render/post.ts';
+import { glowsThroughDust } from '../render/glow.ts';
 import { tyreDust } from '../vehicles/tyreDust';
 import { BLASTS, blasts } from './blasts';
 import { mergePart, weakPoint, type BossCtx, type BossFxMsg, type BossView } from './bossParts';

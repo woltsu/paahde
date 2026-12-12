@@ -3,7 +3,7 @@
 // all found broken and repaired, shared/gear.ts), drinking and refilling, and the HUD: the body heat meter
 // (bottom left, glowing while heat builds), the clock and felt temperature with a sun/shade icon (top right,
 // shared/temperature.ts; only with the wrist computer equipped), a heatstroke vignette and swimming view (post.ts) past 60%, the
-// view fading out at a full meter (STROKE_S till death), and dying: lying there in grey (post.ts deathGrade; the
+// view fading out at a full meter (STROKE_S till death), and dying: lying there in grey (src/render/grade.ts deathGrade; the
 // sound muffled in src/main.ts), the fade to black, a hint on the blown sand under it (src/shell/deathDust.ts) and the fade
 // back in at home.
 //

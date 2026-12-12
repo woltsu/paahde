@@ -23,7 +23,7 @@ import type { Node } from 'three/webgpu';
 import { BLAST_R } from '../../shared/rifle.ts';
 import { heightAt } from '../../shared/terrain.ts';
 import { groundAt } from '../ground.ts';
-import { glowsHot } from '../render/post.ts';
+import { glowsHot } from '../render/glow.ts';
 import { tyreDust } from '../vehicles/tyreDust.ts';
 import { fireballs, type FireballLook } from './fireball.ts';
 import { SpritePool, zaps } from './zaps.ts';

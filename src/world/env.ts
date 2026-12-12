@@ -50,12 +50,12 @@ export const hazeFar = uniform(290);
 export const heatHaze = uniform(1);
 /** Heatstroke coming on, 0 (heat meter at 60% or less) .. 1 (full); set by the HUD (src/survival.ts), drawn by post. */
 export const heatstroke = uniform(0);
-/** Heatstroke at a full meter, 0..1 (1: about to die of it): the view darkens (post.ts), as when choking or gassed. */
+/** Heatstroke at a full meter, 0..1 (1: about to die of it): the view darkens (src/render/grade.ts), as when choking or gassed. */
 export const fainting = uniform(0);
 /** On death the fainting, choking and gas darkness lifts over this long (s) to show the body where it fell, instead of
  *  cutting away; well before the death fade (src/survival.ts) takes the view again. */
 export const DARK_LIFT_S = 1.5;
-/** Lying dead, 0..1: the view drains to a hard-contrast grey (post.ts); set by the HUD (src/survival.ts). */
+/** Lying dead, 0..1: the view drains to a hard-contrast grey (src/render/grade.ts); set by the HUD (src/survival.ts). */
 export const deathGrade = uniform(0);
 // --- Wind, for shaders (fed from wind.ts by dust.ts every frame) ---
 /** Unit xz vector the wind currently blows towards (wobbles a little around the dunes' wind). */
@@ -64,13 +64,13 @@ export const windDir = uniform(new THREE.Vector2(0.3162, 0.9487));
 export const windStrength = uniform(0.5);
 /** Sandstorm envelope, 0 .. 1: dust in the air, haze, sand lifting off the ground. */
 export const sandStorm = uniform(0);
-/** Up to STORM_SLOTS local sandstorms for the post pass's dust volume (post.ts): centre x, z, radius (m)
+/** Up to STORM_SLOTS local sandstorms for the post pass's dust volume (src/render/storm.ts): centre x, z, radius (m)
  *  and strength envelope 0..1 (0 = not drawn). Written by src/weather/storm.ts every frame. */
 export const STORM_SLOTS = 4;
 export const stormDiscs = Array.from({ length: STORM_SLOTS }, () => uniform(new THREE.Vector4()));
 /** Ground height (m) under each storm's centre: its dust thins out upwards from there. */
 export const stormGround = uniform(new THREE.Vector4());
-/** A mega-storm front for the post pass (post.ts): the unit xz direction it rolls, how far along it its leading
+/** A mega-storm front for the post pass (src/render/storm.ts): the unit xz direction it rolls, how far along it its leading
  *  edge is (m, dot with the direction), and how deep its dust is (m). Written by src/weather/storm.ts every frame. */
 export const stormFront = uniform(new THREE.Vector4(1, 0, 0, 0));
 /** Where no front blows (shared/storm.ts frontCalm: round where players arrive): x, z, and 1 when there is such a
@@ -78,20 +78,20 @@ export const stormFront = uniform(new THREE.Vector4(1, 0, 0, 0));
 export const stormCalm = uniform(new THREE.Vector3());
 /** The front's strength envelope 0..1 (0 = not drawn), and the ground height (m) its dust thins upwards from. */
 export const stormFrontEnv = uniform(new THREE.Vector2());
-/** The sand vortex nearest the camera for the post pass (post.ts, shared/vortex.ts): centre x, z, the ground height (m)
+/** The sand vortex nearest the camera for the post pass (src/render/vortex.ts, shared/vortex.ts): centre x, z, the ground height (m)
  *  under it, and its strength 0..1 (0 = not drawn). Written by src/weather/vortex.ts every frame. */
 export const vortex = uniform(new THREE.Vector4());
-/** Choking in a mega-storm out in the open, 0..1 (1: about to die of it): the view closes in (post.ts). */
+/** Choking in a mega-storm out in the open, 0..1 (1: about to die of it): the view closes in (src/render/grade.ts). */
 export const choking = uniform(0);
-/** Poison gas for the post pass (post.ts, shared/gas.ts): the unit xz direction it creeps, how far along it its leading
+/** Poison gas for the post pass (src/render/gas.ts, shared/gas.ts): the unit xz direction it creeps, how far along it its leading
  *  edge is (m, dot with the direction), and how deep the cloud is (m). Written by src/weather/gas.ts every frame. */
 export const gasLayer = uniform(new THREE.Vector4(1, 0, 0, 0));
 /** Its envelope 0..1 (0 = not drawn), and the dune floor it lies on as a plane round the camera: its height there (m)
  *  and slope along x and z (m per m). */
 export const gasEnv = uniform(new THREE.Vector4());
-/** Breathing poison gas, 0..1 (1: about to die of it): the view darkens (post.ts). */
+/** Breathing poison gas, 0..1 (1: about to die of it): the view darkens (src/render/grade.ts). */
 export const gassed = uniform(0);
-/** How deep in a sandstorm the camera is, 0..1 (eased; 0 in a shelter): the grit on the view (post.ts). */
+/** How deep in a sandstorm the camera is, 0..1 (eased; 0 in a shelter): the grit on the view (src/render/storm.ts grit). */
 export const stormHere = uniform(0);
 /** 1 while the camera is in a shelter: the post pass's dust starts only where the view ray leaves it (out of the hut's
  *  door), so the storm shows outside but the rooms stay clear. */

@@ -107,7 +107,6 @@ export class Net {
   private sentHands = -1;
   private handsAt = 0;
   private sentSlot = -1;
-  private aim = false;
   private sentAim = false;
   /** When each player (us too) last fired (performance.now() ms): the gun stays up a moment after a shot ('zap'). */
   readonly shotAt = new Map<number, number>();
@@ -477,7 +476,6 @@ export class Net {
    */
   setHands(held: string, drinking: boolean, filling: boolean, aim: boolean, grinding: 0 | 1 | 2 = 0) {
     this.hands = held === 'canteen' ? (drinking ? 2 : filling ? 3 : 1) : held === 'grinder' && grinding ? (grinding === 2 ? 5 : 4) : 0;
-    this.aim = aim;
     // (the disc touching and not touching can flicker along an edge: a change of that alone waits a moment)
     const now = performance.now();
     if (this.hands >= 4 && this.sentHands >= 4 && this.hands !== this.sentHands && now - this.handsAt < 100) return;

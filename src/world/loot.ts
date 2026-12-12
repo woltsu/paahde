@@ -45,7 +45,7 @@ const rimPulse = uniform(1);
 /** The glow's colour for an item of quality `tier` (0..3, RARITY), or a warm one for things without (relics). */
 const WARM = 0xffa040;
 export const glowColor = (tier: number | null) => (tier === null ? WARM : RARITY[TIERS[tier]].color);
-/** How bright the rim is over its colour: a hint at the outline, only just touching the bloom (src/render/post.ts). */
+/** How bright the rim is over its colour: a hint at the outline, only just touching the bloom (src/render/glow.ts BLOOM). */
 const RIM_GAIN = 1.1;
 const rimMats = new Map<number, THREE.Material>();
 const poolMats = new Map<number, THREE.Material>();
