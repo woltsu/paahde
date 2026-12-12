@@ -3,13 +3,13 @@
 // A hidden root's lights are not collected by the renderer, so the active stage's lights are the scene's only lights:
 // avatars, hands and held items (in the scene itself, common to every stage) are lit by whatever level they are in.
 import type * as THREE from 'three/webgpu';
-import type { Post } from '../post.ts';
+import type { Post } from '../render/post.ts';
 import type { PlayerState } from '../../shared/sim.ts';
 import type { Slots } from '../../shared/items.ts';
 import type { SiteLink, WorkSite } from '../teardown/teardown.ts';
 import type { SiteMsg } from '../net.ts';
 
-export type { PostProfile } from '../post.ts';
+export type { PostProfile } from '../render/post.ts';
 
 /** What a stage's per-frame update gets. */
 export type StageFrame = {

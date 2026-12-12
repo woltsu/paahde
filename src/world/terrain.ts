@@ -14,8 +14,8 @@ import { baseHeight, EDIT_CELL, EDIT_CHUNK, edits, groundAt, heightAt, WIND } fr
 import { hazeDensity, hazeFar } from './env.ts';
 import { createSandMaterial, sand } from './sandMaterial.ts';
 import { TERRAIN_LAYER } from './heightShadow.ts';
-import { graphics } from '../graphics.ts';
-import { perf } from '../perf.ts';
+import { graphics } from '../render/graphics.ts';
+import { perf } from '../render/perf.ts';
 
 /** Grid cells per chunk side. */
 const CELLS = 64;

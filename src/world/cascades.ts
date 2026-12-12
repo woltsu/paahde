@@ -15,7 +15,7 @@
 // nearby casters by only (distance from the anchor) x angle.
 import * as THREE from 'three/webgpu';
 import { comfort } from '../input/comfort.ts';
-import { graphics } from '../graphics.ts';
+import { graphics } from '../render/graphics.ts';
 import { Fn, float, mix, positionView, saturate, step, uniform, vec3, vec4, viewZToOrthographicDepth } from 'three/tsl';
 import { CSMShadowNode, type CSMShadowNodeData } from 'three/addons/csm/CSMShadowNode.js';
 import type { Node, NodeBuilder, NodeFrame } from 'three/webgpu';

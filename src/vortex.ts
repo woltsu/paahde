@@ -1,5 +1,5 @@
 // Sand vortices on the client (shared/vortex.ts; the server picks them, server/storm.ts): the one nearest the camera is
-// drawn by the post pass (src/post.ts, env.ts vortex), and near it the wind roars and the grit flies (src/world/wind.ts,
+// drawn by the post pass (src/render/post.ts, env.ts vortex), and near it the wind roars and the grit flies (src/world/wind.ts,
 // the storm's grit on the view) the closer you are. The drag is shared/sim.ts's, the death the server's.
 import { indoors } from '../shared/shelters.ts';
 import { heightAt } from '../shared/terrain.ts';

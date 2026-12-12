@@ -5,7 +5,7 @@
 // frames stay quick. Each round is one real render (shadows, post passes and all), so what it builds is exactly what
 // the first visible frame would have built. Done, everything is put back.
 import * as THREE from 'three/webgpu';
-import { perf } from '../perf.ts';
+import { perf } from '../render/perf.ts';
 
 type Drawn = THREE.Object3D & { material?: THREE.Material | THREE.Material[]; geometry?: THREE.BufferGeometry };
 
@@ -31,7 +31,7 @@ export class Warmup {
   private pending: Promise<void>[] = [];
   private unpatch: (() => void) | null = null;
   private labels: string[] = [];
-  /** Where the time went (ms), for the startup timeline (src/perf.ts): building the shaders (the page's own work in the
+  /** Where the time went (ms), for the startup timeline (src/render/perf.ts): building the shaders (the page's own work in the
    *  real render), waiting for the GPU to compile their pipelines and to finish the round, and the rests in between. */
   readonly stats = { objects: 0, rounds: 0, buildMs: 0, compileWaitMs: 0, gpuWaitMs: 0, pauseMs: 0, totalMs: 0 };
 

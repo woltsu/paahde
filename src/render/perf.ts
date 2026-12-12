@@ -9,7 +9,7 @@
 //      `window.__perfResult` for tools/perf.ts, which drives Chrome and records a trace of the same stretch.
 // Timing is only collected while stats are shown or a run is on: the GPU queries are only set up then (the renderer is made
 // with `trackTimestamp` at start, so a reload is needed after turning stats on for GPU times).
-import { slots } from './input/bindings';
+import { slots } from '../input/bindings';
 import * as THREE from 'three/webgpu';
 import { graphics, onGraphics, setGraphics } from './graphics';
 import { GpuTiming } from './gpuTiming.ts';

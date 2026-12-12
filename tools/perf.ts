@@ -6,7 +6,7 @@
 //
 //   --seconds    gameplay to record (0 = the startup timeline only, no walking)
 //   --trace      play: trace only the recorded walk (default); startup: trace from page load until playable; none
-//   --set k=v    a graphics option (src/graphics.ts: resScale, minRes, dynamicRes, fpsLimit, shadows, shadowDistance, cascades, shadowMap,
+//   --set k=v    a graphics option (src/render/graphics.ts: resScale, minRes, dynamicRes, fpsLimit, shadows, shadowDistance, cascades, shadowMap,
 //                shadowFilter, shadowRefresh, antialias) written to localStorage before the page loads
 //   --world      an existing world id; without it a new world is made (POST api/worlds). The game server must be running (npm run dev)
 // The trace reads with `python tools/trace-report.py data/perf/<file>.trace.json.gz`.

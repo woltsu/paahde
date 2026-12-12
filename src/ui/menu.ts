@@ -15,7 +15,7 @@ import { capture, closeMenus, setFullscreen, tools, ui } from '../input/input';
 import { openMinigame } from './minigameMenu';
 import { TEXT } from '../../shared/text.ts';
 import { MENU_CSS, bindOptions, optionsHtml, statsPref } from './options';
-import { graphics, onGraphics, setGraphics } from '../graphics';
+import { graphics, onGraphics, setGraphics } from '../render/graphics';
 import { uiScale } from './uiScale';
 import { PAGE_URL } from '../desktop';
 

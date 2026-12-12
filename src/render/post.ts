@@ -1,7 +1,7 @@
 // Post-processing: heat haze → sandstorm dust and poison gas → bloom → sun glare / lens flare → eye adaptation → grade → tone map →
 // vignette + grain. One scene pass, a half-res bloom chain, and a single full-screen composite.
 import * as THREE from 'three/webgpu';
-import { comfort } from './input/comfort.ts';
+import { comfort } from '../input/comfort.ts';
 import { graphics } from './graphics.ts';
 import {
   Fn, abs, atan, cos, dot, exp, float, length, max, mix, mx_noise_float, pass, pow, renderOutput, saturate,
@@ -11,13 +11,13 @@ import {
 import type { Node } from 'three/webgpu';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
-import { heightAt } from '../shared/terrain.ts';
+import { heightAt } from '../../shared/terrain.ts';
 import {
   choking, deathGrade, fainting, gasEnv, gasLayer, vortex, gassed, hazeColor, hazeColorFor, hazeDensity, heatHaze, heatstroke, indoorHutMax, indoorHutMin, indoorSurface, stormCalm, stormDiscs, stormFront, stormFrontEnv, stormGround, stormHere, stormIndoors, sunColor, sunDirection,
   sunDiscRadius, time, windDir, windDrift,
-} from './world/env.ts';
-import { EDGE, FRONT_CALM_IN, FRONT_CALM_OUT, FRONT_TAIL, FRONT_WALL } from '../shared/storm.ts';
-import { GAS_DEPTH, GAS_RISE_S, GAS_SPEED, GAS_TAIL_S } from '../shared/gas.ts';
+} from '../world/env.ts';
+import { EDGE, FRONT_CALM_IN, FRONT_CALM_OUT, FRONT_TAIL, FRONT_WALL } from '../../shared/storm.ts';
+import { GAS_DEPTH, GAS_RISE_S, GAS_SPEED, GAS_TAIL_S } from '../../shared/gas.ts';
 
 type N = Node<'vec3'>;
 type F = Node<'float'>;

@@ -1,5 +1,5 @@
 import { isBound, norm, setDevice, slots, type Action } from './bindings';
-import { graphics } from '../graphics';
+import { graphics } from '../render/graphics';
 import { BACK, BIKE, CROUCH, FORWARD, GRAB, JUMP, LEFT, RIGHT, SLIDE } from '../../shared/sim.ts';
 
 const keys = new Set<string>();

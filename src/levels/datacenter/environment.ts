@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { Fn, color, float, mix, normalWorld, smoothstep, uniform } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import type { PostProfile } from '../../post.ts';
+import type { PostProfile } from '../../render/post.ts';
 
 const ceilingC = uniform(new THREE.Color(0xc8d4e0).multiplyScalar(0.45)); // strips seen from below
 const rackC = uniform(new THREE.Color(0x20242a).multiplyScalar(0.25)); // the horizon: dark racks

@@ -20,7 +20,7 @@ import * as THREE from 'three/webgpu';
 import { Fn, float, int, ivec2, max, normalWorld, positionWorld, screenCoordinate, smoothstep, step, texture, uniform, uniformArray, vec2, vec4 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { heightAt } from '../../shared/terrain.ts';
-import { graphics } from '../graphics.ts';
+import { graphics } from '../render/graphics.ts';
 
 type F = Node<'float'>;
 

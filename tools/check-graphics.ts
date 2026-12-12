@@ -6,8 +6,8 @@ Object.defineProperty(globalThis, 'localStorage', { value: {
   getItem: (key: string) => saved.get(key) ?? null,
   setItem: (key: string, value: string) => saved.set(key, value),
 } });
-const { graphics, applyGraphicsPreset, currentGraphicsPreset, setGraphics, needsReload, adaptGraphics, onGraphics, GRAPHICS_PRESETS } = await import('../src/graphics.ts');
-const { AutoQuality } = await import('../src/autoGraphics.ts');
+const { graphics, applyGraphicsPreset, currentGraphicsPreset, setGraphics, needsReload, adaptGraphics, onGraphics, GRAPHICS_PRESETS } = await import('../src/render/graphics.ts');
+const { AutoQuality } = await import('../src/render/autoGraphics.ts');
 
 assert.equal(currentGraphicsPreset(), 'auto', 'first visit starts in Auto');
 setGraphics('fullscreen', false);
@@ -65,7 +65,7 @@ assert.equal(run(new AutoQuality(0, 0), 7, 4, 1, false)!.shadows, false, 'saved 
 
 // Integration with the actual resolution controller: pixel cost helps; fixed CPU/display caps do not.
 Object.defineProperty(globalThis, 'window', { value: { devicePixelRatio: 1 } });
-const { DynamicResolution } = await import('../src/resolution.ts');
+const { DynamicResolution } = await import('../src/render/resolution.ts');
 const mockRenderer = { setPixelRatio() {} } as unknown as ConstructorParameters<typeof DynamicResolution>[0];
 const pixels = new DynamicResolution(mockRenderer);
 pixels.setMin(0.5);
@@ -79,11 +79,11 @@ assert.equal(fixed.ratio, 1, 'failed probes restore sharpness');
 // Separate module instances simulate a reload with legacy and current settings.
 saved.set('dadajam.graphics', JSON.stringify({ ...GRAPHICS_PRESETS.high, fullscreen: false }));
 saved.set('dadajam.ao', '0.35');
-const legacy = await import('../src/graphics.ts?legacy');
+const legacy = await import('../src/render/graphics.ts?legacy');
 assert.equal(legacy.graphics.autoQuality, false);
 assert.equal(legacy.graphics.occlusion, 0.7, 'new AO value wins over the old key');
 saved.set('dadajam.graphics', JSON.stringify({ fpsLimit: 30, shadows: false }));
-const older = await import('../src/graphics.ts?older');
+const older = await import('../src/render/graphics.ts?older');
 assert.equal(older.graphics.occlusion, 0.35);
 assert.equal(older.graphics.fpsLimit, 30);
 assert.equal(older.graphics.autoQuality, false, 'legacy custom settings stay manual');

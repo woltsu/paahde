@@ -35,7 +35,7 @@ import { Bike } from './bike';
 import { Quad } from './quad';
 import { Tug } from './tug';
 import { play } from './sounds';
-import { Post } from './post';
+import { Post } from './render/post';
 import * as env from './world/env';
 import { Wiring } from './wiring';
 import { wires } from '../shared/wires.ts';
@@ -66,10 +66,10 @@ import { waterAt, WELL, wellAt, wellSpec } from '../shared/wells.ts';
 import { wellSound } from './wellSound';
 import { towerSound } from './towerSound';
 import { pickupSound } from './pickupSound';
-import { DynamicResolution } from './resolution';
-import { graphics, onGraphics } from './graphics';
-import { autoGraphicsFrame } from './autoGraphics';
-import { PERF_RUN, perf } from './perf';
+import { DynamicResolution } from './render/resolution';
+import { graphics, onGraphics } from './render/graphics';
+import { autoGraphicsFrame } from './render/autoGraphics';
+import { PERF_RUN, perf } from './render/perf';
 import { statsPref } from './ui/options';
 import { playerHands, Survival } from './water';
 import { StormFx } from './storm';
@@ -134,7 +134,7 @@ import { TEXT } from '../shared/text.ts';
 // WebGPURenderer uses WebGPU when available and falls back to WebGL2 otherwise.
 // powerPreference asks for the discrete GPU (eGPU, laptop dGPU) over the integrated one when there is a choice.
 perf.milestone('main-start');
-// GPU timestamp queries (src/perf.ts) are only set up when stats were on at load, or for a benchmark run: they cost a readback a frame.
+// GPU timestamp queries (src/render/perf.ts) are only set up when stats were on at load, or for a benchmark run: they cost a readback a frame.
 const gpuTimes = statsPref() || PERF_RUN;
 const renderer = new THREE.WebGPURenderer({ antialias: graphics.antialias, powerPreference: 'high-performance', trackTimestamp: gpuTimes });
 registerPooledLights(renderer);

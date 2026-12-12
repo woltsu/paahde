@@ -4,7 +4,7 @@ export interface GraphicsPrefs {
   /** Choose live settings from measured CPU cost and the resolution controller's GPU probes. */
   autoQuality: boolean;
   occlusion: number;
-  /** Render pixels per CSS pixel, at most (src/resolution.ts); below 1 the canvas is stretched to the window. */
+  /** Render pixels per CSS pixel, at most (src/render/resolution.ts); below 1 the canvas is stretched to the window. */
   resScale: number;
   /** Resolution follows the frame time (below the scale); off holds it at the scale. */
   dynamicRes: boolean;

@@ -8,7 +8,7 @@ import * as THREE from 'three/webgpu';
 import { abs, dot, float, instancedBufferAttribute, length, min, mx_noise_float, normalView, positionGeometry, positionViewDirection, pow, smoothstep, uniform, uv, vec2, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { groundAt } from '../ground.ts';
-import { glowsHot } from '../post.ts';
+import { glowsHot } from '../render/post.ts';
 import { hazeColor, sunColor } from './env.ts';
 import { uAt, ustarFrom10, wind } from './wind.ts';
 

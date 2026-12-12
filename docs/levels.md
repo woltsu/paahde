@@ -207,7 +207,7 @@ explains it: the door is a door, and the hum gets louder as you come near.
 | `server/db.ts` | `players.level`, `players.y` (phase 2: `level` on dropped, world_loot, corpses, placed, vehicles) |
 | `src/net.ts` | the `level` message as a teleport |
 | `src/main.ts` | the stage instead of the desert's modules |
-| `src/post.ts` | `setProfile` uniforms |
+| `src/render/post.ts` | `setProfile` uniforms |
 | `src/world/pooledLight.ts` | `PooledPointLight`, as `PooledSpotLight` |
 | `src/world/sky.ts` | scene-level settings into `enter`; CSM on/off |
 | `shared/temperature.ts`, `server/water.ts` | `climate` |

@@ -22,7 +22,7 @@ import type { SiteLink, WorkSite } from '../../teardown/teardown.ts';
 import { fastForward } from '../../world/crash.ts';
 import type { SiteMsg } from '../../net.ts';
 import { zoneAt } from '../../../shared/levels/datacenter.ts';
-import type { Post } from '../../post.ts';
+import type { Post } from '../../render/post.ts';
 import { setLevelShade } from '../../world/materialLighting.ts';
 import { buildBoxLevel, ringAnchor, type BoxLevel } from '../boxLevel.ts';
 import { ringMatrix, ringMatrixInverse } from '../../../shared/ring.ts';

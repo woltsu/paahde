@@ -221,7 +221,7 @@ const label = document.getElementById('label')!;
 label.textContent = clips.join(' · ');
 const runners = runnerMode !== null ? await runnerLab(scene, dune, runnerMode) : wardenMode !== null ? await wardenLab(scene, dune, wardenMode, camera) : null;
 // The game's explosions and sparks (src/world/blasts.ts, zaps.ts) write their glow to the targets the game's scene pass
-// has (src/post.ts): render through a pass with them too (the colour only: no bloom or grade) where they're used.
+// has (src/render/post.ts): render through a pass with them too (the colour only: no bloom or grade) where they're used.
 let pipeline: THREE.RenderPipeline | null = null;
 if (wardenMode !== null) {
   const scenePass = pass(scene, camera);

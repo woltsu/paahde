@@ -20,7 +20,7 @@ import { timeOfDay } from './dayNight';
 import type { DroneFrame } from './botFrames.ts';
 import { zaps } from './zaps.ts';
 import { tyreDust } from '../tyreDust.ts';
-import { glowsThroughDust } from '../post.ts';
+import { glowsThroughDust } from '../render/post.ts';
 
 const SHOW_R = 900;
 /** The lamp, in the body frame. */

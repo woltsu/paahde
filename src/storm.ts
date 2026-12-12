@@ -1,7 +1,7 @@
 // Sandstorms on the client (shared/storm.ts; the server picks them, server/storm.ts): the warning beep
 // and banner for a storm heading your way, how stormy it is where you stand (that drives the wind,
 // src/world/wind.ts, and through it the dust, grains, haze and wind sound), and the storm columns the post
-// pass draws (src/post.ts). The heat is the server's (server/water.ts); the HUD just shows the felt °C.
+// pass draws (src/render/post.ts). The heat is the server's (server/water.ts); the HUD just shows the felt °C.
 //
 // In the dust you lose the locator bar (src/ui/locator.ts): no bearings on home or the others.
 //

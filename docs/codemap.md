@@ -52,7 +52,7 @@ when you find it stale.
   levels (a door, `?spawn=datacenter`, F3 → Go to level), told to the client as `'level'`; snapshots by level.
   `shared/temperature.ts` `felt` for a level's climate
 - `src/levels/stage.ts` — `Stage`: what the client draws for one level, one root per stage in the one scene; the
-  active stage owns fog, environment, background and the post profile (`Post.setProfile`, `src/post.ts` `PostProfile`),
+  active stage owns fog, environment, background and the post profile (`Post.setProfile`, `src/render/post.ts` `PostProfile`),
   and its root's lights are the scene's only lights. `StageSwitch`: the fade, building on the first visit, waiting
   for the stage to arrive (`Stage.arrive`: the desert's terrain and dune shadows round the landing spot), the
   compile behind the black (src/shell/warmup.ts)
@@ -211,7 +211,7 @@ when you find it stale.
   minutes by the pod build heat slower and stop short of heatstroke (`Heat.arrivedAt`, set in server/world.ts)
 - `shared/health.ts` — health (`HEALTH_MAX`), apart from heat: blows go through `hurt` in server/world.ts (a shield
   takes each one whole), heatstroke, choking and vortices take it all (`die`); server-side only for now
-- Dying on the client: `src/water.ts` times it (grey `deathGrade` in `src/post.ts`, muffle `audio.setMuffled`, the
+- Dying on the client: `src/water.ts` times it (grey `deathGrade` in `src/render/post.ts`, muffle `audio.setMuffled`, the
   fade to black and back in after the server's `respawn`); under the black `src/shell/deathDust.ts` shows a hint
   (`TEXT.deathHints`) on a dust screen
 - `src/shell/dustScreen.ts` — dust screen: blown sand on the dark with a script of text cards (`DustScript`: prose, title,
@@ -224,17 +224,17 @@ when you find it stale.
 - `shared/storm.ts` — local sandstorms (path, strength, warning) and rare world-wide storm fronts (mega-storms: choke
   you in the open, `sheltered` = a shelter or the lee of rock; death tally in server/world.ts); scheduled by
   `server/storm.ts`, heat in `server/water.ts`, beep/banner/locator in `src/storm.ts`, dust columns and the front's wall
-  in `src/post.ts`
+  in `src/render/post.ts`
 - `shared/gas.ts` — poison gas (night weather, scheduled with the storms in `server/storm.ts`): a low cloud creeping
   in, rising to `GAS_DEPTH` over the dune floor (`duneFloor`, shared/dunes.ts), so climb a big dune or rock; it fills
   shelters; chokes in `GAS_S` (`gassed` in server/world.ts); no effect on electronics. Client `src/gas.ts`, drawn in
-  `src/post.ts`
+  `src/render/post.ts`
 - `shared/vortex.ts` — sand vortices: a seeded field over the whole desert (3 km squares, some with a vortex circling
   inside for ever on the wall clock, none near the pods), found near a point with `vorticesNear` (the server's
   `StormServer.vorticesNear` adds the debug menu's summoned ones; the clock's zero comes with the storms); faster heading
   downwind; the drag (`vortexPull`, fed to `step()` like the storm's push), death in the core (thrown high,
   server/world.ts), drones dragged in and torn apart (server/drones.ts `whirl`). Client `src/vortex.ts` (wind, grit) and
-  `src/vortexSound.ts` (its roar), drawn in `src/post.ts` (its own reduced-resolution pass, the nearest one). Debug
+  `src/vortexSound.ts` (its roar), drawn in `src/render/post.ts` (its own reduced-resolution pass, the nearest one). Debug
   menu: summon one, go to one
 
 ## Home, buildings and power
@@ -280,7 +280,7 @@ Everything built is shared, and anyone can take a building down.
   scanlines, barrel) under black glossy glass (lit: sun highlight, sky reflection, a faint glare), the text in a pixel
   `face` (`FACES`: `vt220` "Glass TTY VT220", public domain, the default; `vt100`), a glyph to a cell on its own pixel
   grid at a whole `scale` (console 80 x 24 at 1, compact 56 x 21 at 2), redrawn only on change; the phosphor blooms
-  (`src/post.ts` `glowsHot`). Asleep beyond 16 m. Its quiet loop: `src/world/terminalSound.ts` (event `terminal.hum` at
+  (`src/render/post.ts` `glowsHot`). Asleep beyond 16 m. Its quiet loop: `src/world/terminalSound.ts` (event `terminal.hum` at
   the nearest terminal in 12 m, fed by each `update`). One of each kind stands in the lab (`shared/lab.ts`
   `LAB_TERMINALS`, `src/world/labPlates.ts` `addLabTerminals`; the compact runs `labBoard`, the example program)
 - Work stations — `shared/stations.ts` `stations()`: the two sides of every unfolded level-2 cart (`shared/cart.ts`
@@ -532,7 +532,7 @@ Everything built is shared, and anyone can take a building down.
   raymarched (`src/world/fireball.ts`: noise-displaced ball, blackbody glow by temperature, sun-shadowed soot, clipped
   to the surface struck; steps by the sand detail setting). The hot parts (the fire's glow but not its smoke, ring,
   sparks, embers, molten metal, plasma, the graviton's halo and motes) also write a `hot` scene target
-  (`glowsHot` in `src/post.ts`) that the bloom adds past its threshold (`hotBloom`), so they glow without the sand blooming
+  (`glowsHot` in `src/render/post.ts`) that the bloom adds past its threshold (`hotBloom`), so they glow without the sand blooming
 - `shared/jammer.ts` — the jammer (gear, found broken and repaired): hold it 3.5 s on a jet or drone in its cone and it
   glides down whole; the lock is added up by `onJam` (server/world.ts), aimed and heard in `src/jammer.ts`, model
   `src/models/jammer.ts`
@@ -586,7 +586,7 @@ Everything built is shared, and anyone can take a building down.
 - `src/world/heightShadow.ts` (dune shadows from the heightfield, not the shadow maps), `src/world/cascades.ts`
   (cached cascades: redrawn only when needed; they hold only things: players, wrecks, the pods, bosses),
   `src/world/shadowLod.ts` (small casters left out of far cascades): see `docs/perf.md`
-- `src/perf.ts`, `tools/perf.ts` — CPU/GPU frame timing (stats graphs, User Timing for traces) and the automated
+- `src/render/perf.ts`, `tools/perf.ts` — CPU/GPU frame timing (stats graphs, User Timing for traces) and the automated
   benchmark run (`npm run perf`: waits for the game to be playable, walks a route, writes JSON + a Chrome trace to
   `data/perf/`); `tools/trace-report.py` reads Chrome performance traces; read `docs/perf.md`
 - `tools/bench/` — the CI benchmarks (`npm run bench`, `.github/workflows/bench.yml`): world generation, physics and the

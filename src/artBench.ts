@@ -12,7 +12,7 @@ import { heightAt } from '../shared/terrain.ts';
 import { ui } from './input/input';
 import type { FlyCam } from './flyCam';
 import type { BlownSand } from './blownSand';
-import { grade, TONE_CURVES, toneControl, type Post, type ToneCurve } from './post';
+import { grade, TONE_CURVES, toneControl, type Post, type ToneCurve } from './render/post';
 import { clockText, dayGain, KEY_COLORS, timeControl, type DayNight, type Key } from './world/dayNight';
 import { hazeDensity, hazeFalloff, hazeFar, skyGain, sunDiscRadius } from './world/env';
 import { sand } from './world/sandMaterial';
@@ -87,20 +87,20 @@ const col = (group: string, id: string, label: string, src: string, c: THREE.Col
 function lookParams(post: Post, day: DayNight, blownSand: BlownSand): Param[] {
   const ps: Param[] = [];
   let g = 'Tone & grade';
-  ps.push({ id: 'tone.curve', group: g, label: 'Tone curve', src: 'src/post.ts toneControl (filmic)', kind: 'choice', options: TONE_CURVES,
+  ps.push({ id: 'tone.curve', group: g, label: 'Tone curve', src: 'src/render/post.ts toneControl (filmic)', kind: 'choice', options: TONE_CURVES,
     get: () => toneControl.curve, set: (v) => toneControl.set(v as ToneCurve) });
-  ps.push(num(g, 'tone.white', 'White point (filmic)', 'src/post.ts toneControl.white', 1, 8, 0.05, () => toneControl.white, (v) => toneControl.set(toneControl.curve, v)));
-  ps.push(uni(g, 'grade.exposure', 'Exposure', 'src/post.ts grade.exposure', grade.exposure, 0.2, 3, 0.01));
-  ps.push(uni(g, 'grade.contrast', 'Contrast', 'src/post.ts grade.contrast', grade.contrast, 0.5, 1.8, 0.01));
-  ps.push(uni(g, 'grade.saturation', 'Saturation', 'src/post.ts grade.saturation', grade.saturation, 0, 2, 0.01));
-  ps.push(col(g, 'grade.balance', 'White balance', 'src/post.ts grade.balance', grade.balance.value as THREE.Color, true));
-  ps.push(col(g, 'grade.lift', 'Shadow lift', 'src/post.ts grade.lift', grade.lift.value as THREE.Color, true));
-  ps.push(uni(g, 'grade.vignette', 'Vignette', 'src/post.ts grade.vignette', grade.vignette, 0, 0.8, 0.01));
-  ps.push(uni(g, 'grade.grain', 'Grain', 'src/post.ts grade.grain', grade.grain, 0, 0.1, 0.001));
+  ps.push(num(g, 'tone.white', 'White point (filmic)', 'src/render/post.ts toneControl.white', 1, 8, 0.05, () => toneControl.white, (v) => toneControl.set(toneControl.curve, v)));
+  ps.push(uni(g, 'grade.exposure', 'Exposure', 'src/render/post.ts grade.exposure', grade.exposure, 0.2, 3, 0.01));
+  ps.push(uni(g, 'grade.contrast', 'Contrast', 'src/render/post.ts grade.contrast', grade.contrast, 0.5, 1.8, 0.01));
+  ps.push(uni(g, 'grade.saturation', 'Saturation', 'src/render/post.ts grade.saturation', grade.saturation, 0, 2, 0.01));
+  ps.push(col(g, 'grade.balance', 'White balance', 'src/render/post.ts grade.balance', grade.balance.value as THREE.Color, true));
+  ps.push(col(g, 'grade.lift', 'Shadow lift', 'src/render/post.ts grade.lift', grade.lift.value as THREE.Color, true));
+  ps.push(uni(g, 'grade.vignette', 'Vignette', 'src/render/post.ts grade.vignette', grade.vignette, 0, 0.8, 0.01));
+  ps.push(uni(g, 'grade.grain', 'Grain', 'src/render/post.ts grade.grain', grade.grain, 0, 0.1, 0.001));
   g = 'Bloom';
-  ps.push(uni(g, 'bloom.strength', 'Strength', 'src/post.ts BLOOM.strength', post.bloom.strength, 0, 2, 0.01));
-  ps.push(uni(g, 'bloom.radius', 'Radius', 'src/post.ts BLOOM.radius', post.bloom.radius, 0, 1, 0.01));
-  ps.push(uni(g, 'bloom.threshold', 'Threshold', 'src/post.ts BLOOM.threshold', post.bloom.threshold, 0, 8, 0.05));
+  ps.push(uni(g, 'bloom.strength', 'Strength', 'src/render/post.ts BLOOM.strength', post.bloom.strength, 0, 2, 0.01));
+  ps.push(uni(g, 'bloom.radius', 'Radius', 'src/render/post.ts BLOOM.radius', post.bloom.radius, 0, 1, 0.01));
+  ps.push(uni(g, 'bloom.threshold', 'Threshold', 'src/render/post.ts BLOOM.threshold', post.bloom.threshold, 0, 8, 0.05));
   g = 'Light';
   ps.push(num(g, 'light.sun', 'Sun intensity ×', 'src/world/dayNight.ts dayGain.sun (or the keys\' sun)', 0, 3, 0.01, () => dayGain.sun, (v) => (dayGain.sun = v)));
   ps.push(num(g, 'light.ambient', 'Ambient ×', 'src/world/dayNight.ts dayGain.ambient (or the keys\' amb)', 0, 3, 0.01, () => dayGain.ambient, (v) => (dayGain.ambient = v)));

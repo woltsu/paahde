@@ -4,7 +4,7 @@
 import { setCounts, setMarkers, tdPrefs } from '../teardown/prefs.ts';
 import { audio } from '../audio';
 import { TEXT } from '../../shared/text.ts';
-import { FPS_LIMITS, PRESET_NAMES, SHADOW_DISTANCE_RANGE, SHADOW_QUALITY, applyGraphicsPreset, currentGraphicsPreset, graphics, needsReload, onGraphics, setGraphics } from '../graphics';
+import { FPS_LIMITS, PRESET_NAMES, SHADOW_DISTANCE_RANGE, SHADOW_QUALITY, applyGraphicsPreset, currentGraphicsPreset, graphics, needsReload, onGraphics, setGraphics } from '../render/graphics';
 import { setFullscreen } from '../input/input';
 import { bindRebind, controlsHtml } from '../input/rebind';
 import { UI_SIZE_RANGE, setUiSize, uiScale, uiSize } from './uiScale';

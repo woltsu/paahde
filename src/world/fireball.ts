@@ -17,8 +17,8 @@ import {
   saturate, screenCoordinate, smoothstep, sqrt, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { graphics, onGraphics } from '../graphics.ts';
-import { glowsHot } from '../post.ts';
+import { graphics, onGraphics } from '../render/graphics.ts';
+import { glowsHot } from '../render/post.ts';
 import { hazeColor, hazeColorFor, hazeFactor, moonColor, nightLevel, sunColor, sunDirection } from './env.ts';
 
 type N = Node<'vec3'>;

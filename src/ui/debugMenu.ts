@@ -28,7 +28,7 @@ import { onCloseMenus, ui } from '../input/input';
 import { BOSS_KINDS, BOSSES, type BossKind } from '../../shared/bosses.ts';
 import { isGear } from '../../shared/gear.ts';
 import { CLOTH, ITEMS, RETIRED, SCRAP, stackOf, WIRING } from '../../shared/items.ts';
-import { TONE_CURVES, toneControl, type ToneCurve } from '../post';
+import { TONE_CURVES, toneControl, type ToneCurve } from '../render/post';
 import { summonLocalStorm } from '../storm';
 import { clockText, timeControl } from '../world/dayNight';
 import type { Net } from '../net';

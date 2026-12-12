@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { GpuTiming } from '../src/gpuTiming.ts';
+import { GpuTiming } from '../src/render/gpuTiming.ts';
 
 const timing = new GpuTiming();
 const batch = new Map([['r:1:scene:f1', 4], ['r:2:scene:f1', 2], ['r:3:post:f1', 1], ['r:1:scene:f2', 5]]);

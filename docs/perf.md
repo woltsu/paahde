@@ -16,7 +16,7 @@ quality show the existing reload prompt during a game. Old saved settings (inclu
 | Ultra | 100%, fixed | Ultra, 4500 m, every frame | Ultra | 70% | On | Unlimited |
 
 Auto starts with Medium shadow maps, a 100% resolution ceiling, and a 60 fps cap. The available CPU core count supplies only the initial shadow refresh choice;
-actual frame measurements then guide separate CPU and GPU choices (`src/autoGraphics.ts`). CPU callback time controls shadow refresh/distance. The existing
+actual frame measurements then guide separate CPU and GPU choices (`src/render/autoGraphics.ts`). CPU callback time controls shadow refresh/distance. The existing
 adaptive resolution controller confirms GPU pressure only when reducing pixels improves frame times; sustained low resolution also reduces sand detail,
 occlusion and finally sun shadows. A slow CPU alone therefore keeps GPU effects, and a weak GPU alone keeps the CPU's shadow refresh choice. This does not
 require GPU timestamp support or a GPU model-name database. Auto keeps its modest shadow-map allocation and anti-aliasing setting throughout the session;
@@ -28,7 +28,7 @@ frame-rate caps, preset persistence and legacy preferences.
 Frame-time bars, draw calls, triangles, **cpu ms** (our frame callback, render submission included) and **gpu ms** (fresh GPU timestamp queries, the render
 passes grouped by their actual frame ID). Asynchronous pass totals alone do not establish a bottleneck; compare fixed-resolution runs. GPU queries are only set up when stats were already on at page load (or for a
 benchmark run), so tick the box and reload. Caveat: the shadow cascade passes may not be in the gpu number (turning shadows off moved it by 0.1 ms
-while cpu fell from 12 to 4 ms): trust the cpu line and the trace for shadows. `src/perf.ts` also writes the same numbers as User Timing, which Chrome's
+while cpu fell from 12 to 4 ms): trust the cpu line and the trace for shadows. `src/render/perf.ts` also writes the same numbers as User Timing, which Chrome's
 Performance panel shows as a "dadajam" track (CPU and GPU per frame, startup milestones as markers) in any trace you record by hand.
 
 Cross-check GPU timestamps against actual frame intervals before using them for attribution. On an M2 Pro / Chrome 155 / WebGPU run,

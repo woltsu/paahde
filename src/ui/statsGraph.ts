@@ -2,7 +2,7 @@
 //   - frame time, one bar per frame (ms, with the 60 and 120 fps budgets drawn in), coloured by how far over budget it was: a stutter or an every-other-frame
 //     zigzag shows as a pattern, and the numbers above are averaged over half a second (and the slowest 1 % of frames) so they hold still;
 //   - draw calls and thousands of triangles per frame as lines;
-//   - with adaptive resolution on, the render scale it picked (src/resolution.ts) as a line;
+//   - with adaptive resolution on, the render scale it picked (src/render/resolution.ts) as a line;
 //   - under the graphs, in the same box, the things that rarely change (`info`): the time of day, the renderer and GPU,
 //     the connection and round trip, who's on, the build.
 // Fed once a frame by src/main.ts; only drawn while shown.

@@ -3,7 +3,7 @@
 // Built on the first visit (or when you come near the door) and kept.
 import * as THREE from 'three/webgpu';
 import { DATACENTER, datacenterLevel, zoneAt } from '../../../shared/levels/datacenter.ts';
-import type { Post } from '../../post.ts';
+import type { Post } from '../../render/post.ts';
 import { setLevelShade } from '../../world/materialLighting.ts';
 import type { LightPool } from '../lightPool.ts';
 import { buildBoxLevel } from '../boxLevel.ts';

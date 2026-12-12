@@ -185,7 +185,7 @@ export function vortexPull<T extends { x: number; z: number }>(vs: readonly Vort
     const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz);
     if (d >= PULL_R || d < 1e-3) continue;
     const k = e * PULL_MAX * Math.pow(1 - d / PULL_R, 1.3);
-    // Round it the way its dust turns (src/post.ts).
+    // Round it the way its dust turns (src/render/post.ts).
     out.x += (dx / d) * k - (dz / d) * k * SWIRL;
     out.z += (dz / d) * k + (dx / d) * k * SWIRL;
   }

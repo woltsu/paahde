@@ -20,7 +20,7 @@
 // piece shows its tier (src/tierLook.ts; `tiers`: shared/gear.ts gearTiers). A gun in hand
 // (GUN_HOLD) is carried at the low ready, or raised along the look pitch while `aiming`.
 import * as THREE from 'three/webgpu';
-import { startup } from '../graphics.ts';
+import { startup } from '../render/graphics.ts';
 import { limitColorTextures } from './textureBudget.ts';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';

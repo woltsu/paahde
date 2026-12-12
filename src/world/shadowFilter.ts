@@ -10,7 +10,7 @@
 // turned well away from it: the sun moves every frame, and turning the axes with it slid the noise
 // under every pixel (by ~ distance from the origin x angle), reshuffling the grain each frame.
 import * as THREE from 'three/webgpu';
-import { SHADOW_QUALITY, startup } from '../graphics.ts';
+import { SHADOW_QUALITY, startup } from '../render/graphics.ts';
 import { Fn, If, add, dot, float, interleavedGradientNoise, positionView, positionWorld, reference, renderGroup, texture, uniform, vec2, vogelDiskSample } from 'three/tsl';
 
 /** The arithmetic CSM combination stays intact; only unnecessary depth compares are skipped. The measured all-sample fallback stays the default; ?cascadeSampling=selective enables the comparison. */

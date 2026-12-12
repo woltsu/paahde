@@ -260,7 +260,7 @@ const led = tint.mul(mix(dot, float(0.04), far)).mul(on).mul(filled).mul(ledPowe
 rack.emissiveNode = isFront.select(led.mul(doorSeeThrough), vec3(0));
 ```
 
-Intensity 6 is over bloom's threshold (2.0, `src/post.ts`), so near LEDs bloom; the far average (6 × 0.04) doesn't.
+Intensity 6 is over bloom's threshold (2.0, `src/render/post.ts`), so near LEDs bloom; the far average (6 × 0.04) doesn't.
 
 **Light strips (troffers).** Merged boxes 0.12 × 0.06 m along x; emissive `#eef3ff` × 3.5 on the underside only
 (`normalLocal.y < -0.5`), housing `#3a3d41` elsewhere. One strip in eight (seeded) is "tired": 0.6 brightness and a slow

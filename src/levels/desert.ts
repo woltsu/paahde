@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { LAB } from '../../shared/world.ts';
 import { overShelter, sheltersNear } from '../../shared/shelters.ts';
-import { DESERT_POST, type Post } from '../post.ts';
+import { DESERT_POST, type Post } from '../render/post.ts';
 import { slice } from '../shell/yield.ts';
 import { footprints, streaks, tyreprints } from '../footprints.ts';
 import { tyreDust } from '../tyreDust.ts';

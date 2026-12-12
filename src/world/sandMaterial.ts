@@ -22,7 +22,7 @@
 // Everything is a pure function of world position, camera and light, so it is stable when standing still.
 // Tunables are exported TSL uniforms (`sand.*`): set `.value` at runtime, no recompile needed.
 import * as THREE from 'three/webgpu';
-import { graphics, onGraphics } from '../graphics.ts';
+import { graphics, onGraphics } from '../render/graphics.ts';
 import {
   abs,
   attribute,
