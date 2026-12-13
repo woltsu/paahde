@@ -162,17 +162,14 @@ export function homeBikeSpot() {
 /** How far apart the arrivals' bikes lie from each other and from anything else lying or standing there (m). */
 const ARRIVAL_BIKE_GAP = 3.5;
 
-/** Where a newly arrived player's own broken motorcycle lies (HOME_BIKE; the first player's is the home bike itself):
- *  round their pod `pod` (shared/pods.ts podOf), ring by ring outward, on clear sand off the pod's hull and furrow, its
- *  machine and its loot, and ARRIVAL_BIKE_GAP from everything in `taken` (the vehicles and placed things there now).
- *  Ahead of the pod first, in view from its hatch. Null with no pods (the dev lab). The same spot for the same `taken`. */
-export function arrivalBikeSpot(pod: number, taken: { x: number; z: number }[]): { x: number; z: number; heading: number } | null {
-  if (!PODS.length) return null;
+/** The spots round pod `pod` (shared/pods.ts) where something may lie, ring by ring outward from 6 m, ahead of the pod
+ *  first (in view from its hatch, alternating left and right): on clear sand off the pod's hull and furrow, its machine
+ *  and its loot. Each with the heading it lies at. None with no pods (the dev lab). */
+function* podRing(pod: number): Generator<{ x: number; z: number; heading: number }> {
+  if (!PODS.length) return;
   const p = PODS[((pod % PODS.length) + PODS.length) % PODS.length];
-  const free = (x: number, z: number) => taken.every((t) => Math.hypot(t.x - x, t.z - z) >= ARRIVAL_BIKE_GAP);
   const offPod = (lx: number, lz: number) => Math.hypot(lx - POD_MACHINE_SPOT[0], lz - POD_MACHINE_SPOT[1]) > 4 &&
     POD_LOOT_SPOTS.every(([sx, sz]) => Math.hypot(lx - sx, lz - sz) > 2.5);
-  let last: { x: number; z: number } | null = null;
   for (let ring = 0; ring < 9; ring++) {
     const r = 6 + ring * 2.5, n = Math.floor((2 * Math.PI * r) / ARRIVAL_BIKE_GAP);
     for (let i = 0; i < n; i++) {
@@ -181,11 +178,45 @@ export function arrivalBikeSpot(pod: number, taken: { x: number; z: number }[]):
       const lx = Math.sin(a) * r, lz = Math.cos(a) * r;
       const w = podToWorld(p, lx, lz);
       if (nearPod(w.x, w.z, 2) || onPodGround(w.x, w.z, 0.5) || !offPod(lx, lz) || !clearSand(w.x, w.z)) continue;
-      last = w;
-      if (free(w.x, w.z)) return { ...w, heading: a + 1.3 };
+      yield { ...w, heading: a + 1.3 };
     }
   }
-  return last && { ...last, heading: 0.6 };
+}
+
+/** Where a newly arrived player's own broken motorcycle lies (HOME_BIKE; the first player's is the home bike itself):
+ *  round their pod `pod` (shared/pods.ts podOf, podRing), ARRIVAL_BIKE_GAP from everything in `taken` (the vehicles and
+ *  placed things there now). Null with no pods (the dev lab). The same spot for the same `taken`. */
+export function arrivalBikeSpot(pod: number, taken: { x: number; z: number }[]): { x: number; z: number; heading: number } | null {
+  const free = (x: number, z: number) => taken.every((t) => Math.hypot(t.x - x, t.z - z) >= ARRIVAL_BIKE_GAP);
+  let last: { x: number; z: number } | null = null;
+  for (const w of podRing(pod)) {
+    last = w;
+    if (free(w.x, w.z)) return w;
+  }
+  return last && { x: last.x, z: last.z, heading: 0.6 };
+}
+
+/** Where a dead player's vehicle is brought to stand, in the safe area round their pod `pod` (shared/safeAreas.ts,
+ *  server/vehicles.ts rescue): as an arrival's bike lies (podRing), with the spot `trail` m behind it (its cart's axle;
+ *  0: no cart) on clear sand off the pod too, both ARRIVAL_BIKE_GAP from everything in `taken`; with no pods (the dev
+ *  lab), round where you start. Null with nowhere free. */
+export function safeParking(pod: number, taken: { x: number; z: number }[], trail: number): { x: number; z: number; heading: number } | null {
+  const free = (x: number, z: number) => taken.every((t) => Math.hypot(t.x - x, t.z - z) >= ARRIVAL_BIKE_GAP);
+  const fits = (w: { x: number; z: number; heading: number }) => {
+    if (!free(w.x, w.z)) return false;
+    if (!trail) return true;
+    const x = w.x + Math.sin(w.heading) * trail, z = w.z + Math.cos(w.heading) * trail; // (forward is (−sin, −cos))
+    return clearSand(x, z) && !nearPod(x, z, 2) && !onPodGround(x, z, 0.5) && free(x, z);
+  };
+  for (const w of podRing(pod)) if (fits(w)) return w;
+  if (PODS.length) return null;
+  for (const d of [8, 12, 16, 20, 24]) for (let i = 0; i < 16; i++) {
+    const a = Math.ceil(i / 2) * (i % 2 ? 0.4 : -0.4) + Math.PI; // (behind where you start first: the lab's rows are ahead)
+    const x = LAB_SPAWN.x + Math.sin(a) * d, z = LAB_SPAWN.z + Math.cos(a) * d;
+    const w = { x, z, heading: a + Math.PI / 2 };
+    if (clearSand(x, z) && fits(w)) return w;
+  }
+  return null;
 }
 
 /** Where the world's cart stands (shared/cart.ts, server/vehicles.ts settleCart: pod 0, the first) or, before there was

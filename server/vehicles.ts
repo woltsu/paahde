@@ -4,14 +4,16 @@
 // player found by their pod, before the quad), standing one up once its part slots are filled (its item is in box veh<id>: parts are fitted there
 // like a building's, server/items.ts fit / unfit), and getting on and off: mount() puts the player on it at once
 // (shared/sim.ts riding), and whoever rides it carries it with them until they get off (or die, or leave), when it
-// is parked where they are. Keeps shared/vehicles.ts's list in step and broadcasts it when it changes. Each one is
-// the player's who stood it up (one stood up before there were owners: whoever rides it first); each player is told
-// which are theirs (`mine` in the 'vehicles' message, never who owns the others: the owner is a browser ID).
+// is parked where they are. Keeps shared/vehicles.ts's list in step and broadcasts it when it changes.
+// Owners (docs/cart.md "Spawn"): each player owns one vehicle, the bike or quad they drove last (`drivers`; many may own
+// the same one), and with it the cart last linked to it (`towedBy`). After dying they wake beside it, brought with its
+// cart to the safe area round their pod first (rescue(), shared/safeAreas.ts). Each player is told which are theirs
+// (`mine` in the 'vehicles' message, never who owns the others: an owner is a browser ID).
 // A quad being ridden takes a passenger: board() puts someone on foot on its back (shared/sim.ts PlayerState.pillion;
 // server/world.ts carries them with it), unboard() takes them off (getting off, or the rider getting off, dying or
 // leaving).
 //
-// The cart (shared/cart.ts, docs/cart.md): one per world, nobody's, standing by the first crashed pod from the world's
+// The cart (shared/cart.ts, docs/cart.md): one per world, anyone's to use, standing by the first crashed pod from the world's
 // first start (settleCart(); a world from when every player had one keeps one of theirs, the others' boxes merged into
 // it: oneCart()). Backing any bike or quad you ride slowly up to its parked coupler hitches it (tryHitch(), each tick:
 // the state is set as mount() sets it, the client reconciles). It stays linked to that vehicle (`hitched`): getting off
@@ -26,8 +28,9 @@ import { bikeLevel, GEAR, isVehicle, partsOf, repaired, RIDDEN, scrapParts } fro
 import { addUpTo, CHEST_COLS, CHEST_ROWS, findSpot as gridSpot, gridShape, makeItem, partKind, setData, type Item, type ItemData } from '../shared/items.ts';
 import { CART_UPGRADES, WRENCH } from '../shared/crafting.ts';
 import { coreCrashSites } from '../shared/crashsites.ts';
-import { brokenParts, cartSpot, findSpot, foundData, homeBikeSpot, nearPiles } from '../shared/lootRoll.ts';
-import { atTongue, backingUpTo, CART, CART_MAX_LEVEL, cartLevel, cartToWorld, hitchHeading, isCamp, isCart, towedPose, UNFOLD_S, unfoldError } from '../shared/cart.ts';
+import { brokenParts, cartSpot, findSpot, foundData, homeBikeSpot, nearPiles, safeParking } from '../shared/lootRoll.ts';
+import { inSafeArea } from '../shared/safeAreas.ts';
+import { atTongue, backingUpTo, CART, CART_MAX_LEVEL, cartLevel, cartToWorld, HITCH_BACK, hitchHeading, isCamp, isCart, TOW_LENGTH, towedPose, UNFOLD_S, unfoldError } from '../shared/cart.ts';
 import type { ServerMsg } from '../shared/protocol.ts';
 import { carried, type PlayerState } from '../shared/sim.ts';
 import { FINDS, HOME_BIKE } from '../shared/tables.ts';
@@ -59,8 +62,11 @@ export class VehicleServer {
   private changed = false;
   /** Where each came from ('home', 'arrival', 'find', 'old'). */
   private src = new Map<number, string>();
-  /** Whose each is (browser ID), if anyone's. */
-  private owner = new Map<number, string>();
+  /** Each player's vehicle (browser ID → vehicle id): the bike or quad they drove last. */
+  private drivers = new Map<string, number>();
+  /** Each cart's (vehicle id) last bike or quad (vehicle id): linked to it now, or last before it was let go. Whoever
+   *  owns that one owns the cart. */
+  private towedBy = new Map<number, number>();
   /** Why cart `id` can't be packed now (a machine on its table, a dismantling job running: phase 3, docs/cart.md), or
    *  null. */
   packBlocked: (id: number) => string | null = () => null;
@@ -72,6 +78,7 @@ export class VehicleServer {
   constructor(db: Db, items: ItemServer) {
     this.db = db;
     this.items = items;
+    for (const r of db.loadDrivers()) this.drivers.set(r.player, r.vehicle);
     if (db.getSetting(MIGRATED) === undefined) this.migrate();
     const rows = db.loadVehicles().filter((r) => isVehicle(r.kind));
     // The list first (shared/storage.ts opens the boxes by it), then each one's parts from its box.
@@ -79,7 +86,7 @@ export class VehicleServer {
       ...(isCart(r) ? { open: r.open, ...(r.hitched !== null && rows.some((b) => b.id === r.hitched) ? { hitched: r.hitched } : {}) } : {}) })));
     for (const r of rows) {
       this.src.set(r.id, r.src);
-      if (r.owner && !isCart(r)) this.owner.set(r.id, r.owner); // (the cart is nobody's)
+      if (isCart(r) && r.towed_by !== null) this.towedBy.set(r.id, r.towed_by);
     }
     setVehicles(vehicles.map((v) => this.withParts(v)));
     db.tx(() => {
@@ -254,7 +261,6 @@ export class VehicleServer {
         const parts = b.parts ?? scrapParts(KIND);
         const { x, z } = lined();
         const v = this.add(x, z, 0.6, parts, repaired({ id: 0, kind: KIND, n: 1, parts }), 'old');
-        if (b.owner) this.own(v.id, b.owner);
         if (b.owner && (!mine.has(b.owner) || v.up)) mine.set(b.owner, v);
       }
       for (const d of dropped) {
@@ -266,10 +272,11 @@ export class VehicleServer {
         if (!v?.up) {
           const { x, z } = lined();
           v = this.add(x, z, 0.6, scrapParts(KIND), true, 'old');
-          this.own(v.id, owner);
+          mine.set(owner, v);
         }
         this.db.moveBox(owner, 'bike', '', cargoBox(v.id));
       }
+      for (const [owner, v] of mine) if (v.up) this.drive(owner, v.id);
       this.db.setSetting(MIGRATED, 1);
       if (bikes.length || dropped.length || cargo.length) {
         console.log(`vehicles: ${bikes.length + dropped.length} motorcycles and ${cargo.length} cargo boxes are in the world now`);
@@ -294,11 +301,54 @@ export class VehicleServer {
     return id < 0 || !vehicles.find((v) => v.id === id)?.up;
   }
 
-  /** Vehicle `id` is player `browserId`'s from now on. */
-  private own(id: number, browserId: string) {
-    this.db.ownVehicle(id, browserId);
-    this.owner.set(id, browserId);
+  /** Player `browserId` drove vehicle `id` last: it's theirs from now on (and the cart last linked to it). */
+  private drive(browserId: string, id: number) {
+    if (this.drivers.get(browserId) === id) return;
+    this.db.setDriver(browserId, id);
+    this.drivers.set(browserId, id);
     this.changed = true;
+  }
+
+  /** Player `browserId`'s vehicle, the bike or quad they drove last, if it's still there. */
+  private ownedBy(browserId: string): Vehicle | undefined {
+    const id = this.drivers.get(browserId);
+    return id === undefined ? undefined : vehicles.find((v) => v.id === id && RIDDEN.includes(v.kind) && v.up);
+  }
+
+  /** The cart last linked to bike or quad `bike` (linked to it now, or let go since and linked to nothing else). */
+  private cartOf(bike: number): Vehicle | undefined {
+    return vehicles.find((c) => isCart(c) && this.towedBy.get(c.id) === bike);
+  }
+
+  /**
+   * Player `browserId` comes back after dying (server/world.ts homeOf, docs/cart.md "Spawn"): their vehicle and its
+   * cart (cartOf) are brought to the safe area round their pod `pod` (shared/safeAreas.ts, shared/lootRoll.ts
+   * safeParking), the cart packed and linked behind it, unless they stand in one already. One being ridden (or towed)
+   * by someone stays where it is; so does an unfolded cart that can't be packed now (packBlocked), alone. Returns their
+   * vehicle where it stands now, or undefined: none, someone's riding it, or no room for it in the safe area.
+   */
+  rescue(browserId: string, pod: number): Vehicle | undefined {
+    const v = this.ownedBy(browserId);
+    if (!v || !parked(v)) return undefined;
+    // Its cart comes along if it can be packed, when it's linked to it (they move together) or isn't safe yet.
+    const c = this.cartOf(v.id);
+    const movable = c && parked(c) && !(c.open && this.packBlocked(c.id));
+    const cart = movable && (c.hitched === v.id || !inSafeArea(c.x, c.z)) ? c : undefined;
+    if (inSafeArea(v.x, v.z) && (!cart || inSafeArea(cart.x, cart.z))) return v;
+    const others = vehicles.filter((o) => o.id !== v.id && o.id !== c?.id);
+    const at = safeParking(pod, [...others, ...placed], cart ? HITCH_BACK + TOW_LENGTH : 0);
+    if (!at) return undefined;
+    const y = heightAt(at.x, at.z);
+    this.db.moveVehicle(v.id, at.x, y, at.z, at.heading);
+    this.update(v.id, { x: at.x, y, z: at.z, heading: at.heading });
+    if (cart) {
+      this.pack(cart);
+      const to = towedPose({ ...at, hitch: at.heading }), ty = heightAt(to.x, to.z);
+      this.db.moveVehicle(cart.id, to.x, ty, to.z, to.heading);
+      this.hitch(cart.id, v.id);
+      this.update(cart.id, { x: to.x, y: ty, z: to.z, heading: to.heading, pitching: undefined });
+    }
+    return vehicles.find((q) => q.id === v.id);
   }
 
   /** The world's camp: its cart, parked, unfolded and built (shared/cart.ts isCamp), or undefined. Everyone wakes up
@@ -307,21 +357,21 @@ export class VehicleServer {
     return vehicles.find(isCamp);
   }
 
-  /** Player `browserId`'s vehicles' ids. */
+  /** Player `browserId`'s vehicles' ids: the one they drove last, and its cart. */
   mine(browserId: string): number[] {
-    return vehicles.flatMap((v) => (this.owner.get(v.id) === browserId ? [v.id] : []));
+    const v = this.ownedBy(browserId), c = v && this.cartOf(v.id);
+    return v ? (c ? [v.id, c.id] : [v.id]) : [];
   }
 
-  /** Player `browserId` at `s` stands broken vehicle `id` up (every part slot filled, in reach): it's theirs. Returns
-   *  it, or why not. */
-  repair(browserId: string, s: PlayerState, id: unknown): Vehicle | string {
+  /** A player at `s` stands broken vehicle `id` up (every part slot filled, in reach). Returns it, or why not. (It's
+   *  theirs once they drive it.) */
+  repair(s: PlayerState, id: unknown): Vehicle | string {
     const v = vehicles.find((q) => q.id === id);
     if (!v || v.up) return TEXT.notice.alreadyGone;
     if (!parked(v) || !inReach(s, v, REACH_SLACK)) return TEXT.notice.tooFar;
     if (!repaired(this.items.slots('', vehicleBox(v.id))[0])) return TEXT.notice.missingParts;
     this.db.standVehicle(v.id);
     this.update(v.id, { up: true });
-    this.own(v.id, browserId);
     // A find stood up: another broken one comes after a while.
     if (this.src.get(v.id) === 'find') this.due.push(Date.now() + FIND_RESPAWN_MS);
     return vehicles.find((q) => q.id === v.id)!;
@@ -329,8 +379,8 @@ export class VehicleServer {
 
   /**
    * Player `rider` (public id; browser ID `browserId`) at `s` gets on vehicle `id`, at once: it must be working, in
-   * reach and nobody's on it (nobody's own yet: it's theirs now). Returns their state moved onto it, riding
-   * (shared/sim.ts), or why not.
+   * reach and nobody's on it. It's theirs now (the one they drove last), and the cart last linked to it. Returns their
+   * state moved onto it, riding (shared/sim.ts), or why not.
    */
   mount(rider: number, browserId: string, s: PlayerState, id: unknown): PlayerState | string {
     const v = vehicles.find((q) => q.id === id);
@@ -342,7 +392,7 @@ export class VehicleServer {
     const bike = bikeLevel(this.items.slots('', vehicleBox(v.id))[0]);
     if (!v.up || !bike) return TEXT.notice.broken;
     this.update(v.id, { rider });
-    if (!this.owner.has(v.id)) this.own(v.id, browserId);
+    this.drive(browserId, v.id);
     // The cart linked to it: whoever rides it tows it.
     const cart = this.cartOn(v.id);
     const tow = cart && parked(cart) ? cart : undefined;
@@ -385,9 +435,10 @@ export class VehicleServer {
     return vehicles.find((c) => isCart(c) && c.hitched === bike);
   }
 
-  /** Cart `id` linked to bike or quad `bike` from now on (undefined: to none). */
+  /** Cart `id` linked to bike or quad `bike` from now on (undefined: to none; it stays that one's: towedBy). */
   private hitch(id: number, bike: number | undefined) {
     this.db.hitchVehicle(id, bike ?? null);
+    if (bike !== undefined) this.towedBy.set(id, bike);
     this.update(id, { hitched: bike });
   }
 

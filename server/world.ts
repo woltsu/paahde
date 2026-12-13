@@ -50,6 +50,7 @@ import { podsLanded } from './podsLanded.ts';
 import { VehicleServer } from './vehicles.ts';
 import { vehicles } from '../shared/vehicles.ts';
 import { campWakeSpot, CART } from '../shared/cart.ts';
+import { vehicleWakeSpot } from '../shared/safeAreas.ts';
 import { PowerServer } from './power.ts';
 import { TowerServer } from './towers.ts';
 import { WireServer } from './wires.ts';
@@ -741,7 +742,7 @@ function gearChanged(browserId: string) {
 // Vehicles (server/vehicles.ts): standing a broken one up, getting on and off.
 function onRepairVehicle(p: Player, id: unknown) {
   if (p.down) return;
-  const r = vehicleSrv.repair(p.browserId, p.state, id);
+  const r = vehicleSrv.repair(p.state, id);
   if (typeof r === 'string') return send(p.ws, { t: 'notice', text: r });
   sendShared(cargoBox(r.id)); // its cargo opens
 }
@@ -933,11 +934,17 @@ function onStomped(p: Player, g: number) {
   if (!p.down && p.ready && guardians.stomp(g, { id: p.id, x: s.x, y: s.y, z: s.z, safe: Date.now() - p.heat.diedAt < BOT_GRACE_MS }, performance.now())) hurt(p, 'guardian', KILL);
 }
 
-/** Where `p` comes back after dying (docs/cart.md "Spawn"): beside the world's cart if it's the camp (parked, unfolded,
- *  level ≥ 1: shared/cart.ts isCamp; everyone's) and there's a free spot by it (campWakeSpot), facing it; else at their spawn point,
- *  a bedroll (anyone's, server/placed.ts spawnOf), if they have one and it's still down; else beside the hatch of the
- *  pod they first came down in (podOf). The camp beats the bedroll: unfolding it is making camp. */
+/** Where `p` comes back after dying (docs/cart.md "Spawn"): beside their own vehicle (the bike or quad they drove last),
+ *  brought with its cart to the safe area round their pod first (server/vehicles.ts rescue: so this moves them, once),
+ *  facing it, if nobody's riding it and there's a free spot by it (shared/safeAreas.ts vehicleWakeSpot); else beside
+ *  the world's cart if it's the camp (parked, unfolded, level ≥ 1: shared/cart.ts isCamp; everyone's) and there's a
+ *  free spot by it (campWakeSpot), facing it; else at their spawn point, a bedroll (anyone's, server/placed.ts
+ *  spawnOf), if they have one and it's still down; else beside the hatch of the pod they first came down in (podOf).
+ *  The camp beats the bedroll: unfolding it is making camp. */
 function homeOf(p: Player): { x: number; y?: number; z: number; facing?: number } {
+  const own = vehicleSrv.rescue(p.browserId, podOf(p.browserId));
+  const byOwn = own && vehicleWakeSpot(own, (x, z) => clearToWake(x, z, own.y));
+  if (byOwn) return { ...byOwn, y: heightAt(byOwn.x, byOwn.z) };
   const camp = vehicleSrv.camp();
   const by = camp && campWakeSpot(camp, (x, z) => clearToWake(x, z, camp.y));
   if (by) return { ...by, y: heightAt(by.x, by.z) };
@@ -945,7 +952,7 @@ function homeOf(p: Player): { x: number; y?: number; z: number; facing?: number 
   return b ? { x: b.x, y: b.y + 0.2, z: b.z } : spawnPoint(podOf(p.browserId));
 }
 
-/** Can a player wake up standing at (x, z) on the desert's sand, `nearY` the cart's height: the sand there about as high,
+/** Can a player wake up standing at (x, z) on the desert's sand, `nearY` the cart's (or their vehicle's) height: the sand there about as high,
  *  not a rock or a slip face, no shelter, nothing over it (a canopy's or tarp's canvas, a deck, a roof) and nothing to
  *  be pushed out of (the cart's own capsules, what's built, scrap, machines: the level's collide, a body a little wider
  *  than a player's). */
@@ -971,13 +978,13 @@ function onSpawnToggle(p: Player, id: unknown) {
   sendSpawn(p);
 }
 
-/** Back by the cart, at their bedroll or their pod, cooled down, with a full canteen. */
+/** Back by their vehicle, the cart, at their bedroll or their pod, cooled down, with a full canteen. */
 function respawn(p: Player) {
   p.down = null;
   p.inputs.clear();
   const home = homeOf(p);
   p.state = spawnState(home.x, home.z, home.y, DESERT, home.facing);
-  // Facing the cart (the client turns its camera there: the respawn's `facing`).
+  // Facing their vehicle or the cart (the client turns its camera there: the respawn's `facing`).
   if (home.facing !== undefined) p.yaw = quantizeYaw(home.facing);
   p.health = HEALTH_MAX;
   revive(p.heat, Date.now());
@@ -1970,7 +1977,7 @@ function send(ws: WebSocket, msg: ServerMsg): boolean {
 
 function save(p: Player) {
   if (frozen) return;
-  // Lying dead: they come back at their bedroll or their pod.
+  // Lying dead: they come back where respawn() would put them (by their vehicle, brought to safety now).
   const at = p.down ? { ...homeOf(p), y: 0, level: DESERT } : p.state;
   // Play time counts only once they're in the game (ready), not on the loading screen.
   const now = Date.now();

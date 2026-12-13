@@ -334,8 +334,24 @@ export function openDb(path: string) {
     db.exec('ALTER TABLE vehicles ADD COLUMN hitched INTEGER');
     db.exec('ALTER TABLE vehicles ADD COLUMN open INTEGER NOT NULL DEFAULT 0');
   }
-  const allVehicles = db.prepare('SELECT id, kind, x, y, z, heading, up, src, owner, hitched, open FROM vehicles ORDER BY id');
+  // A cart's towed_by: the bike (vehicle id) it was last linked to, kept when it's let go; its drivers own it too
+  // (server/vehicles.ts owners). Made the first time from the link it has then.
+  if (!(db.prepare('SELECT name FROM pragma_table_info(?)').all('vehicles') as { name: string }[]).some((c) => c.name === 'towed_by')) {
+    db.exec('ALTER TABLE vehicles ADD COLUMN towed_by INTEGER');
+    db.exec('UPDATE vehicles SET towed_by = hitched');
+  }
+  // Each player's vehicle (server/vehicles.ts): the bike or quad they drove last; after dying they wake by it, brought to
+  // the spawn (docs/cart.md "Spawn"). Made the first time from who stood each up (the newest working one of theirs).
+  const hadDrivers = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'drivers'").get()) !== undefined;
+  db.exec('CREATE TABLE IF NOT EXISTS drivers (player TEXT PRIMARY KEY, vehicle INTEGER NOT NULL)');
+  if (!hadDrivers) {
+    db.exec("INSERT INTO drivers (player, vehicle) SELECT owner, MAX(id) FROM vehicles WHERE owner IS NOT NULL AND kind != 'cart' AND up = 1 GROUP BY owner");
+  }
+  const allDrivers = db.prepare('SELECT player, vehicle FROM drivers');
+  const putDriver = db.prepare('INSERT INTO drivers (player, vehicle) VALUES (?, ?) ON CONFLICT (player) DO UPDATE SET vehicle = excluded.vehicle');
+  const allVehicles = db.prepare('SELECT id, kind, x, y, z, heading, up, src, owner, hitched, towed_by, open FROM vehicles ORDER BY id');
   const hitchVehicle = db.prepare('UPDATE vehicles SET hitched = ? WHERE id = ?');
+  const towVehicle = db.prepare('UPDATE vehicles SET hitched = ?, towed_by = ? WHERE id = ?');
   const openVehicle = db.prepare('UPDATE vehicles SET open = ? WHERE id = ?');
   const insertVehicle = db.prepare('INSERT INTO vehicles (kind, x, y, z, heading, up, src) VALUES (?, ?, ?, ?, ?, ?, ?)');
   const moveVehicle = db.prepare('UPDATE vehicles SET x = ?, y = ?, z = ?, heading = ? WHERE id = ?');
@@ -502,10 +518,14 @@ export function openDb(path: string) {
     /** Players saved inside the world rectangle [x0, z0, x1, z1] are at (x, z) from now on; returns how many. */
     movePlayers: (r: number[], x: number, z: number) =>
       Number(db.prepare('UPDATE players SET x = ?, z = ? WHERE x > ? AND x < ? AND z > ? AND z < ?').run(x, z, r[0], r[2], r[1], r[3]).changes),
-    loadVehicles: () => (allVehicles.all() as { id: number; kind: string; x: number; y: number; z: number; heading: number; up: number; src: string; owner: string | null; hitched: number | null; open: number }[])
+    loadVehicles: () => (allVehicles.all() as { id: number; kind: string; x: number; y: number; z: number; heading: number; up: number; src: string; owner: string | null; hitched: number | null; towed_by: number | null; open: number }[])
       .map((r) => ({ ...r, up: r.up === 1, open: r.open === 1 })),
-    /** Cart `id` is linked to bike `bike` (vehicle id) from now on, or to none (null). */
-    hitchVehicle: (id: number, bike: number | null) => hitchVehicle.run(bike, id),
+    /** Cart `id` is linked to bike `bike` (vehicle id) from now on (its towed_by too), or to none (null: towed_by kept). */
+    hitchVehicle: (id: number, bike: number | null) => (bike === null ? hitchVehicle.run(null, id) : towVehicle.run(bike, bike, id)),
+    /** Each player's vehicle (browser ID → vehicle id): the one they drove last. */
+    loadDrivers: () => allDrivers.all() as { player: string; vehicle: number }[],
+    /** Player `player` (browser ID) drove vehicle `vehicle` last. */
+    setDriver: (player: string, vehicle: number) => putDriver.run(player, vehicle),
     /** Cart `id` unfolded (docs/cart.md), or packed. */
     openVehicle: (id: number, open: boolean) => openVehicle.run(open ? 1 : 0, id),
     /** New vehicle row; returns its id. */

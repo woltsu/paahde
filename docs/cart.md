@@ -27,7 +27,9 @@ The world has one cart, nobody's. It stands, already usable at level 0, by the f
 start (`server/vehicles.ts` `settleCart`, by where the home quad lies; in the lab by its spawn). Anyone tows it with
 any bike or quad they ride, lets it go, unfolds, packs and upgrades it, uses its box and, unfolded, its benches. Its
 levels are built once for the whole world (the pods' kit, once per world too, pays for them), and unfolded and built
-it's where everyone wakes. No owner, no `mine`, no colour of anyone's.
+it's where everyone wakes. No colour of anyone's. It is owned only for dying: whoever owns the bike or quad it was last
+linked to owns it too, and it's brought to the spawn with that vehicle (below, "Spawn"); owning it changes nothing
+about who may use it.
 
 It flies a rag: a torn strip of rust-red cloth (one fixed colour, `RAG_COLOR`, against the teal box and the khaki
 canopy), sun-faded and dusty, knotted round the back left stabiliser's sleeve (the corner post), and a worn hand-painted
@@ -50,6 +52,18 @@ built: one cart per world".
   bike or quad. Unhitching leaves it packed. Packing refuses while a machine is on its table or a dismantling job runs.
   Backing the bike up to it unfolded packs and hitches it in one go (refused, so not hitched, while packing is).
   Getting off with it still linked keeps it packed. What's in the box rides along.
+- **Spawn, your vehicle first:** you own the bike or quad you drove last (getting on it is driving it; many players
+  may own the same one, the last each drove), and with it the cart last linked to it (linked now, or let go since and
+  not linked to another; towing it with another vehicle makes it that one's). After dying you wake beside your
+  vehicle, facing it, ahead of everything below: first it's brought, with its cart, to a **safe area**, for now only
+  the spawn (within `SAFE_R` 40 m of a crashed pod's middle, in the lab of where you start: `shared/safeAreas.ts`),
+  to the first free spot round your pod as an arrival's bike lay, with room behind it for the cart
+  (`shared/lootRoll.ts` `safeParking`). The cart comes packed and linked behind it. Nothing moves if they're in the
+  safe area already. Someone else riding it (or towing your cart with it): it stays, and you wake as below. A cart
+  unfolded with a machine on its table (`packBlocked`) stays where it is, the vehicle comes alone. No room for it:
+  as below. server/vehicles.ts `drivers`, `towedBy`, `rescue`; server/world.ts `homeOf` (which moves them, once,
+  when you wake or leave lying dead); tables `drivers` (made first from who stood each vehicle up) and the column
+  `towed_by`. `mine` in the vehicles message is your vehicle and its cart (the locator marks your vehicle).
 - **Spawn:** the cart, unfolded **and built** (level ≥ 1: upgraded with the wrench at least once; the level-0 cart the
   world starts with never is) is everyone's camp: after dying you wake on the sand beside it, facing it (shared/cart.ts
   `isCamp`, `campWakeSpot`; server/world.ts `homeOf`, `VehicleServer.camp`). Unfolding it is making camp. Otherwise
@@ -81,7 +95,8 @@ The cart moves with a player, so towing is in `shared/sim.ts`, deterministic:
 - The cart stays linked to the bike (`Vehicle.hitched`: the bike's vehicle id): get off and both park, the cart behind;
   whoever gets on it next is towing it. Unhitch: anyone on foot, F on the cart's tongue.
 - Remote players are drawn with their cart from the pose tuple (`hitch` in it): schema version bump.
-- Dying or leaving parks bike and cart where they are, still linked.
+- Dying or leaving parks bike and cart where they are, still linked (then, waking, the dead's own are brought to the
+  spawn: "Spawn" above).
 
 ## Code
 

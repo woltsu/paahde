@@ -40,7 +40,7 @@ async function until(condition, ms = 6000, what = 'condition') {
   while (!condition()) { if (performance.now() > end) throw new Error(`${what} timed out`); await sleep(10); }
 }
 
-test('Repair beside a broken bike with every slot filled stands it up, theirs', { timeout: 60_000 }, async (t) => {
+test('Repair beside a broken bike with every slot filled stands it up, theirs once they get on', { timeout: 60_000 }, async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'paahde-bike-'));
   const child = fork(new URL('../server/world.ts', import.meta.url), {
     env: { ...process.env, WORLD_ID: 'lab', DADAJAM_LAB: '1', DB_PATH: join(dir, 'world.db'), TELEMETRY_PATH: join(dir, 'trace.jsonl') },
@@ -112,8 +112,11 @@ test('Repair beside a broken bike with every slot filled stands it up, theirs', 
   ws.send(JSON.stringify({ t: 'repairVehicle', id: bike.id }));
   await until(() => list().find((v) => v.id === bike.id).up, 3000, 'standing up');
   assert.ok(!messages.slice(n).some((m) => m.t === 'notice'), 'not refused');
-  assert.ok(messages.findLast((m) => m.t === 'vehicles').mine.includes(bike.id), 'theirs');
+  assert.ok(!messages.findLast((m) => m.t === 'vehicles').mine.includes(bike.id), 'not theirs until they drive it');
   assert.ok(messages.slice(n).some((m) => m.t === 'items' && m.box === `cargo${bike.id}`), 'its cargo opens');
+  // Getting on it is driving it: theirs (docs/cart.md "Spawn").
+  ws.send(JSON.stringify({ t: 'mount', id: bike.id }));
+  await until(() => messages.findLast((m) => m.t === 'vehicles').mine.includes(bike.id), 3000, 'theirs once on it');
 
   // The debug menu's bike (it used to be refused as a bad message, closing the connection).
   const count = list().length;

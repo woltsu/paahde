@@ -306,7 +306,9 @@ Everything built is shared, and anyone can take a building down.
   `tables()`, turned by `yaw`, `onTable`; a session per table, `cart<vehicle id>` or `bench<placed id>`; server/crash.ts
   keeps a job per table, `bench_jobs`; a cart with one doesn't pack or hitch: `packBlocked` in server/world.ts); a chest is box `store<placed id>` (CHEST_COLS × CHEST_ROWS, shared). A table with a machine on it or a
   chest with anything in it can't be taken down (server/world.ts onUnplace)
-- Vehicles — `shared/vehicles.ts` (the list, reach, `vehicleTarget`), `server/vehicles.ts` (`vehicles` table: broken
+- Vehicles — `shared/vehicles.ts` (the list, reach, `vehicleTarget`), `server/vehicles.ts` (owners: each player's
+  vehicle is the one they drove last, `drivers` table, and the cart last linked to it, `towed_by`; after dying it's
+  brought with its cart to a safe area, `rescue`, and they wake by it: `shared/safeAreas.ts`, docs/cart.md "Spawn"; `vehicles` table: broken
   the quad by the pods and motorcycles at the crash sites, repair, `mount`/`release`, `mine` per player), drawn by
   `src/world/vehicles.ts` (parked) and `src/vehicles/bike.ts` (ridden). The quad (`GEAR.quad`, the one broken by the pods, HOME_BIKE: rides
   like the bike, `PlayerState.quad`): `tools/blender/quadbike.py` → `public/models/quadbike.glb`, drawn ridden by `src/vehicles/quad.ts`
@@ -329,7 +331,7 @@ Everything built is shared, and anyone can take a building down.
   canvas, billow), `cartCapsules` (parked carts are solid), `setCarts` (from `setVehicles`), `cartToWorld`; the hinge
   animation table `FOLD` in `src/world/carts.ts`, the sound `src/audio/cartSound.ts`. Phase 3: level 2's sides are the
   workshop (above, Work stations); the pods' kit pays for the wrench and both levels. Test `tools/cart.test.mjs`.
-  The cart unfolded at level ≥ 1 is where everyone wakes after dying, ahead of a bedroll (`shared/cart.ts` `isCamp`,
+  The cart unfolded at level ≥ 1 is where everyone wakes after dying (after their own vehicle), ahead of a bedroll (`shared/cart.ts` `isCamp`,
   `campWakeSpot`; `VehicleServer.camp`; server/world.ts `homeOf`/`clearToWake`; the respawn's `facing` turns the
   camera to it, `net.onFace`). Test `tools/cart-spawn.test.mjs`.
   The bigger camp: the sides' leaves slide out (benches 1.2 m deep, camp 3.76 × 2.2 m), the poles rake out with
