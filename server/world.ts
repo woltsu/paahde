@@ -1469,8 +1469,11 @@ function dropBossSpoils(k: BossKill) {
 }
 
 function onPickup(p: Player, ix: unknown, iz: unknown, i: unknown) {
-  const kind = scrap.pickup(p.state, ix, iz, i, p.pickups, (k) => items.give(p.browserId, scrapItem(k)));
+  let full = false;
+  const kind = scrap.pickup(p.state, ix, iz, i, p.pickups, (k) => items.give(p.browserId, scrapItem(k)) || ((full = true), false));
   if (kind !== null) return sendBox(p, 'bag', scrapItem(kind));
+  // No room (the client's bag lagged a quick second pickup): say so, as a find does (onLootTake).
+  if (full) send(p.ws, { t: 'notice', text: TEXT.notice.bagFull });
   // Refused: the client already hid the piece. If it is still there, tell this client to show it again.
   if (typeof ix === 'number' && typeof iz === 'number' && typeof i === 'number' && !scrapTaken.has(scrapKey(ix, iz, i))) {
     send(p.ws, { t: 'scrap', taken: [], back: [ix, iz, i] });
@@ -1610,12 +1613,16 @@ function onSort(p: Player, box: unknown) {
 // disassembly table (the item is used up), and the shared sessions of large sites and the table.
 function onCrash(p: Player, msg: ClientMsg) {
   if (msg.t === 'crashTake') {
-    const kind = crash.carry(p.state, msg.id, p.pickups, (k) => items.give(p.browserId, k));
+    let full = false;
+    const kind = crash.carry(p.state, msg.id, p.pickups, (k) => items.give(p.browserId, k) || ((full = true), false));
     if (kind) {
       sendBox(p, 'bag', kind);
       gearChanged(p.browserId);
+      return;
     }
-    else if (typeof msg.id === 'string' && !crashTaken.has(msg.id)) send(p.ws, { t: 'crash', taken: [], back: [msg.id] });
+    // No room for the machine (the client doesn't check a wreck's or site's first): say so, as a find does.
+    if (full) send(p.ws, { t: 'notice', text: TEXT.notice.bagFull });
+    if (typeof msg.id === 'string' && !crashTaken.has(msg.id)) send(p.ws, { t: 'crash', taken: [], back: [msg.id] });
   } else if (msg.t === 'crashUse') {
     crash.use(p.state, msg.at, msg.kind, () => items.take(p.browserId, msg.kind));
     sendBox(p, 'bag');
