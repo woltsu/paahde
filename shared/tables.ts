@@ -305,20 +305,12 @@ export const HOME_BIKE = { fitted: ['motor'] as PartId[] };
 
 /** Lying about the crashed pods players arrive in (shared/pods.ts, server/loot.ts): a starter kit, kept whole. `kit`: how
  *  many of each lie about them at once: enough scrap and cloth for the wrench, the cart's levels 1 and 2 (its shade, then
-<<<<<<< Updated upstream
- *  its workshop: a workbench and a dismantling table, CART_TABLE), a tarp and a bedroll (HAND_TABLE), and the pod's
- *  console and power box (COMPONENT_LOOT), carried machines whose coils are the first wiring and whose battery is the
- *  first bike's. The order: wrench, the cart's levels, those two taken apart on its table, the bike (its bearing hammered
- *  out at its workbench). `once`: what lies there once per world, never laid out again when taken: all of it (nothing at
- *  spawn comes back; the scrap piles further out are where more is), as the world's one cart is built once: whoever comes
- *  later finds it built (its workbench, its table) and wakes by it, and makes their own wrench from the scrap piles. `n` and `contents` (the kit's shares, as odds) are
-=======
  *  its workshop: a workbench and a dismantling table, CART_TABLE), a tarp and a bedroll (HAND_TABLE). Nothing else lies
- *  there: the parts at the pods are in their equipment bays (shared/pods.ts podSites), and an older world's console, power
- *  box and starter machine lying there are cleared on load (server/loot.ts). `once`: what lies there once per world, never laid out again when taken: all of it (nothing at
- *  spawn comes back; the scrap piles further out are where more is). `n` and `contents` (the kit's shares, as odds) are
->>>>>>> Stashed changes
- *  for whoever doesn't count what's lying (the economy simulator). */
+ *  there: the parts at the pods are in their equipment bays (shared/pods.ts podSites). `once`: what lies there once per
+ *  world, never laid out again when taken: all of it (nothing at spawn comes back; the scrap piles further out are where
+ *  more is), as the world's one cart is built once: whoever comes later finds it built (its workbench, its table) and
+ *  wakes by it, and makes their own wrench from the scrap piles. `n` and `contents` (the kit's shares, as odds) are for
+ *  whoever doesn't count what's lying (the economy simulator). */
 const POD_KIT = { scrap: 22, cloth: 9 };
 export const POD_LOOT = {
   kit: POD_KIT,
