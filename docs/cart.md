@@ -59,7 +59,9 @@ built: one cart per world".
   the spawn (within `SAFE_R` 40 m of a crashed pod's middle, in the lab of where you start: `shared/safeAreas.ts`),
   to the first free spot round your pod as an arrival's bike lay, with room behind it for the cart
   (`shared/lootRoll.ts` `safeParking`). The cart comes packed and linked behind it. Nothing moves if they're in the
-  safe area already. Someone else riding it (or towing your cart with it): it stays, and you wake as below. A cart
+  safe area already. **Co-op:** nothing moves either while another of its owners is alive (in the game and not lying
+  dead: server/world.ts `alive`): you wake beside it where it stands, back with them. Only when every owner is dead
+  (or gone) does the first to wake bring it to the safe area; the others wake by it there. Someone else riding it (or towing your cart with it): it stays, and you wake as below. A cart
   unfolded with a machine on its table (`packBlocked`) stays where it is, the vehicle comes alone. No room for it:
   as below. server/vehicles.ts `drivers`, `towedBy`, `rescue`; server/world.ts `homeOf` (which moves them, once,
   when you wake or leave lying dead); tables `drivers` (made first from who stood each vehicle up) and the column

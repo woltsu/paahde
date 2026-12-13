@@ -7,7 +7,8 @@
 // is parked where they are. Keeps shared/vehicles.ts's list in step and broadcasts it when it changes.
 // Owners (docs/cart.md "Spawn"): each player owns one vehicle, the bike or quad they drove last (`drivers`; many may own
 // the same one), and with it the cart last linked to it (`towedBy`). After dying they wake beside it, brought with its
-// cart to the safe area round their pod first (rescue(), shared/safeAreas.ts). Each player is told which are theirs
+// cart to the safe area round their pod first (rescue(), shared/safeAreas.ts) unless another owner is alive: then it
+// stays with them (co-op: the dead come back to the living). Each player is told which are theirs
 // (`mine` in the 'vehicles' message, never who owns the others: an owner is a browser ID).
 // A quad being ridden takes a passenger: board() puts someone on foot on its back (shared/sim.ts PlayerState.pillion;
 // server/world.ts carries them with it), unboard() takes them off (getting off, or the rider getting off, dying or
@@ -315,6 +316,11 @@ export class VehicleServer {
     return id === undefined ? undefined : vehicles.find((v) => v.id === id && RIDDEN.includes(v.kind) && v.up);
   }
 
+  /** Who owns vehicle `id` (browser IDs): everyone who drove it last. */
+  private owners(id: number): string[] {
+    return [...this.drivers].flatMap(([player, v]) => (v === id ? [player] : []));
+  }
+
   /** The cart last linked to bike or quad `bike` (linked to it now, or let go since and linked to nothing else). */
   private cartOf(bike: number): Vehicle | undefined {
     return vehicles.find((c) => isCart(c) && this.towedBy.get(c.id) === bike);
@@ -323,13 +329,15 @@ export class VehicleServer {
   /**
    * Player `browserId` comes back after dying (server/world.ts homeOf, docs/cart.md "Spawn"): their vehicle and its
    * cart (cartOf) are brought to the safe area round their pod `pod` (shared/safeAreas.ts, shared/lootRoll.ts
-   * safeParking), the cart packed and linked behind it, unless they stand in one already. One being ridden (or towed)
+   * safeParking), the cart packed and linked behind it, unless they stand in one already, or another of its owners is
+   * `alive` (in the game, not lying dead): then they stay where they are, with them. One being ridden (or towed)
    * by someone stays where it is; so does an unfolded cart that can't be packed now (packBlocked), alone. Returns their
    * vehicle where it stands now, or undefined: none, someone's riding it, or no room for it in the safe area.
    */
-  rescue(browserId: string, pod: number): Vehicle | undefined {
+  rescue(browserId: string, pod: number, alive: (browserId: string) => boolean): Vehicle | undefined {
     const v = this.ownedBy(browserId);
     if (!v || !parked(v)) return undefined;
+    if (this.owners(v.id).some((o) => o !== browserId && alive(o))) return v;
     // Its cart comes along if it can be packed, when it's linked to it (they move together) or isn't safe yet.
     const c = this.cartOf(v.id);
     const movable = c && parked(c) && !(c.open && this.packBlocked(c.id));

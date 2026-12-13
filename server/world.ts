@@ -935,14 +935,14 @@ function onStomped(p: Player, g: number) {
 }
 
 /** Where `p` comes back after dying (docs/cart.md "Spawn"): beside their own vehicle (the bike or quad they drove last),
- *  brought with its cart to the safe area round their pod first (server/vehicles.ts rescue: so this moves them, once),
- *  facing it, if nobody's riding it and there's a free spot by it (shared/safeAreas.ts vehicleWakeSpot); else beside
+ *  brought with its cart to the safe area round their pod first unless another owner is alive (server/vehicles.ts
+ *  rescue: so this moves them, once), facing it, if nobody's riding it and there's a free spot by it (shared/safeAreas.ts vehicleWakeSpot); else beside
  *  the world's cart if it's the camp (parked, unfolded, level ≥ 1: shared/cart.ts isCamp; everyone's) and there's a
  *  free spot by it (campWakeSpot), facing it; else at their spawn point, a bedroll (anyone's, server/placed.ts
  *  spawnOf), if they have one and it's still down; else beside the hatch of the pod they first came down in (podOf).
  *  The camp beats the bedroll: unfolding it is making camp. */
 function homeOf(p: Player): { x: number; y?: number; z: number; facing?: number } {
-  const own = vehicleSrv.rescue(p.browserId, podOf(p.browserId));
+  const own = vehicleSrv.rescue(p.browserId, podOf(p.browserId), alive);
   const byOwn = own && vehicleWakeSpot(own, (x, z) => clearToWake(x, z, own.y));
   if (byOwn) return { ...byOwn, y: heightAt(byOwn.x, byOwn.z) };
   const camp = vehicleSrv.camp();
@@ -950,6 +950,12 @@ function homeOf(p: Player): { x: number; y?: number; z: number; facing?: number 
   if (by) return { ...by, y: heightAt(by.x, by.z) };
   const b = placedThings.spawnOf(p.browserId);
   return b ? { x: b.x, y: b.y + 0.2, z: b.z } : spawnPoint(podOf(p.browserId));
+}
+
+/** Is player `browserId` alive: in the game (here, ready) and not lying dead. */
+function alive(browserId: string): boolean {
+  for (const o of players.values()) if (o.browserId === browserId && o.ready && !o.down) return true;
+  return false;
 }
 
 /** Can a player wake up standing at (x, z) on the desert's sand, `nearY` the cart's (or their vehicle's) height: the sand there about as high,

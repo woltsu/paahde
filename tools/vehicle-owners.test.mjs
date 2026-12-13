@@ -197,3 +197,48 @@ test('you own the bike you drove last and its cart; dying, you wake beside them 
   assert.equal(me.woke.facing, undefined, 'not woken by the bike');
   assert.equal(me.ws.readyState, WebSocket.OPEN, output());
 });
+
+test('co-op: with another owner alive the bike stays out where it is and the dead wake by it; with every owner dead it goes to the spawn', { timeout: 240_000 }, async (t) => {
+  const { port, peers, output } = await lab(t);
+  const a = new Client(port, 'First'); peers.push(a);
+  await a.join();
+  const b = new Client(port, 'Second'); peers.push(b);
+  await b.join();
+  // A bike in front of b; b gets on and off (theirs), then a gets on (theirs too) and rides it out of the safe area.
+  for (let i = 0; i < 10; i++) await b.input(0, Math.PI);
+  const n0 = b.vehicles.list.length;
+  b.send({ t: 'debugBike', working: true });
+  await until(() => b.vehicles.list.length === n0 + 1, 3000, 'a bike');
+  const bikeId = b.vehicles.list.at(-1).id;
+  b.send({ t: 'mount', id: bikeId });
+  await until(() => b.state.riding, 3000, 'b on the bike');
+  await b.getOff();
+  await until(() => a.vehicle(bikeId).rider === undefined, 3000, 'parked');
+  const v0 = a.vehicle(bikeId);
+  await a.walkTo(v0.x + 1.2 * Math.cos(v0.heading), v0.z - 1.2 * Math.sin(v0.heading), 0.4);
+  a.send({ t: 'mount', id: bikeId });
+  await until(() => a.state.riding, 3000, 'a on the bike');
+  await a.rideTo(LAB_SPAWN.x, LAB_SPAWN.z - SAFE_R - 15, 4);
+  await a.getOff();
+  await until(() => a.vehicle(bikeId).rider === undefined, 3000, 'parked out there');
+  const out = a.vehicle(bikeId);
+  assert.ok(!labSafe(out), 'out of the safe area');
+  assert.ok(a.vehicles.mine.includes(bikeId) && b.vehicles.mine.includes(bikeId), 'both own it');
+  const by = (s, v) => Math.hypot(s.x - v.x, s.z - v.z) < 3;
+
+  // a dies, b alive: it stays; a wakes beside it out there.
+  let s = await a.dieAndWake();
+  assert.deepEqual([a.vehicle(bikeId).x, a.vehicle(bikeId).z], [out.x, out.z], 'left with the living');
+  assert.ok(by(s, out), 'a woke by it');
+  // b dies, a alive: the same.
+  s = await b.dieAndWake();
+  assert.deepEqual([b.vehicle(bikeId).x, b.vehicle(bikeId).z], [out.x, out.z], 'left with the living');
+  assert.ok(by(s, out), 'b woke by it');
+
+  // Both dead at once: whoever wakes first finds no owner alive, so it goes to the spawn, and both wake by it there.
+  const [sa, sb] = await Promise.all([a.dieAndWake(), b.dieAndWake()]);
+  await until(() => labSafe(a.vehicle(bikeId)), 3000, 'the bike at the spawn');
+  const home = a.vehicle(bikeId);
+  assert.ok(by(sa, home) && by(sb, home), 'both woke by it at the spawn');
+  assert.equal(a.ws.readyState, WebSocket.OPEN, output());
+});
