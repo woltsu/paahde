@@ -7,7 +7,7 @@
 //
 // The canvas moves in the wind on the GPU: a 12×12 grid pushed in and out along its normal in the vertex shader by
 // waves running downwind (env.ts windDir), pinned at its four corners, with a slow billow that breathes with the gusts.
-// Taut, it moves less than a loose sheet would. How hard is `TARP_WIND`, the shared wind (shared/power.ts windSpeed,
+// Taut, it moves less than a loose sheet would; a cart's sewn canopy less again (CANOPY_GIVE). How hard is `TARP_WIND`, the shared wind (shared/power.ts windSpeed,
 // the windmills' wind: gusts, the day, storms), set every frame by src/world/placed.ts. The shading normal follows the
 // waves (the surface's tangents, from the geometry, bent by the waves' slope), so the folds catch the low sun. The
 // cloth's seams, patches and corner reinforcements are painted in the fragment shader from its uv.
@@ -60,8 +60,14 @@ const waves = Fn(([p, seed]: [V3, F]) => {
   const bulge = min(v.mul(0.006), 0.1).mul(sin(time.mul(0.7).add(seed)));
   return amp.mul(w1.add(w2).add(w3)).add(bulge);
 });
-/** The canvas's lift (m, along its normal) at canvas point q (uv) and local position p, times `taut`. */
-const canvasLift = (q: V2, p: V3, seed: F, taut: F) => (free(q) as F).mul(waves(p, seed) as F).mul(taut);
+/** How much a cart's canopy gives in the wind, against a hand-made tarp's 1: sewn, hemmed and pulled tight on its
+ *  frame, it ripples a little rather than flaps. */
+const CANOPY_GIVE = 0.35;
+/** How far a canopy's drop edges swing out at the bottom, times the waves there (they hang free below the hem). */
+const SKIRT_SWAY = 0.6;
+/** The canvas's lift (m, along its normal) at canvas point q (uv) and local position p, times `taut` and `give` (the
+ *  cloth's: 1 a tarp, CANOPY_GIVE a cart's canopy). */
+const canvasLift = (q: V2, p: V3, seed: F, taut: F, give = 1) => (free(q) as F).mul(waves(p, seed) as F).mul(taut).mul(give);
 
 /** How a canvas is painted: the hand-made tarp's patched cloth, or a cart canopy's clean sewn one. */
 export type CanvasStyle = 'tarp' | 'canopy';
@@ -76,7 +82,8 @@ function canvasMaterial(style: CanvasStyle = 'tarp') {
   const taut = attribute('taut', 'float') as F;
   const tu = attribute('tanU', 'vec3') as V3, tv = attribute('tanV', 'vec3') as V3;
   const nrm = attribute('normal', 'vec3') as V3;
-  const lift = (q: V2, p: V3) => canvasLift(q, p, seed, taut);
+  const give = style === 'canopy' ? CANOPY_GIVE : 1;
+  const lift = (q: V2, p: V3) => canvasLift(q, p, seed, taut, give);
   m.positionNode = Fn(() => {
     const q = uv(), p = positionLocal;
     const e = 1 / N;
@@ -155,8 +162,8 @@ function skirtMaterial() {
   const q = uv();
   m.positionNode = Fn(() => {
     const p = positionLocal;
-    const hem = canvasLift(cuv, p, seed, taut);
-    const sway = (waves(p, seed.add(1.3)) as F).mul(q.y).mul(1.3).mul(taut);
+    const hem = canvasLift(cuv, p, seed, taut, CANOPY_GIVE); // (moving with the canvas's hem it's sewn to)
+    const sway = (waves(p, seed.add(1.3)) as F).mul(q.y).mul(SKIRT_SWAY).mul(taut);
     return p.add(cnrm.mul(hem)).add(nrm.mul(sway));
   })();
   const quarter = abs(q.x.mul(4).sub(q.x.mul(4).add(0.5).floor())).div(4);
