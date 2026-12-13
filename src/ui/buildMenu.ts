@@ -8,7 +8,7 @@ import { BUILDS, CART_UPGRADES, countMatching, type Recipe } from '../../shared/
 import type { Slots } from '../../shared/items.ts';
 import { ctl, isBound } from '../input/bindings';
 import { onCloseMenus, ui } from '../input/input';
-import { itemIcon, itemLabel } from './inventoryTips';
+import { cartIcon, itemIcon, itemLabel } from './inventoryTips';
 import { TEXT } from '../../shared/text.ts';
 
 const css = `
@@ -94,7 +94,8 @@ export class BuildMenu {
       const { ready, html } = needsHtml(up);
       const b = document.createElement('button');
       b.disabled = !ready;
-      b.innerHTML = `<div class="ico">${itemIcon(up.makes)}</div><div class="name">${TEXT.cartLevels[cart.level]}</div><div class="need">${html}</div>`;
+      // (cart.level: the level it would be raised to, src/placing.ts.)
+      b.innerHTML = `<div class="ico">${cartIcon(cart.level)}</div><div class="name">${TEXT.cartLevels[cart.level]}</div><div class="need">${html}</div>`;
       b.addEventListener('click', () => {
         this.close();
         cart.raise();

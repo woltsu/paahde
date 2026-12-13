@@ -94,6 +94,12 @@ CODE = {
     'light_pole': ((1, 3), (0, 0, -math.pi / 2)),
     # The tarp (src/world/tarps.ts) on level sand.
     'tarp': ((2, 2), (0, 0, 0)),
+    # The cart (src/world/carts.ts) packed, and unfolded at the levels the build menu raises it to: the shade (its canopy
+    # up) and the workshop (its benches out; drawn without the canopy and its poles, which would hide them). Turned so
+    # its tongue points off to the left.
+    'cart': ((4, 2), (0, 0, math.radians(120))),
+    'cart_shade': ((2, 2), (0, 0, math.radians(120))),
+    'cart_workshop': ((2, 2), (0, 0, math.radians(120))),
 }
 
 

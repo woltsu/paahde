@@ -11,8 +11,8 @@ import { TEXT } from '../../shared/text.ts';
 
 // Every item's icon is a Blender render (docs/icons.md), shown `fit`: stretched over the item's cells (--pw/--ph from
 // iconScale) keeping its shape, so an icon rendered at the item's grid shape fills them. Gear (tools/blender/finds.py),
-// the buildings and placeables (tools/blender/placeables.py), the base materials, the wrench, the mace and the carried machines
-// (tools/blender/icons.py) are; the parts, relics and salvage are still square.
+// the buildings and placeables (tools/blender/placeables.py), the base materials, the wrench, the mace, the carried machines
+// and the cart (tools/blender/icons.py) are; the parts, relics and salvage are still square.
 const fit = (src: string, extra = '') => `<img class="fit" src="./icons/${src}.png" alt="" draggable="false"${extra}>`;
 const ICONS: Record<string, string> = {};
 for (const k of [...Object.keys(GEAR), 'grinder', 'plant_bed', 'uv_lamp', 'bedroll', 'power_pole', 'tarp', 'scrap', 'cloth', 'wrench', 'scrap_mace',
@@ -29,6 +29,11 @@ ICONS.tut_relay = fit('items/relay_basic');
 ICONS[URANIUM] = fit(`items/uranium_${URANIUM_LOOK}`);
 // The enemies' and bosses' own parts (tools/blender/relics.py).
 for (const k of ['drone_transponder', 'brood_gland', 'servo_heart', 'hive_core', 'queen_eye', 'furnace_heart']) ICONS[k] = fit(`items/${k}`);
+// The cart (shared/cart.ts) at each level, as src/world/carts.ts draws it (tools/blender/icons.py): packed, the shade, the workshop.
+const CART_ICONS = ['cart', 'cart_shade', 'cart_workshop'].map((k) => fit(`items/${k}`));
+ICONS.cart = CART_ICONS[0];
+/** The cart's icon at `level` (0 packed, 1 shade, 2 workshop): the build menu's offer to raise it there. */
+export const cartIcon = (level: number) => CART_ICONS[Math.min(level, CART_ICONS.length - 1)];
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 /** "180 W", "1.2 kW". */
 export const watts = (w: number) => (w < 1000 ? `${Math.round(w)} W` : `${(w / 1000).toFixed(1)} kW`);

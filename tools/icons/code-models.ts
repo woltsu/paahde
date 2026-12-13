@@ -1,5 +1,5 @@
 // Dev-only page (vite dev serves it; not in the build): flattens the models built in code (the wrench, the mace, the carried
-// crash-site machines, the beacon, the light pole, the tarp) into triangles and flat materials for tools/icons/render.py to render as icons.
+// crash-site machines, the beacon, the light pole, the tarp, the cart at each level) into triangles and flat materials for tools/icons/render.py to render as icons.
 // `window.dump()` resolves to { kind: { tris: number[], mats: [...], mat: number[] } } (positions in metres, Y-up).
 import * as THREE from 'three/webgpu';
 import { wrenchModel } from '../../src/models/wrench.ts';
@@ -9,10 +9,15 @@ import { beaconModel, LENS } from '../../src/world/beacons.ts';
 import { lightPoleModel, POLE_LENS } from '../../src/world/lightPoles.ts';
 import { BEACON_COLORS } from '../../shared/placed.ts';
 import { tarpModel } from '../../src/world/tarps.ts';
+import { CartView } from '../../src/world/carts.ts';
+import { CART } from '../../shared/cart.ts';
+import { heightAt } from '../../shared/terrain.ts';
 import type { JunkKind } from '../../shared/salvage.ts';
 
 /** The carried machines (shared/items.ts), at a fixed seed and level so the icon never changes. */
 const MACHINES: JunkKind[] = ['robot_arm', 'control_cabinet', 'winch', 'solenoid_valve', 'beacon'];
+
+const WHITE = new THREE.Color(0xffffff);
 
 type Mat = { color: number; rough: number; metal: number; emit: number };
 
@@ -55,7 +60,8 @@ function flatten(root: THREE.Object3D) {
           v.fromBufferAttribute(pos, i + j).applyMatrix4(m);
           tris.push(+v.x.toFixed(5), +v.y.toFixed(5), +v.z.toFixed(5));
         }
-        mat.push(col ? matOf({ ...spec, color: c.fromBufferAttribute(col, i).getHex() }) : mi);
+        // (three.js draws a vertex colour times the material's colour: the cart's rag and lid stripe are dyed so.)
+        mat.push(col ? matOf({ ...spec, color: c.fromBufferAttribute(col, i).multiply(src.color ?? WHITE).getHex() }) : mi);
       }
     }
   });
@@ -84,5 +90,22 @@ function flatten(root: THREE.Object3D) {
   out.light_pole = flatten(pole);
   // The tarp on level sand, the high corner at the back.
   out.tarp = flatten(tarpModel(0, 0, 0, 0, 0, true));
+  // The cart as the game draws it (src/world/carts.ts): packed (level 0), and unfolded at each level the build menu raises
+  // it to: the shade (1) with its canopy up but without the guy lines and stakes (they'd only shrink it in its frame), the
+  // workshop (2) without the canopy and its poles (the work lamps on them), so its benches fill the frame and read.
+  for (const [kind, level] of [['cart', 0], ['cart_shade', 1], ['cart_workshop', 2]] as const) {
+    const scene = new THREE.Scene();
+    const view = new CartView(scene);
+    const v = { id: 1, kind: CART, x: 0, y: heightAt(0, 0), z: 0, heading: 0, up: true, parts: [], open: level > 0, level };
+    view.update(0, [v], [], v);
+    await new Promise((r) => setTimeout(r, 1500)); // (the glb)
+    view.update(10, [v], [], v);
+    const canvas = scene.getObjectByName('canopy_canvas');
+    canvas?.parent?.children.forEach((o) => {
+      if (level > 1 || !['canopy_canvas', 'canopy_skirt', 'canopy_skirt_rolls'].includes(o.name)) o.visible = false;
+    });
+    if (level > 1) for (const n of ['pole_a', 'pole_b']) scene.getObjectByName(n)!.visible = false;
+    out[kind] = flatten(scene);
+  }
   return out;
 };

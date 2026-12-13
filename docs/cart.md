@@ -233,7 +233,7 @@ centre) was inside the rear tyre (its back is 1.05 m behind), with no tow ball d
 - **Upgrades:** `shared/tables.ts` `CART_TABLE` (1 shade: cloth 3 + scrap 4, a tarp's canvas plus poles and
   stabilisers; 2 workshop: scrap 12 + wiring 1, the two benches' scrap less the frame they share with the cart),
   `shared/crafting.ts` `CART_UPGRADES`. With the wrench in hand by the parked cart (packed or open) the build menu
-  shows its next level first (`TEXT.cartLevels`, the cart's icon, what the bag has); picking it sends `upgradeCart {id}`
+  shows its next level first (`TEXT.cartLevels`, its icon at that level: `src/ui/inventoryTips.ts` `cartIcon`, what the bag has); picking it sends `upgradeCart {id}`
   (server/vehicles.ts `upgrade`: reach, wrench in the bag, level < `CART_MAX_LEVEL` 2, else
   `TEXT.notice.fullyBuilt`; materials used up in the same transaction as `ItemData.level` is set on the item in
   `veh<id>`, else `missingMaterials`). Never given back. Level 2 draws the sides and benches only; they aren't benches yet.
