@@ -4,7 +4,7 @@ export const LANDING_CSS = `
   background: #4a2414; font-family: var(--mono); overflow: hidden auto; }
 #landing { user-select: none; -webkit-user-select: none; } /* a menu, not a page to copy from: only the boxes take a selection */
 #landing input { user-select: text; -webkit-user-select: text; }
-#landing .bg { position: fixed; inset: -3%; background: url(./landing.svg) 72% bottom / cover; animation: landing-drift 60s ease-in-out infinite alternate; }
+#landing .bg { position: fixed; inset: -3%; background: url(./landing.webp) 65% 60% / cover; animation: landing-drift 60s ease-in-out infinite alternate; }
 #landing .shade { position: fixed; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse 80% 70% at 50% 55%, transparent 60%, rgba(30, 14, 8, .45) 100%); }
 #landing.over .bg, #landing.over .shade { display: none; }
